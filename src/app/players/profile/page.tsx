@@ -10,7 +10,41 @@ import {
   Shirt,
   Award,
   Activity,
+  History,
+  Calendar,
+  Clock,
+  Trophy,
+  Medal,
 } from "lucide-react";
+import { getPlayerHonors } from "@/lib/evl-honors";
+
+const formatDate = (dateString: string) => {
+  if (!dateString) return "TBD";
+  const [year, month, day] = dateString.split("-");
+  if (!year || !month || !day) return dateString;
+  return `${day}/${month}/${year}`;
+};
+
+const formatTime = (timeStr: string) => {
+  if (!timeStr) return "TBD";
+  if (timeStr.toLowerCase().includes("am") || timeStr.toLowerCase().includes("pm")) {
+    return timeStr;
+  }
+  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (match) {
+    const hours = parseInt(match[1], 10);
+    const minutes = match[2];
+    if (hours >= 12) {
+      const pmHours = hours === 12 ? 12 : hours - 12;
+      return `${pmHours.toString().padStart(2, "0")}:${minutes} PM`;
+    }
+    if (hours >= 1 && hours <= 11) {
+      return `${hours.toString().padStart(2, "0")}:${minutes} PM`;
+    }
+    if (hours === 0) return `12:${minutes} AM`;
+  }
+  return timeStr;
+};
 
 export default function PlayerProfilePage() {
   const router = useRouter();
@@ -54,6 +88,8 @@ export default function PlayerProfilePage() {
   const isSold = player.auction_status === "sold";
   const inAuction = player.auction_status === "in_auction";
   const isUnsold = player.auction_status === "unsold" || !player.auction_status;
+  const honors = getPlayerHonors(player.season_history, player.previous_team?.name);
+  const honor = honors[0] || null;
 
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-200 relative">
@@ -113,9 +149,28 @@ export default function PlayerProfilePage() {
                 </div>
               </div>
 
-              <h2 className="text-2xl font-black text-slate-900 italic tracking-tight uppercase leading-tight mb-4">
+              <h2 className="text-2xl font-black text-slate-900 italic tracking-tight uppercase leading-tight mb-3">
                 {player.full_name}
               </h2>
+
+              {honor && (
+                <div className="mb-4">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border shadow-sm ${
+                      honor.tone === "winner"
+                        ? "bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-300 text-amber-900"
+                        : "bg-gradient-to-r from-slate-100 to-sky-100 border-sky-300 text-slate-800"
+                    }`}
+                  >
+                    {honor.tone === "winner" ? (
+                      <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                    ) : (
+                      <Medal className="w-3.5 h-3.5 text-sky-600" />
+                    )}
+                    {honor.label}
+                  </span>
+                </div>
+              )}
 
               <div className="w-full grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 mb-2 text-left">
                 <div className="bg-sky-50/70 border border-sky-100 rounded-2xl p-4">
@@ -336,6 +391,225 @@ export default function PlayerProfilePage() {
                 </div>
               </motion.div>
             </div>
+
+            {player.previous_team && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.35 }}
+                className="relative rounded-3xl overflow-hidden bg-white border border-sky-200/80 shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)]"
+              >
+                <div
+                  className="h-1.5 w-full"
+                  style={{
+                    backgroundColor: player.previous_team.color_theme || "#0284C7",
+                  }}
+                />
+                <div className="p-6 lg:p-8 space-y-6">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase flex items-center gap-2">
+                      <History className="w-4 h-4 text-sky-600" /> Previous
+                      Tournament Franchise &amp; History
+                    </h3>
+                    {Array.isArray(player.previous_matches) &&
+                      player.previous_matches.some(
+                        (m: any) => m.status === "completed"
+                      ) && (() => {
+                        const completed = player.previous_matches.filter(
+                          (m: any) => m.status === "completed"
+                        );
+                        const wins = completed.filter((m: any) => {
+                          const isA = m.team_a_id === player.previous_team_id;
+                          return isA
+                            ? m.sets_team_a > m.sets_team_b
+                            : m.sets_team_b > m.sets_team_a;
+                        }).length;
+                        const losses = completed.length - wins;
+                        return (
+                          <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700">
+                            Record: {wins}W - {losses}L ({completed.length} Played)
+                          </span>
+                        );
+                      })()}
+                  </div>
+
+                  {/* Previous Team Banner */}
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-amber-50/60 border border-sky-200/80 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-14 bg-white border border-sky-200 rounded-2xl flex items-center justify-center font-black text-xl text-sky-700 shadow-sm overflow-hidden shrink-0">
+                        {player.previous_team.logo_url ? (
+                          <img
+                            src={player.previous_team.logo_url}
+                            alt={player.previous_team.name}
+                            className="w-full h-full object-contain p-1"
+                          />
+                        ) : (
+                          player.previous_team.name.charAt(0).toUpperCase()
+                        )}
+                      </div>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider bg-amber-100 border border-amber-200 text-amber-800 px-2.5 py-0.5 rounded">
+                            Previous Season Team
+                          </span>
+                          {honor && (
+                            <span
+                              className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded border ${
+                                honor.tone === "winner"
+                                  ? "bg-gradient-to-r from-amber-200/80 to-yellow-100 border-amber-400 text-amber-950"
+                                  : "bg-gradient-to-r from-slate-200/70 to-sky-100 border-sky-300 text-slate-900"
+                              }`}
+                            >
+                              {honor.tone === "winner" ? (
+                                <Trophy className="w-3 h-3 text-amber-700" />
+                              ) : (
+                                <Medal className="w-3 h-3 text-sky-700" />
+                              )}
+                              {honor.label}
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="text-xl sm:text-2xl font-black text-slate-900 italic uppercase leading-tight">
+                          {player.previous_team.name}
+                        </h4>
+                        <p className="text-xs font-medium text-slate-600">
+                          Owner:{" "}
+                          <span className="text-slate-900 font-bold">
+                            {player.previous_team.owner_name || "—"}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-center sm:text-right bg-white/90 border border-amber-200 rounded-2xl px-5 py-3 shadow-sm shrink-0">
+                      <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
+                        Previous Auction Price
+                      </span>
+                      <span className="text-2xl font-black text-amber-600 font-mono">
+                        {player.previous_sold_price != null
+                          ? `₹${Number(player.previous_sold_price).toLocaleString()}`
+                          : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Past Matches */}
+                  <div>
+                    <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-3 flex items-center gap-1.5">
+                      <Trophy className="w-3.5 h-3.5 text-amber-500" /> Past
+                      Matches ({player.previous_matches?.length || 0})
+                    </h4>
+
+                    {!player.previous_matches ||
+                    player.previous_matches.length === 0 ? (
+                      <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs font-medium text-slate-500">
+                        No past match records found for {player.previous_team.name}.
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                        {player.previous_matches.map((m: any) => {
+                          const isTeamA = m.team_a_id === player.previous_team_id;
+                          const isCompleted = m.status === "completed";
+                          const teamAWon =
+                            isCompleted && m.sets_team_a > m.sets_team_b;
+                          const teamBWon =
+                            isCompleted && m.sets_team_b > m.sets_team_a;
+                          const didPrevTeamWin = isTeamA ? teamAWon : teamBWon;
+
+                          return (
+                            <div
+                              key={m.id}
+                              className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/70 hover:bg-sky-50/50 border border-slate-200/80 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            >
+                              <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500 shrink-0">
+                                <span className="inline-flex items-center gap-1">
+                                  <Calendar className="w-3.5 h-3.5 text-sky-600" />
+                                  {formatDate(m.match_date)}
+                                </span>
+                                {m.match_time && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <Clock className="w-3.5 h-3.5 text-amber-500" />
+                                    {formatTime(m.match_time)}
+                                  </span>
+                                )}
+                                {m.match_type && m.match_type !== "league" && (
+                                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">
+                                    {m.bracket_round || m.match_type}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center justify-between sm:justify-center gap-3 flex-1 min-w-0">
+                                <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                                  <span
+                                    className={`text-xs sm:text-sm font-black uppercase truncate ${
+                                      isTeamA
+                                        ? "text-sky-700"
+                                        : "text-slate-700"
+                                    }`}
+                                  >
+                                    {m.team_a?.name || "TBD"}
+                                  </span>
+                                  {m.team_a?.logo_url && (
+                                    <img
+                                      src={m.team_a.logo_url}
+                                      alt=""
+                                      className="w-6 h-6 object-contain shrink-0"
+                                    />
+                                  )}
+                                </div>
+
+                                <div className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-mono font-black text-sm text-slate-900 shrink-0 shadow-xs">
+                                  {isCompleted
+                                    ? `${m.sets_team_a} - ${m.sets_team_b}`
+                                    : "VS"}
+                                </div>
+
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  {m.team_b?.logo_url && (
+                                    <img
+                                      src={m.team_b.logo_url}
+                                      alt=""
+                                      className="w-6 h-6 object-contain shrink-0"
+                                    />
+                                  )}
+                                  <span
+                                    className={`text-xs sm:text-sm font-black uppercase truncate ${
+                                      !isTeamA
+                                        ? "text-sky-700"
+                                        : "text-slate-700"
+                                    }`}
+                                  >
+                                    {m.team_b?.name || "TBD"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex justify-end shrink-0">
+                                {isCompleted ? (
+                                  <span
+                                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
+                                      didPrevTeamWin
+                                        ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                                        : "bg-rose-100 text-rose-700 border border-rose-200"
+                                    }`}
+                                  >
+                                    {didPrevTeamWin ? "WON" : "LOST"}
+                                  </span>
+                                ) : (
+                                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
+                                    {m.status}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
             {(player.volleyball_experience ||
               player.previous_tournament_experience) && (

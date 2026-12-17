@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users, Gavel, CalendarDays, ClipboardList } from "lucide-react";
+import { Users, Gavel, CalendarDays, ClipboardList, Settings } from "lucide-react";
 import Link from "next/link";
 import { adminFetch } from "@/lib/admin-fetch";
 
@@ -102,6 +102,16 @@ export default function AdminOverview() {
           <h3 className="text-lg font-bold text-slate-900 mb-2">Auction Control Room</h3>
           <p className="text-sm text-slate-600">
             Manage live bidding, player queue, and team purses.
+          </p>
+        </Link>
+        <Link
+          href="/admin/dashboard/settings"
+          className="bg-white border border-slate-200 rounded-2xl p-6 hover:border-sky-300 hover:shadow-md transition-all group shadow-sm"
+        >
+          <Settings className="w-8 h-8 text-slate-600 mb-4 group-hover:scale-110 transition-transform" />
+          <h3 className="text-lg font-bold text-slate-900 mb-2">Season &amp; Rollover</h3>
+          <p className="text-sm text-slate-600">
+            Toggle registration, edit season title, or archive season history.
           </p>
         </Link>
       </div>

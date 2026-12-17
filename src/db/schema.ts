@@ -43,6 +43,20 @@ export const players = pgTable("players", {
   auction_status: text("auction_status").default("unsold"),
   team_id: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
   sold_price: integer("sold_price"),
+  previous_team_id: uuid("previous_team_id").references(() => teams.id, { onDelete: "set null" }),
+  previous_sold_price: integer("previous_sold_price"),
+  season_history: jsonb("season_history")
+    .$type<
+      Array<{
+        season: string;
+        team_id: string | null;
+        team_name: string;
+        team_logo_url?: string | null;
+        sold_price: number | null;
+        honor?: string | null;
+      }>
+    >()
+    .default([]),
   email: text("email").unique(),
   password: text("password"),
   gender: text("gender"),
@@ -114,7 +128,8 @@ export const teamStandings = pgTable("team_standings", {
 
 // Drizzle Relations
 export const teamsRelations = relations(teams, ({ many, one }) => ({
-  players: many(players),
+  players: many(players, { relationName: "current_team" }),
+  previousPlayers: many(players, { relationName: "previous_team" }),
   standings: one(teamStandings, {
     fields: [teams.id],
     references: [teamStandings.team_id],
@@ -127,6 +142,12 @@ export const playersRelations = relations(players, ({ one, many }) => ({
   team: one(teams, {
     fields: [players.team_id],
     references: [teams.id],
+    relationName: "current_team",
+  }),
+  previousTeam: one(teams, {
+    fields: [players.previous_team_id],
+    references: [teams.id],
+    relationName: "previous_team",
   }),
   bids: many(bids),
   auctionOrder: one(auctionOrder, {
@@ -165,3 +186,26 @@ export const teamStandingsRelations = relations(teamStandings, ({ one }) => ({
     references: [teams.id],
   }),
 }));
+
+export const leagueSettings = pgTable("league_settings", {
+  id: integer("id").primaryKey().default(1),
+  current_season_label: text("current_season_label").notNull().default("EVL 4.0"),
+  registration_open: boolean("registration_open").notNull().default(true),
+  auction_title: text("auction_title").notNull().default("EVL AUCTION"),
+  updated_at: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow(),
+});
+
+export const seasonArchives = pgTable("season_archives", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  season_name: text("season_name").notNull().unique(),
+  winner_team_id: uuid("winner_team_id").references(() => teams.id, { onDelete: "set null" }),
+  winner_team_name: text("winner_team_name").notNull(),
+  winner_team_logo: text("winner_team_logo"),
+  runner_up_team_id: uuid("runner_up_team_id").references(() => teams.id, { onDelete: "set null" }),
+  runner_up_team_name: text("runner_up_team_name").notNull(),
+  runner_up_team_logo: text("runner_up_team_logo"),
+  standings_snapshot: jsonb("standings_snapshot").$type<unknown[]>().default([]),
+  matches_snapshot: jsonb("matches_snapshot").$type<unknown[]>().default([]),
+  rosters_snapshot: jsonb("rosters_snapshot").$type<unknown[]>().default([]),
+  archived_at: timestamp("archived_at", { withTimezone: true, mode: "string" }).defaultNow(),
+});

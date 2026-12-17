@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { X } from "lucide-react";
+import { X, Trophy, Medal } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
+import { getPlayerHonors } from "@/lib/evl-honors";
 import type { PlayerPoolItem } from "./PlayerPoolCard";
 
 export type PlayerDetail = PlayerPoolItem & {
@@ -49,6 +50,9 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
   }, [player, onClose]);
 
   const badge = player ? statusBadge(player.auction_status || "unsold") : null;
+  const honors = player
+    ? getPlayerHonors(player.season_history, player.previous_team?.name)
+    : [];
 
   return (
     <AnimatePresence>
@@ -114,11 +118,30 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                 </div>
 
                 <div className="flex-1 text-center sm:text-left pb-2">
-                  <span
-                    className={`inline-block mb-3 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg border ${badge?.cls}`}
-                  >
-                    {badge?.label}
-                  </span>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-3">
+                    <span
+                      className={`inline-block text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg border ${badge?.cls}`}
+                    >
+                      {badge?.label}
+                    </span>
+                    {honors.map((honor) => (
+                      <span
+                        key={honor.label}
+                        className={`inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-lg border shadow-sm ${
+                          honor.tone === "winner"
+                            ? "bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-300 text-amber-900"
+                            : "bg-gradient-to-r from-slate-100 to-sky-100 border-sky-300 text-slate-800"
+                        }`}
+                      >
+                        {honor.tone === "winner" ? (
+                          <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                        ) : (
+                          <Medal className="w-3.5 h-3.5 text-sky-600" />
+                        )}
+                        {honor.label}
+                      </span>
+                    ))}
+                  </div>
                   <h2 className="text-3xl sm:text-4xl font-black text-slate-900 uppercase tracking-tight mb-2">
                     {player.full_name}
                   </h2>
@@ -191,6 +214,81 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                   ))}
                 </div>
               </div>
+
+              {(Array.isArray(player.season_history) &&
+              player.season_history.length > 0) ? (
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest">
+                    Career History
+                  </p>
+                  {player.season_history.map((h) => (
+                    <div
+                      key={h.season}
+                      className="rounded-2xl bg-amber-50/60 border border-amber-200 p-4 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3">
+                        {h.team_logo_url && (
+                          <img
+                            src={h.team_logo_url}
+                            alt={h.team_name}
+                            className="w-10 h-10 object-contain rounded-lg bg-white border border-amber-200 p-1"
+                          />
+                        )}
+                        <div>
+                          <p className="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-0.5">
+                            {h.season}
+                          </p>
+                          <p className="text-slate-900 text-sm font-black uppercase">
+                            {h.team_name}
+                          </p>
+                        </div>
+                      </div>
+                      {h.sold_price != null && (
+                        <div className="text-right">
+                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                            Sold Price
+                          </p>
+                          <p className="text-lg font-mono font-black text-amber-600">
+                            ₹{Number(h.sold_price).toLocaleString()}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                player.previous_team && (
+                  <div className="rounded-2xl bg-amber-50/60 border border-amber-200 p-5 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      {player.previous_team.logo_url && (
+                        <img
+                          src={player.previous_team.logo_url}
+                          alt={player.previous_team.name}
+                          className="w-10 h-10 object-contain rounded-lg bg-white border border-amber-200 p-1"
+                        />
+                      )}
+                      <div>
+                        <p className="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-0.5">
+                          Previous Season (EVL 3.0)
+                        </p>
+                        <p className="text-slate-900 text-sm font-black uppercase">
+                          {player.previous_team.name}
+                        </p>
+                      </div>
+                    </div>
+                    {player.previous_sold_price != null && (
+                      <div className="text-right">
+                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                          Prev Price
+                        </p>
+                        <p className="text-lg font-mono font-black text-amber-600">
+                          ₹{player.previous_sold_price.toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )
+              )}
 
               {player.teams?.owner_name && (
                 <div className="rounded-2xl bg-sky-50/70 border border-sky-200 p-5">

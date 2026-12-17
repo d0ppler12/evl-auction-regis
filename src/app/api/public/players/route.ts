@@ -30,6 +30,9 @@ export async function GET() {
             auction_status: true,
             team_id: true,
             sold_price: true,
+            previous_team_id: true,
+            previous_sold_price: true,
+            season_history: true,
             gender: true,
             created_at: true,
           },
@@ -40,6 +43,13 @@ export async function GET() {
                 name: true,
                 logo_url: true,
                 owner_name: true,
+              },
+            },
+            previousTeam: {
+              columns: {
+                id: true,
+                name: true,
+                logo_url: true,
               },
             },
           },
@@ -64,11 +74,17 @@ export async function GET() {
           .where(eq(matches.status, "completed")),
       ]);
 
-    const mappedPlayers = playerRows.map(({ team, ...rest }) => ({
+    const mappedPlayers = playerRows.map(({ team, previousTeam, ...rest }) => ({
       ...rest,
       photo_url: toPublicPhotoUrl(rest.id, rest.photo_url),
       teams: team
         ? { ...team, logo_url: toPublicLogoUrl(team.id, team.logo_url) }
+        : null,
+      previous_team: previousTeam
+        ? {
+            ...previousTeam,
+            logo_url: toPublicLogoUrl(previousTeam.id, previousTeam.logo_url),
+          }
         : null,
     }));
 

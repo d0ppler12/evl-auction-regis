@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq, or } from "drizzle-orm";
-import { db, players } from "@/db";
+import { db, leagueSettings, players } from "@/db";
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
 import { toPublicPhotoUrl } from "@/lib/media-url";
 
 export async function POST(req: NextRequest) {
   try {
+    const [settingsRow] = await db
+      .select({ registration_open: leagueSettings.registration_open })
+      .from(leagueSettings)
+      .where(eq(leagueSettings.id, 1));
+    if (settingsRow && settingsRow.registration_open === false) {
+      return NextResponse.json(
+        { error: "Registrations are currently closed for this season." },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const {
       full_name,

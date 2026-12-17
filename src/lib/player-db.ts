@@ -20,12 +20,20 @@ export const PLAYER_FIELDS = [
   "auction_status",
   "team_id",
   "sold_price",
+  "previous_team_id",
+  "previous_sold_price",
   "gender",
   "email",
   "password",
 ] as const;
 
-const INT_FIELDS = new Set(["age", "jersey_number", "base_price", "sold_price"]);
+const INT_FIELDS = new Set([
+  "age",
+  "jersey_number",
+  "base_price",
+  "sold_price",
+  "previous_sold_price",
+]);
 
 export function pickPlayerFields(body: Record<string, unknown>) {
   const result: Record<string, unknown> = {};
@@ -39,7 +47,7 @@ export function pickPlayerFields(body: Record<string, unknown>) {
           const parsed = Number(val);
           result[key] = Number.isNaN(parsed) ? null : parsed;
         }
-      } else if (key === "team_id" && val === "") {
+      } else if ((key === "team_id" || key === "previous_team_id") && val === "") {
         result[key] = null;
       } else {
         result[key] = val;

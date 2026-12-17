@@ -1,15 +1,349 @@
 "use client";
 
-import { Settings } from "lucide-react";
+import { useEffect, useState, useCallback } from "react";
+import { Settings, Trophy, Save, RotateCcw, Archive } from "lucide-react";
+import { adminFetch } from "@/lib/admin-fetch";
+
+function suggestNextSeason(current: string): string {
+  const m = current.match(/(\d+)(?:\.(\d+))?$/);
+  if (!m) return `${current} Next`;
+  const major = parseInt(m[1], 10);
+  const minor = m[2] !== undefined ? `.${m[2]}` : "";
+  return current.replace(/(\d+)(?:\.(\d+))?$/, `${major + 1}${minor}`);
+}
 
 export default function SettingsManagement() {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [rollingOver, setRollingOver] = useState(false);
+
+  const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
+  const [auctionTitle, setAuctionTitle] = useState("EVL 4.0 MEGA AUCTION");
+  const [registrationOpen, setRegistrationOpen] = useState(true);
+
+  const [teams, setTeams] = useState<any[]>([]);
+  const [archives, setArchives] = useState<any[]>([]);
+
+  const [completedSeasonName, setCompletedSeasonName] = useState("EVL 4.0");
+  const [nextSeasonName, setNextSeasonName] = useState("EVL 5.0");
+  const [winnerTeamId, setWinnerTeamId] = useState("");
+  const [runnerUpTeamId, setRunnerUpTeamId] = useState("");
+  const [resetMatches, setResetMatches] = useState(true);
+
+  const loadData = useCallback(async () => {
+    try {
+      const data = await adminFetch<any>("/api/admin/settings");
+      if (data.settings) {
+        const label = data.settings.current_season_label || "EVL 4.0";
+        setSeasonLabel(label);
+        setAuctionTitle(data.settings.auction_title || `${label} MEGA AUCTION`);
+        setRegistrationOpen(Boolean(data.settings.registration_open));
+        setCompletedSeasonName(label);
+        setNextSeasonName(suggestNextSeason(label));
+      }
+      setTeams(data.teams || []);
+      setArchives(data.archives || []);
+    } catch (err) {
+      console.error("Failed loading settings:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await adminFetch("/api/admin/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          current_season_label: seasonLabel,
+          auction_title: auctionTitle,
+          registration_open: registrationOpen,
+        }),
+      });
+      alert("Season settings updated!");
+      await loadData();
+    } catch (err: any) {
+      alert(err?.message || "Failed saving settings");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRolloverSeason = async () => {
+    if (!winnerTeamId || !runnerUpTeamId) {
+      return alert("Please select both the Winner and Runner-Up team.");
+    }
+    if (winnerTeamId === runnerUpTeamId) {
+      return alert("Winner and Runner-Up must be different teams.");
+    }
+    if (
+      !confirm(
+        `Archive "${completedSeasonName}" (saving standings, matches, player teams, and EVL honors) and reset squads/purses for "${nextSeasonName}"?`
+      )
+    ) {
+      return;
+    }
+
+    setRollingOver(true);
+    try {
+      await adminFetch("/api/admin/settings", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "archive_and_reset_season",
+          completed_season_name: completedSeasonName,
+          next_season_name: nextSeasonName,
+          winner_team_id: winnerTeamId,
+          runner_up_team_id: runnerUpTeamId,
+          reset_matches: resetMatches,
+        }),
+      });
+      alert(`${completedSeasonName} archived cleanly! Ready for ${nextSeasonName}.`);
+      setWinnerTeamId("");
+      setRunnerUpTeamId("");
+      await loadData();
+    } catch (err: any) {
+      alert(err?.message || "Season archive failed");
+    } finally {
+      setRollingOver(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="p-12 text-center text-slate-500 font-bold">Loading Season Settings...</div>;
+  }
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-black text-slate-900 tracking-tight">SYSTEM SETTINGS</h1>
-      <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
-        <Settings className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-slate-900 mb-2">Admin Configuration</h3>
-        <p className="text-slate-600">Configure global tournament rules and permissions here.</p>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+            MULTI-SEASON SETTINGS
+          </h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Control registration status, current season branding, and one-click season rollover.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Global Season & Registration Config */}
+        <form
+          onSubmit={handleSaveSettings}
+          className="bg-white border border-sky-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5"
+        >
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+            <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-600">
+              <Settings className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-slate-900 uppercase">
+                Active Season Configuration
+              </h2>
+              <p className="text-xs text-slate-500">Applies dynamically across public pages</p>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+              Current Season Label
+            </label>
+            <input
+              type="text"
+              value={seasonLabel}
+              onChange={(e) => setSeasonLabel(e.target.value)}
+              placeholder="e.g. EVL 4.0"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-sky-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+              Auction Banner Title
+            </label>
+            <input
+              type="text"
+              value={auctionTitle}
+              onChange={(e) => setAuctionTitle(e.target.value)}
+              placeholder="e.g. EVL 4.0 MEGA AUCTION"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-sky-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-sky-50/70 border border-sky-200">
+            <div>
+              <p className="text-sm font-black text-slate-900">Player Registrations</p>
+              <p className="text-xs text-slate-600">
+                {registrationOpen
+                  ? "Form at /register is OPEN for new players"
+                  : "Form at /register is CLOSED (shows closed banner)"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRegistrationOpen((v) => !v)}
+              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                registrationOpen
+                  ? "bg-emerald-500 text-white shadow-sm"
+                  : "bg-slate-200 text-slate-700"
+              }`}
+            >
+              {registrationOpen ? "OPEN" : "CLOSED"}
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full py-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-sky-600/20 disabled:opacity-60"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? "Saving..." : "Save Season Settings"}
+          </button>
+        </form>
+
+        {/* Archive & Next Season Rollover */}
+        <div className="bg-white border border-amber-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-600">
+              <RotateCcw className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-slate-900 uppercase">
+                Archive &amp; Start Next Season
+              </h2>
+              <p className="text-xs text-slate-500">
+                Saves champions, rosters, standings &amp; matches into archives + player profiles, then resets teams for the next auction.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Season Finishing
+              </label>
+              <input
+                type="text"
+                value={completedSeasonName}
+                onChange={(e) => setCompletedSeasonName(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-slate-900"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Next Season Label
+              </label>
+              <input
+                type="text"
+                value={nextSeasonName}
+                onChange={(e) => setNextSeasonName(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-slate-900"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-amber-700 mb-1.5">
+                Champion (Winner)
+              </label>
+              <select
+                value={winnerTeamId}
+                onChange={(e) => setWinnerTeamId(e.target.value)}
+                className="w-full rounded-xl border border-amber-200 bg-amber-50/40 px-3.5 py-2.5 text-sm font-bold text-slate-900"
+              >
+                <option value="">Select Winner Team</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-sky-700 mb-1.5">
+                Runners Up (Finalist)
+              </label>
+              <select
+                value={runnerUpTeamId}
+                onChange={(e) => setRunnerUpTeamId(e.target.value)}
+                className="w-full rounded-xl border border-sky-200 bg-sky-50/40 px-3.5 py-2.5 text-sm font-bold text-slate-900"
+              >
+                <option value="">Select Runner-Up Team</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-3 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={resetMatches}
+              onChange={(e) => setResetMatches(e.target.checked)}
+              className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+            />
+            Clear current match schedule after archiving into History
+          </label>
+
+          <button
+            type="button"
+            onClick={handleRolloverSeason}
+            disabled={rollingOver}
+            className="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-amber-400/25 disabled:opacity-60"
+          >
+            <Trophy className="w-4 h-4" />
+            {rollingOver ? "Archiving Season..." : `Archive ${completedSeasonName} & Start ${nextSeasonName}`}
+          </button>
+        </div>
+      </div>
+
+      {/* Archived Seasons Overview */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <Archive className="w-5 h-5 text-sky-600" />
+          <h2 className="text-lg font-black text-slate-900 uppercase">
+            Archived Seasons ({archives.length})
+          </h2>
+        </div>
+
+        {archives.length === 0 ? (
+          <p className="text-sm text-slate-500">No seasons archived yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {archives.map((a) => (
+              <div
+                key={a.id}
+                className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-slate-900 uppercase">{a.season_name}</span>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full uppercase">
+                    Archived
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-amber-700">
+                  Winner: {a.winner_team_name}
+                </p>
+                <p className="text-xs font-bold text-sky-700">
+                  Runners Up: {a.runner_up_team_name}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Archived {a.archived_at ? new Date(a.archived_at).toLocaleDateString("en-GB") : "Season"}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

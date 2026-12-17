@@ -11,6 +11,7 @@ import {
   LogOut,
   Radio,
   Gavel,
+  Settings,
 } from "lucide-react";
 
 export default function AdminDashboardLayout({
@@ -34,6 +35,7 @@ export default function AdminDashboardLayout({
     { name: "Matches", icon: CalendarDays, href: "/admin/dashboard/matches" },
     { name: "Live Controller", icon: Radio, href: "/admin/dashboard/live" },
     { name: "Points Table", icon: Trophy, href: "/admin/dashboard/points" },
+    { name: "Settings", icon: Settings, href: "/admin/dashboard/settings" },
   ];
 
   return (

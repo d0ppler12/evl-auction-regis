@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
@@ -21,6 +22,18 @@ export default function RegisterPage() {
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoPreview, setPhotoPreview] = useState("");
+  const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
+  const [registrationOpen, setRegistrationOpen] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/public/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.current_season_label) setSeasonLabel(d.current_season_label);
+        if (typeof d?.registration_open === "boolean") setRegistrationOpen(d.registration_open);
+      })
+      .catch(() => {});
+  }, []);
   const [formData, setFormData] = useState({
     fullName: "",
     age: "",
@@ -224,7 +237,7 @@ export default function RegisterPage() {
                 />
               </div>
               <span className="px-3.5 py-1 rounded-full bg-white/85 text-sky-800 font-black tracking-widest uppercase text-xs shadow-sm">
-                Summer Smash
+                {seasonLabel} · Summer Smash
               </span>
             </div>
 
@@ -257,6 +270,38 @@ export default function RegisterPage() {
           <div className="bg-white border border-sky-100 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(2,132,199,0.16)] relative overflow-hidden">
             <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 absolute top-0 left-0" />
 
+            {!registrationOpen ? (
+              <div className="py-12 text-center space-y-5 relative z-10">
+                <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-600">
+                  <Lock className="w-8 h-8" />
+                </div>
+                <div className="space-y-2">
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest">
+                    {seasonLabel}
+                  </span>
+                  <h2 className="text-3xl font-black text-slate-900 tracking-tight uppercase">
+                    Registrations Closed
+                  </h2>
+                  <p className="text-sm text-slate-600 max-w-md mx-auto">
+                    Player entries for {seasonLabel} are currently closed. Check the player pool or match schedule while we prepare for the live auction!
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <Link
+                    href="/players"
+                    className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black uppercase tracking-wider shadow-md"
+                  >
+                    View Player Pool
+                  </Link>
+                  <Link
+                    href="/fixtures"
+                    className="px-5 py-2.5 rounded-xl bg-white border border-sky-200 hover:border-sky-400 text-slate-800 text-xs font-black uppercase tracking-wider"
+                  >
+                    View Fixtures
+                  </Link>
+                </div>
+              </div>
+            ) : (
             <AnimatePresence mode="wait">
               {/* STEP 1 */}
               {step === 1 && (
@@ -795,6 +840,7 @@ export default function RegisterPage() {
                 </motion.div>
               )}
             </AnimatePresence>
+            )}
           </div>
         </div>
       </div>

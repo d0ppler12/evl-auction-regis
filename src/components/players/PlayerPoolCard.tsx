@@ -2,7 +2,9 @@
 
 import { motion } from "framer-motion";
 import Image from "next/image";
+import { Trophy, Medal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getPlayerHonors, type PlayerSeasonEntry } from "@/lib/evl-honors";
 
 export type PlayerPoolItem = {
   id: string;
@@ -12,8 +14,11 @@ export type PlayerPoolItem = {
   jersey_number?: number | null;
   base_price?: number;
   sold_price?: number | null;
+  previous_sold_price?: number | null;
   auction_status?: string;
   teams?: { id: string; name: string; logo_url?: string; owner_name?: string } | null;
+  previous_team?: { id: string; name: string; logo_url?: string } | null;
+  season_history?: PlayerSeasonEntry[] | null;
   currentBid?: number | null;
   matchesPlayed?: number;
 };
@@ -48,6 +53,8 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
   const badge = statusConfig(status);
   const isSold = status === "sold";
   const teamName = player.teams?.name;
+  const honors = getPlayerHonors(player.season_history, player.previous_team?.name);
+  const honor = honors[0] || null;
 
   return (
     <motion.article
@@ -101,6 +108,26 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
         <h3 className="text-center text-lg font-black text-slate-900 uppercase tracking-tight mb-1 line-clamp-2">
           {player.full_name}
         </h3>
+
+        {honor && (
+          <div className="flex justify-center mb-2">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-sm",
+                honor.tone === "winner"
+                  ? "bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-300 text-amber-900"
+                  : "bg-gradient-to-r from-slate-100 to-sky-100 border-sky-300 text-slate-800"
+              )}
+            >
+              {honor.tone === "winner" ? (
+                <Trophy className="w-3 h-3 text-amber-600 shrink-0" />
+              ) : (
+                <Medal className="w-3 h-3 text-sky-600 shrink-0" />
+              )}
+              {honor.label}
+            </span>
+          </div>
+        )}
 
         <div className="flex items-center justify-center gap-2 mb-4 min-h-[24px]">
           {player.teams?.logo_url ? (
