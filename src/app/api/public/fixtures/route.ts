@@ -1,25 +1,61 @@
-import { NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextRequest, NextResponse } from "next/server";
+import { asc } from "drizzle-orm";
+import { db, matches } from "@/db";
+import { toPublicLogoUrl } from "@/lib/media-url";
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('matches')
-      .select('id, team_a_id, team_b_id, match_date, match_time, venue, status, sets_team_a, sets_team_b, points_team_a, points_team_b, current_set, match_type, bracket_round, team_a:team_a_id(id, name, logo_url, color_theme), team_b:team_b_id(id, name, logo_url, color_theme)')
-      .order('match_date', { ascending: true })
-      .order('match_time', { ascending: true })
+    const bustCache = req.nextUrl.searchParams.has("t");
 
-    if (error) throw error
-
-    return NextResponse.json(data || [], {
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+    const data = await db.query.matches.findMany({
+      orderBy: [asc(matches.match_date), asc(matches.match_time)],
+      columns: {
+        id: true,
+        team_a_id: true,
+        team_b_id: true,
+        match_date: true,
+        match_time: true,
+        venue: true,
+        status: true,
+        sets_team_a: true,
+        sets_team_b: true,
+        current_set: true,
+        points_team_a: true,
+        points_team_b: true,
+        match_type: true,
+        bracket_round: true,
       },
-    })
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+      with: {
+        team_a: {
+          columns: { id: true, name: true, logo_url: true, color_theme: true },
+        },
+        team_b: {
+          columns: { id: true, name: true, logo_url: true, color_theme: true },
+        },
+      },
+    });
+
+    const mapped = data.map((m) => ({
+      ...m,
+      team_a: m.team_a
+        ? { ...m.team_a, logo_url: toPublicLogoUrl(m.team_a.id, m.team_a.logo_url) }
+        : null,
+      team_b: m.team_b
+        ? { ...m.team_b, logo_url: toPublicLogoUrl(m.team_b.id, m.team_b.logo_url) }
+        : null,
+    }));
+
+    return NextResponse.json(mapped, {
+      headers: {
+        "Cache-Control": bustCache
+          ? "no-store"
+          : "public, max-age=0, s-maxage=15, stale-while-revalidate=60",
+      },
+    });
+  } catch (err: any) {
+    console.error("Public fixtures error:", err);
+    return NextResponse.json([], { status: 500 });
   }
 }

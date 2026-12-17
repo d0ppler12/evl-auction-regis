@@ -1,26 +1,35 @@
-import { NextResponse } from 'next/server'
-import { requireAdmin, unauthorizedResponse } from '@/lib/admin-auth'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextResponse } from "next/server";
+import { eq, sql } from "drizzle-orm";
+import { db, matches, players, teams } from "@/db";
+import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  try {
-    requireAdmin()
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
 
-    const [teams, players, sold, matches] = await Promise.all([
-      supabaseAdmin.from('teams').select('id', { count: 'exact', head: true }),
-      supabaseAdmin.from('players').select('id', { count: 'exact', head: true }),
-      supabaseAdmin.from('players').select('id', { count: 'exact', head: true }).eq('auction_status', 'sold'),
-      supabaseAdmin.from('matches').select('id', { count: 'exact', head: true }).eq('status', 'scheduled'),
-    ])
+  try {
+    const [teamCount, playerCount, soldCount, scheduledCount] = await Promise.all([
+      db.select({ count: sql<number>`count(*)::int` }).from(teams),
+      db.select({ count: sql<number>`count(*)::int` }).from(players),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(players)
+        .where(eq(players.auction_status, "sold")),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(matches)
+        .where(eq(matches.status, "scheduled")),
+    ]);
 
     return NextResponse.json({
-      totalTeams: teams.count || 0,
-      playersRegistered: players.count || 0,
-      soldPlayers: sold.count || 0,
-      upcomingMatches: matches.count || 0,
-    })
-  } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+      totalTeams: teamCount[0]?.count ?? 0,
+      playersRegistered: playerCount[0]?.count ?? 0,
+      soldPlayers: soldCount[0]?.count ?? 0,
+      upcomingMatches: scheduledCount[0]?.count ?? 0,
+    });
+  } catch (err: any) {
+    console.error("Admin stats error:", err);
+    return NextResponse.json({ error: err?.message || "Stats failed" }, { status: 500 });
   }
 }

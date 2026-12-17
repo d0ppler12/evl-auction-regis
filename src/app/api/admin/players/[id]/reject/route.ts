@@ -1,14 +1,19 @@
-import { NextResponse } from 'next/server'
-import { requireAdmin, unauthorizedResponse } from '@/lib/admin-auth'
-import { updatePlayerById } from '@/lib/player-db'
+import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { updatePlayerById } from "@/lib/player-db";
+import { publishAblyEvent } from "@/lib/ably-server";
 
-export async function POST(_request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(
+  _request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const data = await updatePlayerById(params.id, { status: 'rejected' })
-    return NextResponse.json(data)
+    const data = await updatePlayerById(params.id, { status: "rejected" });
+    await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "player_rejected" });
+    return NextResponse.json(data);
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }

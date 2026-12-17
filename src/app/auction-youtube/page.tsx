@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { subscribeAuctionSync } from '@/lib/auction-realtime';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function YouTubeOverlay() {
@@ -13,97 +13,58 @@ export default function YouTubeOverlay() {
   const [prevState, setPrevState] = useState<any>(null);
   
   useEffect(() => {
-    async function init() {
-      const { data: t } = await supabase.from('teams').select('*').order('name');
-      const { data: p } = await supabase.from('players').select('*');
-      
-      if (t) setTeams(t);
-      if (p) setAllPlayers(p);
+    async function init(bustCache = false) {
+      try {
+        const res = await fetch(
+          bustCache ? `/api/public/auction?t=${Date.now()}` : '/api/public/auction'
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const t = data.teams || [];
+        const p = data.players || [];
+        const s = data.auctionState;
 
-      const { data: s } = await supabase.from('auction_state').select('*').eq('id', 1).maybeSingle();
-      if (s) {
-        setAuctionState(s);
-        setPrevState(s);
-        if (s.current_player_id && p) {
-           const pl = p.find(x => x.id === s.current_player_id);
-           if (pl) setCurrentPlayer(pl);
+        setTeams(t);
+        setAllPlayers(p);
+
+        if (s) {
+          setAuctionState(s);
+          setPrevState(s);
+          if (s.current_player_id) {
+            const pl = p.find((x: any) => x.id === s.current_player_id);
+            if (pl) setCurrentPlayer(pl);
+          }
+          if (s.current_bid_team_id) {
+            const team = t.find((x: any) => x.id === s.current_bid_team_id);
+            setBiddingTeam(team);
+          }
         }
-        if (s.current_bid_team_id && t) {
-           const team = t.find(x => x.id === s.current_bid_team_id);
-           setBiddingTeam(team);
-        }
+      } catch (err) {
+        console.error('YouTube overlay init error:', err);
       }
     }
     init();
 
-    const channel = supabase.channel('evl_auction_sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_state' }, (payload) => {
-        const ns = payload.new as any;
-        setAuctionState(ns);
-        
-        setAllPlayers((currentPlayers) => {
-          if (ns.current_player_id) {
-            const pl = currentPlayers.find((p) => p.id === ns.current_player_id);
-            if (pl) setCurrentPlayer((prevCP: any) => prevCP?.id === pl.id ? prevCP : pl);
-          } else {
-            setCurrentPlayer(null);
-          }
-          return currentPlayers;
-        });
-
-        setPrevState((prev: any) => {
-          if (prev?.is_active && !ns.is_active && ns.current_bid_team_id) {
+    return subscribeAuctionSync({
+      setAuctionState: (updater: any) => {
+        setAuctionState((prev: any) => {
+          const ns = typeof updater === 'function' ? updater(prev) : updater;
+          if (prev?.is_active && ns && !ns.is_active && ns.current_bid_team_id) {
             setAnimationOverlay('sold');
             setTimeout(() => setAnimationOverlay(null), 1000);
-          } else if (prev?.is_active && !ns.is_active && !ns.current_bid_team_id) {
+          } else if (prev?.is_active && ns && !ns.is_active && !ns.current_bid_team_id) {
             setAnimationOverlay('unsold');
             setTimeout(() => setAnimationOverlay(null), 1000);
           }
+          setPrevState(ns);
           return ns;
         });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, (payload) => {
-        setTeams((prev) => {
-          if (payload.eventType === 'INSERT') return [...prev, payload.new].sort((a, b) => a.name.localeCompare(b.name));
-          if (payload.eventType === 'DELETE') return prev.filter((t) => t.id !== payload.old.id);
-          return prev.map((t) => t.id === payload.new.id ? payload.new : t);
-        });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, (payload) => {
-        setAllPlayers((prev) => {
-          if (payload.eventType === 'INSERT') return [...prev, payload.new];
-          if (payload.eventType === 'DELETE') return prev.filter((p) => p.id !== payload.old.id);
-          return prev.map((p) => {
-            if (p.id === payload.new.id) {
-              const updated = { ...p, ...payload.new };
-              const toastFields = ['photo_url', 'volleyball_experience', 'previous_tournament_experience'];
-              toastFields.forEach((field) => {
-                if (p[field] && (payload.new[field] === null || payload.new[field] === undefined)) {
-                  updated[field] = p[field];
-                }
-              });
-              return updated;
-            }
-            return p;
-          });
-        });
-        setCurrentPlayer((prev: any) => {
-          if (prev && payload.eventType === 'UPDATE' && prev.id === payload.new.id) {
-            const updated = { ...prev, ...payload.new };
-            const toastFields = ['photo_url', 'volleyball_experience', 'previous_tournament_experience'];
-            toastFields.forEach((field) => {
-              if (prev[field] && (payload.new[field] === null || payload.new[field] === undefined)) {
-                updated[field] = prev[field];
-              }
-            });
-            return updated;
-          }
-          return prev;
-        });
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+      },
+      setTeams,
+      setPlayers: setAllPlayers,
+      setCurrentPlayer,
+      onFullSync: () => init(true),
+    });
   }, []);
 
   useEffect(() => {
@@ -118,6 +79,7 @@ export default function YouTubeOverlay() {
   // Enforce transparent body background for OBS
   useEffect(() => {
     document.body.style.backgroundColor = 'transparent';
+    document.body.style.backgroundImage = 'none';
     document.documentElement.style.backgroundColor = 'transparent';
     return () => {
       document.body.style.backgroundColor = '';

@@ -1,53 +1,55 @@
-import { NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextResponse } from "next/server";
+import { db } from "@/db";
+import { toPublicLogoUrl } from "@/lib/media-url";
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   try {
-    const { data, error } = await supabaseAdmin
-      .from('team_standings')
-      .select('team_id, played, wins, losses, sets_won, sets_lost, points, team:team_id(id, name, logo_url, color_theme, group_name)')
-
-    if (error) throw error
-
-    // Map to a clean shape for the public points table
-    const standings = (data || []).map((row: any) => ({
-      rank: 0,
-      team_id: row.team_id,
-      name: row.team?.name || 'Unknown',
-      group_name: row.team?.group_name || 'A',
-      color: row.team?.color_theme || '#808080',
-      logo_url: row.team?.logo_url || null,
-      played: row.played || 0,
-      won: row.wins || 0,
-      lost: row.losses || 0,
-      setsWon: row.sets_won || 0,
-      setsLost: row.sets_lost || 0,
-      setDiff: (row.sets_won || 0) - (row.sets_lost || 0),
-      points: row.points || 0,
-    }))
-
-    // Sort by points (descending), then by set difference (descending)
-    standings.sort((a, b) => {
-      if (b.points !== a.points) {
-        return b.points - a.points
-      }
-      return b.setDiff - a.setDiff
-    })
-
-    // Assign rank
-    standings.forEach((team, index) => {
-      team.rank = index + 1
-    })
-
-    return NextResponse.json(standings, {
-      headers: {
-        'Cache-Control': 'no-store, max-age=0',
+    const data = await db.query.teamStandings.findMany({
+      with: {
+        team: {
+          columns: {
+            id: true,
+            name: true,
+            logo_url: true,
+            color_theme: true,
+            group_name: true,
+          },
+        },
       },
-    })
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    });
+
+    const formatted = data.map((row) => ({
+      ...row,
+      team: row.team
+        ? { ...row.team, logo_url: toPublicLogoUrl(row.team.id, row.team.logo_url) }
+        : null,
+      group_name: row.team?.group_name || "A",
+    }));
+
+    formatted.sort((a, b) => {
+      if ((b.points || 0) !== (a.points || 0)) {
+        return (b.points || 0) - (a.points || 0);
+      }
+      const diffA = (a.sets_won || 0) - (a.sets_lost || 0);
+      const diffB = (b.sets_won || 0) - (b.sets_lost || 0);
+      return diffB - diffA;
+    });
+
+    const ranked = formatted.map((row, idx) => ({
+      ...row,
+      rank: idx + 1,
+    }));
+
+    return NextResponse.json(ranked, {
+      headers: {
+        "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=120",
+      },
+    });
+  } catch (err: any) {
+    console.error("Public standings error:", err);
+    return NextResponse.json([], { status: 500 });
   }
 }

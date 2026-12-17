@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
+import { getAblyClient } from "@/lib/ably-client";
 import { motion, AnimatePresence } from "framer-motion";
 
 type Match = {
@@ -69,18 +69,18 @@ export default function YouTubeLiveScorePage() {
 
     const pollInterval = window.setInterval(() => {
       fetchLiveMatch();
-    }, 5000);
+    }, 10000);
 
-    const channel = supabase
-      .channel("evl_fixtures_sync")
-      .on("broadcast", { event: "match_updated" }, () => {
-        fetchLiveMatch();
-      })
-      .subscribe();
+    const client = getAblyClient();
+    const channel = client.channels.get("evl_fixtures_sync");
+    const onMatchUpdate = () => {
+      fetchLiveMatch();
+    };
+    channel.subscribe("match_updated", onMatchUpdate);
 
     return () => {
       window.clearInterval(pollInterval);
-      supabase.removeChannel(channel);
+      channel.unsubscribe("match_updated", onMatchUpdate);
     };
   }, []);
 

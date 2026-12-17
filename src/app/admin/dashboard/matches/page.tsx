@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { CalendarDays, Plus, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, Plus, Pencil } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 
 const emptyForm = {
@@ -25,10 +25,8 @@ export default function MatchManagement() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  // Track if teams have been fetched to avoid re-fetching
   const teamsFetchedRef = useRef(false);
 
-  // Fetch matches (re-fetched after mutations) and teams (fetched once only)
   const loadMatches = async () => {
     setLoading(true);
     try {
@@ -41,7 +39,6 @@ export default function MatchManagement() {
   };
 
   useEffect(() => {
-    // Fetch teams only once on mount
     if (!teamsFetchedRef.current) {
       teamsFetchedRef.current = true;
       adminFetch<any[]>("/api/admin/teams")
@@ -87,21 +84,14 @@ export default function MatchManagement() {
       };
 
       if (editingId) {
-        // PUT → patch the entry in local state
-        const updated = await adminFetch<any>(
-          `/api/admin/matches/${editingId}`,
-          {
-            method: "PUT",
-            body: JSON.stringify(payload),
-          },
-        );
+        const updated = await adminFetch<any>(`/api/admin/matches/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
         setMatches((prev) =>
-          prev.map((m) =>
-            m.id === editingId ? { ...m, ...(updated as any) } : m,
-          ),
+          prev.map((m) => (m.id === editingId ? { ...m, ...(updated as any) } : m))
         );
       } else {
-        // POST → prepend new match to local state
         const created = await adminFetch<any>("/api/admin/matches", {
           method: "POST",
           body: JSON.stringify(payload),
@@ -119,34 +109,36 @@ export default function MatchManagement() {
     if (!confirm("Delete this match?")) return;
     try {
       await adminFetch(`/api/admin/matches/${id}`, { method: "DELETE" });
-      // Optimistic: remove from local state immediately
       setMatches((prev) => prev.filter((m) => m.id !== id));
     } catch (e: any) {
       alert(e.message);
     }
   };
 
+  const fieldClass =
+    "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-sky-500 focus:bg-white";
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-black text-white tracking-tight">
+        <h1 className="text-3xl font-black text-slate-900 tracking-tight">
           MATCH FIXTURES
         </h1>
         <button
           onClick={openAdd}
-          className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-xl flex items-center gap-2 transition-all"
+          className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all shadow-sm"
         >
           <Plus className="w-4 h-4" /> Create Fixture
         </button>
       </div>
 
       {showForm && (
-        <div className="bg-slate-900/50 border border-white/10 rounded-2xl p-6 space-y-4">
+        <div className="bg-white border border-sky-200 rounded-2xl p-6 space-y-4 shadow-sm">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <select
               value={form.team_a_id}
               onChange={(e) => setForm({ ...form, team_a_id: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             >
               <option value="">Team A</option>
               {teams.map((t) => (
@@ -158,7 +150,7 @@ export default function MatchManagement() {
             <select
               value={form.team_b_id}
               onChange={(e) => setForm({ ...form, team_b_id: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             >
               <option value="">Team B</option>
               {teams.map((t) => (
@@ -171,24 +163,24 @@ export default function MatchManagement() {
               type="date"
               value={form.match_date}
               onChange={(e) => setForm({ ...form, match_date: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             />
             <input
               placeholder="Time (e.g. 05:00 PM)"
               value={form.match_time}
               onChange={(e) => setForm({ ...form, match_time: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             />
             <input
               placeholder="Venue"
               value={form.venue}
               onChange={(e) => setForm({ ...form, venue: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             />
             <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             >
               <option value="scheduled">Scheduled</option>
               <option value="live">Live</option>
@@ -197,7 +189,7 @@ export default function MatchManagement() {
             <select
               value={form.match_type}
               onChange={(e) => setForm({ ...form, match_type: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             >
               <option value="league">League Match</option>
               <option value="knockout">Knockout Match</option>
@@ -205,10 +197,8 @@ export default function MatchManagement() {
             {form.match_type === "knockout" && (
               <select
                 value={form.bracket_round}
-                onChange={(e) =>
-                  setForm({ ...form, bracket_round: e.target.value })
-                }
-                className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+                onChange={(e) => setForm({ ...form, bracket_round: e.target.value })}
+                className={fieldClass}
               >
                 <option value="">Select Round</option>
                 <option value="quarter_final">Quarter Final</option>
@@ -220,32 +210,28 @@ export default function MatchManagement() {
               type="number"
               placeholder="Sets Team A"
               value={form.sets_team_a}
-              onChange={(e) =>
-                setForm({ ...form, sets_team_a: e.target.value })
-              }
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              onChange={(e) => setForm({ ...form, sets_team_a: e.target.value })}
+              className={fieldClass}
             />
             <input
               type="number"
               placeholder="Sets Team B"
               value={form.sets_team_b}
-              onChange={(e) =>
-                setForm({ ...form, sets_team_b: e.target.value })
-              }
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              onChange={(e) => setForm({ ...form, sets_team_b: e.target.value })}
+              className={fieldClass}
             />
           </div>
           <div className="flex gap-3">
             <button
               onClick={handleSave}
               disabled={saving}
-              className="bg-blue-600 text-white font-bold py-2 px-6 rounded-xl"
+              className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-6 rounded-xl"
             >
               {saving ? "Saving..." : "Save Fixture"}
             </button>
             <button
               onClick={() => setShowForm(false)}
-              className="bg-slate-700 text-white font-bold py-2 px-6 rounded-xl"
+              className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 px-6 rounded-xl border border-slate-200"
             >
               Cancel
             </button>
@@ -254,16 +240,14 @@ export default function MatchManagement() {
       )}
 
       {loading ? (
-        <div className="p-12 text-center text-slate-400">
-          Loading matches...
-        </div>
+        <div className="p-12 text-center text-slate-500">Loading matches...</div>
       ) : matches.length === 0 && !showForm ? (
-        <div className="bg-slate-900/50 border border-white/5 rounded-2xl p-12 backdrop-blur-sm text-center">
-          <CalendarDays className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-white mb-2">
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
+          <CalendarDays className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-xl font-bold text-slate-900 mb-2">
             No Matches Scheduled
           </h3>
-          <p className="text-slate-400">
+          <p className="text-slate-600">
             Create the first fixture to get started.
           </p>
         </div>
@@ -272,31 +256,41 @@ export default function MatchManagement() {
           {matches.map((m) => (
             <div
               key={m.id}
-              className="bg-slate-900/50 border border-white/5 rounded-2xl p-5 flex justify-between items-center"
+              className="bg-white border border-slate-200 rounded-2xl p-5 flex justify-between items-center shadow-sm hover:border-sky-300 transition-colors"
             >
               <div>
-                <p className="font-bold text-white">
+                <p className="font-bold text-slate-900 text-lg">
                   {m.team_a?.name || "TBD"} vs {m.team_b?.name || "TBD"}
                 </p>
                 <div className="flex gap-2 items-center mt-1">
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${m.match_type === "knockout" ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"}`}
+                    className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
+                      m.match_type === "knockout"
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-sky-50 text-sky-700 border-sky-200"
+                    }`}
                   >
                     {m.match_type === "knockout"
                       ? m.bracket_round?.replace("_", " ") || "Knockout"
                       : "League"}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${m.status === "live" ? "bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse" : "bg-slate-800 text-slate-400 border border-white/10"}`}
+                    className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
+                      m.status === "live"
+                        ? "bg-rose-50 text-rose-700 border-rose-200 animate-pulse"
+                        : m.status === "completed"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-slate-100 text-slate-600 border-slate-200"
+                    }`}
                   >
                     {m.status}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-2">
+                <p className="text-xs text-slate-500 mt-2 font-medium">
                   {m.match_date} {m.match_time} · {m.venue}
                 </p>
                 {(m.status === "completed" || m.status === "live") && (
-                  <p className="text-lg font-mono text-emerald-400 mt-1">
+                  <p className="text-lg font-mono font-black text-emerald-600 mt-1">
                     {m.sets_team_a} - {m.sets_team_b}
                   </p>
                 )}
@@ -304,7 +298,7 @@ export default function MatchManagement() {
               <div className="flex gap-2">
                 <button
                   onClick={() => openEdit(m)}
-                  className="p-2 text-slate-400 hover:text-white"
+                  className="p-2 rounded-lg text-slate-500 hover:text-sky-700 hover:bg-sky-50 transition-colors"
                 >
                   <Pencil className="w-4 h-4" />
                 </button>

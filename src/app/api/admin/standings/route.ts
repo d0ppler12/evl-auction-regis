@@ -1,67 +1,94 @@
-import { NextResponse } from 'next/server'
-import { requireAdmin, unauthorizedResponse } from '@/lib/admin-auth'
-import { supabaseAdmin } from '@/lib/supabase-admin'
-import { recalculateStandings } from '@/lib/standings'
+import { NextRequest, NextResponse } from "next/server";
+import { db, teamStandings } from "@/db";
+import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { recalculateStandings } from "@/lib/standings";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const { data, error } = await supabaseAdmin
-      .from('team_standings')
-      .select('*, team:team_id(id, name, logo_url, color_theme)')
-      .order('points', { ascending: false })
-    if (error) throw error
-    return NextResponse.json(data || [])
+    const data = await db.query.teamStandings.findMany({
+      with: {
+        team: {
+          columns: {
+            id: true,
+            name: true,
+            logo_url: true,
+            color_theme: true,
+            group_name: true,
+          },
+        },
+      },
+    });
+
+    data.sort((a, b) => {
+      if ((b.points || 0) !== (a.points || 0)) {
+        return (b.points || 0) - (a.points || 0);
+      }
+      const diffA = (a.sets_won || 0) - (a.sets_lost || 0);
+      const diffB = (b.sets_won || 0) - (b.sets_lost || 0);
+      return diffB - diffA;
+    });
+
+    return NextResponse.json(data);
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
 
-// Keep the auto-calculation as an option, but the user requested manual overrides.
 export async function POST() {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    await recalculateStandings()
-    const { data, error } = await supabaseAdmin
-      .from('team_standings')
-      .select('*, team:team_id(id, name, logo_url)')
-      .order('points', { ascending: false })
-    if (error) throw error
-    return NextResponse.json(data)
+    await recalculateStandings();
+    return NextResponse.json({ success: true });
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
 
-// New PUT method to accept a bulk manual update of the standings table
-export async function PUT(req: Request) {
-  try {
-    requireAdmin()
-    const body = await req.json()
-    const updates = Array.isArray(body) ? body : []
+export async function PUT(req: NextRequest) {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
 
-    // Upsert the entire array manually
-    const { data, error } = await supabaseAdmin
-      .from('team_standings')
-      .upsert(
-        updates.map(u => ({
-          team_id: u.team_id,
-          played: parseInt(u.played || 0),
-          wins: parseInt(u.wins || 0),
-          losses: parseInt(u.losses || 0),
-          sets_won: parseInt(u.sets_won || 0),
-          sets_lost: parseInt(u.sets_lost || 0),
-          points: parseInt(u.points || 0),
-          updated_at: new Date().toISOString()
-        }))
-      )
-      
-    if (error) throw error
-    return NextResponse.json({ success: true })
+  try {
+    const body = await req.json();
+    if (!Array.isArray(body)) {
+      return NextResponse.json({ error: "Expected standings array" }, { status: 400 });
+    }
+
+    const now = new Date().toISOString();
+    for (const row of body) {
+      if (!row.team_id) continue;
+      await db
+        .insert(teamStandings)
+        .values({
+          team_id: row.team_id,
+          played: Number(row.played) || 0,
+          wins: Number(row.wins) || 0,
+          losses: Number(row.losses) || 0,
+          sets_won: Number(row.sets_won) || 0,
+          sets_lost: Number(row.sets_lost) || 0,
+          points: Number(row.points) || 0,
+          updated_at: now,
+        })
+        .onConflictDoUpdate({
+          target: teamStandings.team_id,
+          set: {
+            played: Number(row.played) || 0,
+            wins: Number(row.wins) || 0,
+            losses: Number(row.losses) || 0,
+            sets_won: Number(row.sets_won) || 0,
+            sets_lost: Number(row.sets_lost) || 0,
+            points: Number(row.points) || 0,
+            updated_at: now,
+          },
+        });
+    }
+
+    return NextResponse.json({ success: true });
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }

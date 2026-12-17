@@ -19,9 +19,22 @@ export type PlayerPoolItem = {
 };
 
 function statusConfig(status: string) {
-  if (status === "sold") return { label: "SOLD", className: "bg-emerald-500/20 text-emerald-300 border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.35)]" };
-  if (status === "in_auction") return { label: "AVAILABLE", className: "bg-blue-500/25 text-blue-200 border-blue-400/60 shadow-[0_0_20px_rgba(59,130,246,0.45)] animate-pulse" };
-  return { label: "UNSOLD", className: "bg-red-500/20 text-red-300 border-red-400/50 shadow-[0_0_16px_rgba(239,68,68,0.3)]" };
+  if (status === "sold") {
+    return {
+      label: "SOLD",
+      className: "bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm",
+    };
+  }
+  if (status === "in_auction") {
+    return {
+      label: "AVAILABLE",
+      className: "bg-sky-50 text-sky-700 border-sky-200 shadow-sm animate-pulse",
+    };
+  }
+  return {
+    label: "UNSOLD",
+    className: "bg-orange-50 text-orange-700 border-orange-200 shadow-sm",
+  };
 }
 
 interface PlayerPoolCardProps {
@@ -45,74 +58,81 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
       onClick={onClick}
       className={cn(
         "group relative cursor-pointer rounded-2xl overflow-hidden",
-        "bg-gradient-to-b from-[#0f1a2e] via-[#0b1121] to-[#060a14]",
-        "border border-blue-500/20 hover:border-blue-400/50",
-        "shadow-[0_8px_32px_rgba(0,0,0,0.45)]",
-        "hover:shadow-[0_0_40px_rgba(37,99,235,0.25),0_16px_48px_rgba(0,0,0,0.5)]",
-        "transition-shadow duration-300"
+        "bg-white",
+        "border border-sky-200/70 hover:border-sky-400",
+        "shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)]",
+        "hover:shadow-[0_18px_36px_-12px_rgba(2,132,199,0.22)]",
+        "transition-all duration-300"
       )}
     >
-      <div className="absolute inset-0 bg-gradient-to-tr from-blue-600/10 via-transparent to-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-      <div className="absolute -top-20 -right-10 w-40 h-40 bg-blue-500/10 blur-3xl rounded-full group-hover:bg-blue-500/20 transition-colors" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400" />
+      <div className="absolute -top-16 -right-10 w-36 h-36 bg-amber-300/15 blur-3xl rounded-full group-hover:bg-sky-300/20 transition-colors pointer-events-none" />
 
       <div className="relative p-5 pt-4">
         <div className="flex justify-between items-start mb-3">
-          <span className={cn("text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md border", badge.className)}>
+          <span
+            className={cn(
+              "text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md border",
+              badge.className
+            )}
+          >
             {badge.label}
           </span>
           {player.jersey_number != null && (
-            <span className="text-4xl font-black text-white/10 group-hover:text-blue-500/25 font-display leading-none transition-colors">
+            <span className="text-3xl font-black text-sky-900/15 group-hover:text-sky-600/35 font-display leading-none transition-colors">
               #{player.jersey_number}
             </span>
           )}
         </div>
 
         <div className="relative mx-auto w-28 h-28 mb-4">
-          <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-blue-500/30 to-transparent blur-md opacity-60 group-hover:opacity-100 transition-opacity" />
-          <div className="relative w-full h-full rounded-2xl border-2 border-blue-500/30 overflow-hidden bg-[#1a2744] flex items-center justify-center group-hover:border-blue-400/60 transition-colors">
+          <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-sky-200/60 to-amber-100/40 blur-md opacity-70 group-hover:opacity-100 transition-opacity" />
+          <div className="relative w-full h-full rounded-2xl border-2 border-sky-200 overflow-hidden bg-sky-50 flex items-center justify-center group-hover:border-sky-400 transition-colors shadow-sm">
             {player.photo_url && player.photo_url !== "placeholder" ? (
               <Image src={player.photo_url} alt={player.full_name} fill className="object-cover" sizes="112px" />
             ) : (
-              <span className="text-3xl font-black text-blue-400/80 font-display">
+              <span className="text-3xl font-black text-sky-600 font-display">
                 {player.full_name?.charAt(0) || "?"}
               </span>
             )}
           </div>
         </div>
 
-        <h3 className="text-center text-lg font-black text-white uppercase tracking-tight mb-1 line-clamp-2">
+        <h3 className="text-center text-lg font-black text-slate-900 uppercase tracking-tight mb-1 line-clamp-2">
           {player.full_name}
         </h3>
 
         <div className="flex items-center justify-center gap-2 mb-4 min-h-[24px]">
           {player.teams?.logo_url ? (
-            <div className="relative w-5 h-5 rounded overflow-hidden"><Image src={player.teams.logo_url} alt="" fill className="object-cover" sizes="20px" /></div>
+            <div className="relative w-5 h-5 rounded overflow-hidden border border-slate-200">
+              <Image src={player.teams.logo_url} alt="" fill className="object-cover" sizes="20px" />
+            </div>
           ) : teamName ? (
-            <span className="w-5 h-5 rounded bg-blue-600/40 flex items-center justify-center text-[10px] font-bold text-blue-200">
+            <span className="w-5 h-5 rounded bg-sky-100 flex items-center justify-center text-[10px] font-bold text-sky-800">
               {teamName.charAt(0)}
             </span>
           ) : null}
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider truncate max-w-[140px]">
+          <p className="text-xs font-bold text-slate-600 uppercase tracking-wider truncate max-w-[140px]">
             {teamName || (isSold ? "—" : "Free Agent")}
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-center">
-          <div className="rounded-xl bg-black/30 border border-white/5 px-2 py-2.5 group-hover:border-blue-500/20 transition-colors">
+          <div className="rounded-xl bg-sky-50/70 border border-sky-100 px-2 py-2.5 group-hover:border-sky-200 transition-colors">
             <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Base</p>
-            <p className="text-sm font-mono font-bold text-blue-300">{(player.base_price ?? 0).toLocaleString()} pts</p>
+            <p className="text-sm font-mono font-bold text-sky-700">{(player.base_price ?? 0).toLocaleString()} pts</p>
           </div>
-          <div className="rounded-xl bg-black/30 border border-white/5 px-2 py-2.5 group-hover:border-blue-500/20 transition-colors">
+          <div className="rounded-xl bg-amber-50/70 border border-amber-100 px-2 py-2.5 group-hover:border-amber-200 transition-colors">
             <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Bid</p>
-            <p className="text-sm font-mono font-bold text-amber-300">
+            <p className="text-sm font-mono font-bold text-amber-600">
               {player.currentBid != null ? `${player.currentBid.toLocaleString()} pts` : "—"}
             </p>
           </div>
         </div>
 
-        <div className="mt-3 pt-3 border-t border-white/5 flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-slate-500">
+        <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-slate-500">
           <span>Matches</span>
-          <span className="text-slate-300 font-mono">{player.matchesPlayed ?? 0}</span>
+          <span className="text-slate-800 font-mono">{player.matchesPlayed ?? 0}</span>
         </div>
       </div>
     </motion.article>

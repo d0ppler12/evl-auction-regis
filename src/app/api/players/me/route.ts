@@ -1,38 +1,58 @@
-import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { supabaseAdmin } from '@/lib/supabase-admin'
-import { verifyToken } from '@/lib/auth-utils'
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { eq } from "drizzle-orm";
+import { db, players } from "@/db";
+import { verifyToken } from "@/lib/auth-utils";
+import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const cookieStore = cookies()
-    const token = cookieStore.get('player_token')?.value
+    const cookieStore = cookies();
+    const token = cookieStore.get("player_token")?.value;
 
     if (!token) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const decoded = verifyToken(token)
-    if (!decoded || !decoded.id) {
-      return NextResponse.json({ error: 'Invalid session' }, { status: 401 })
+    const payload = verifyToken(token);
+    const playerId =
+      typeof payload === "string" ? payload : payload?.id || payload?.playerId;
+    if (!playerId) {
+      return NextResponse.json({ error: "Invalid session" }, { status: 401 });
     }
 
-    const { data: player, error } = await supabaseAdmin
-      .from('players')
-      .select('*, teams(id, name, logo_url, owner_name)')
-      .eq('id', decoded.id)
-      .limit(1)
-      .maybeSingle()
+    const player = await db.query.players.findFirst({
+      where: eq(players.id, playerId),
+      with: {
+        team: {
+          columns: {
+            id: true,
+            name: true,
+            logo_url: true,
+            owner_name: true,
+          },
+        },
+      },
+    });
 
-    if (error || !player) {
-      return NextResponse.json({ error: 'Player not found' }, { status: 404 })
+    if (!player) {
+      return NextResponse.json({ error: "Player not found" }, { status: 404 });
     }
 
-    // Exclude password from returned payload for security
-    const { password, ...safePlayer } = player
-
-    return NextResponse.json({ player: safePlayer })
+    const { password: _omitted, team, ...safePlayer } = player;
+    return NextResponse.json({
+      player: {
+        ...safePlayer,
+        photo_url: toPublicPhotoUrl(safePlayer.id, safePlayer.photo_url),
+        teams: team
+          ? { ...team, logo_url: toPublicLogoUrl(team.id, team.logo_url) }
+          : null,
+      },
+    });
   } catch (err: any) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    console.error("Player session error:", err);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
