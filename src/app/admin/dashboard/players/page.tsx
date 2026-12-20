@@ -190,11 +190,16 @@ export default function PlayerManagement() {
               key={p.id}
               className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-sky-300 transition-colors"
             >
-              <div className="flex justify-between items-start mb-2">
+              <div className="flex justify-between items-start mb-2 gap-2">
                 <div>
                   <h3 className="font-bold text-slate-900">{p.full_name}</h3>
                   <p className="text-xs text-slate-500">#{p.jersey_number || "—"}</p>
                 </div>
+                {p.confirmed_season && (
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    {p.confirmed_season} Confirmed
+                  </span>
+                )}
               </div>
               {p.auction_status === "sold" ? (
                 <p className="text-xs font-bold text-emerald-700 uppercase">

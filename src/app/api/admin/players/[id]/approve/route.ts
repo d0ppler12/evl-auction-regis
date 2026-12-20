@@ -17,3 +17,5 @@ export async function PATCH(
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
+
+export const POST = PATCH;

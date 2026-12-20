@@ -16,9 +16,25 @@ import {
   Lock,
   Award,
   Users,
+  ArrowLeft,
+  ArrowRight,
+  Loader2,
 } from "lucide-react";
+import { ReturningPlayerPortal } from "@/components/register/returning-player-portal";
+import {
+  JERSEY_SIZE_OPTIONS,
+  JerseySizeChart,
+} from "@/components/register/jersey-size-chart";
+
+type RegisterFlow = "email_gate" | "returning_player" | "new_signup";
 
 export default function RegisterPage() {
+  const [flow, setFlow] = useState<RegisterFlow>("email_gate");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [returningPlayer, setReturningPlayer] = useState<any>(null);
+
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoPreview, setPhotoPreview] = useState("");
@@ -26,6 +42,12 @@ export default function RegisterPage() {
   const [registrationOpen, setRegistrationOpen] = useState(true);
 
   useEffect(() => {
+    const emailParam = new URLSearchParams(window.location.search).get("email");
+    if (emailParam) {
+      const cleaned = emailParam.trim();
+      setLoginEmail((prev) => prev || cleaned);
+      setFormData((prev) => (prev.email ? prev : { ...prev, email: cleaned }));
+    }
     fetch("/api/public/settings")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -49,6 +71,55 @@ export default function RegisterPage() {
     password: "",
     gender: "",
   });
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    const cleaned = loginEmail.trim().toLowerCase();
+    if (!cleaned) {
+      setLoginError("Please enter your email address.");
+      return;
+    }
+
+    setLoginLoading(true);
+    try {
+      const res = await fetch("/api/players/email-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleaned }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data.error || "Unable to verify email.");
+        return;
+      }
+
+      if (data.seasonLabel) setSeasonLabel(data.seasonLabel);
+      if (typeof data.registrationOpen === "boolean") {
+        setRegistrationOpen(data.registrationOpen);
+      }
+
+      if (data.exists && data.player) {
+        setReturningPlayer(data.player);
+        setFlow("returning_player");
+      } else {
+        setFormData((prev) => ({ ...prev, email: data.email || cleaned }));
+        setStep(1);
+        setFlow("new_signup");
+      }
+    } catch {
+      setLoginError("Network error. Please try again.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const resetToEmailGate = () => {
+    setFlow("email_gate");
+    setReturningPlayer(null);
+    setLoginError("");
+    setStep(1);
+  };
 
   const handleInputChange = (e: any) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -301,6 +372,105 @@ export default function RegisterPage() {
                   </Link>
                 </div>
               </div>
+            ) : flow === "email_gate" ? (
+              <motion.form
+                key="email-gate"
+                onSubmit={handleEmailLogin}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="relative z-10 space-y-6 py-4"
+              >
+                <div className="border-b border-slate-100 pb-5">
+                  <span className="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black uppercase tracking-widest mb-2">
+                    {seasonLabel} Registration
+                  </span>
+                  <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
+                    Player Login
+                  </h3>
+                  <p className="text-sm text-slate-600">
+                    Enter your email and click Login. Returning players confirm{" "}
+                    {seasonLabel} directly; new emails automatically open the signup form.
+                  </p>
+                </div>
+
+                {loginError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-700"
+                  >
+                    {loginError}
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="register-email-login"
+                    className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2"
+                  >
+                    Email Address <span className="text-rose-500 ml-0.5">*</span>
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <Mail className="w-5 h-5 text-slate-400" />
+                    </div>
+                    <input
+                      id="register-email-login"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="player@example.com"
+                      className={`${inputClass} pl-12 pr-4`}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loginLoading}
+                  className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                >
+                  {loginLoading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Checking Email...
+                    </>
+                  ) : (
+                    <>
+                      Login <ArrowRight className="w-5 h-5" />
+                    </>
+                  )}
+                </button>
+
+                <div className="pt-3 border-t border-slate-100 text-center space-y-2.5">
+                  <p className="text-xs font-semibold text-slate-500">
+                    Playing in EVL for the first time?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cleaned = loginEmail.trim().toLowerCase();
+                      if (cleaned) {
+                        setFormData((prev) => ({ ...prev, email: cleaned }));
+                      }
+                      setLoginError("");
+                      setStep(1);
+                      setFlow("new_signup");
+                    }}
+                    className="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md shadow-amber-400/20 transition-all flex items-center justify-center gap-2 text-xs"
+                  >
+                    New Player? Register Now <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </motion.form>
+            ) : flow === "returning_player" && returningPlayer ? (
+              <ReturningPlayerPortal
+                initialPlayer={returningPlayer}
+                seasonLabel={seasonLabel}
+                inputClass={inputClass}
+                onResetToLogin={resetToEmailGate}
+              />
             ) : (
             <AnimatePresence mode="wait">
               {/* STEP 1 */}
@@ -314,21 +484,24 @@ export default function RegisterPage() {
                 >
                   <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 mb-6 border-b border-slate-100 pb-6">
                     <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                        New Player Signup
+                      </span>
                       <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-1">
                         Player Registration
                       </h3>
                       <p className="text-sm text-slate-600">
-                        If already registered, please proceed to LOGIN to view
-                        your profile.
+                        Complete the registration form below to join {seasonLabel}.
                       </p>
                     </div>
                     <div>
                       <button
                         type="button"
-                        onClick={() => window.open("/players/login", "_self")}
-                        className="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-400/25 transition-all hover:-translate-y-0.5 text-sm"
+                        onClick={resetToEmailGate}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-all"
                       >
-                        LOGIN
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        Back to Login
                       </button>
                     </div>
                   </div>
@@ -669,14 +842,11 @@ export default function RegisterPage() {
                           <option value="" disabled>
                             Size
                           </option>
-                          <option value="S">S (Small)</option>
-                          <option value="M">M (Medium)</option>
-                          <option value="L">L (Large)</option>
-                          <option value="XL">XL</option>
-                          <option value="2XL">2 XL</option>
-                          <option value="3XL">3 XL</option>
-                          <option value="4XL">4 XL</option>
-                          <option value="5XL">5 XL</option>
+                          {JERSEY_SIZE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div className="w-1/2">
@@ -701,47 +871,7 @@ export default function RegisterPage() {
                     </div>
                   </div>
 
-                  {/* Jersey Size Chart Table */}
-                  <div className="bg-sky-50/50 border border-sky-200 rounded-2xl p-4 overflow-hidden">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Shirt className="w-4 h-4 text-sky-600" />
-                      <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Jersey Size Chart (Inches)
-                      </span>
-                    </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs border-collapse">
-                        <thead>
-                          <tr className="border-b border-sky-200 text-slate-600 font-bold uppercase tracking-wider">
-                            <th className="py-2 px-3">Size</th>
-                            <th className="py-2 px-3 text-right">Chest</th>
-                            <th className="py-2 px-3 text-right">Length</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-sky-100 text-slate-700 font-medium">
-                          {[
-                            { size: "SMALL (S)", chest: '38"', length: '26"' },
-                            { size: "MEDIUM (M)", chest: '40"', length: '27"' },
-                            { size: "LARGE (L)", chest: '42"', length: '28"' },
-                            { size: "XL", chest: '44"', length: '29"' },
-                            { size: "2 XL (XXL)", chest: '46"', length: '30"' },
-                            { size: "3 XL (3XL)", chest: '48"', length: '31"' },
-                            { size: "4 XL (4XL)", chest: '50"', length: '31"' },
-                            { size: "5 XL (5XL)", chest: '54"', length: '31"' },
-                          ].map((row, idx) => (
-                            <tr key={idx} className="hover:bg-white transition-colors">
-                              <td className="py-2 px-3 font-bold text-slate-900">{row.size}</td>
-                              <td className="py-2 px-3 text-right">{row.chest}</td>
-                              <td className="py-2 px-3 text-right">{row.length}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="mt-2 text-[10px] text-slate-500 italic text-center">
-                      * All measurements are in inches.
-                    </div>
-                  </div>
+                  <JerseySizeChart />
 
                   {/* Cash Details Alert */}
                   <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-left relative overflow-hidden mt-6">

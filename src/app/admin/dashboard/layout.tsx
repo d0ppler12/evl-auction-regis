@@ -12,6 +12,7 @@ import {
   Radio,
   Gavel,
   Settings,
+  ClipboardList,
 } from "lucide-react";
 
 export default function AdminDashboardLayout({
@@ -29,6 +30,7 @@ export default function AdminDashboardLayout({
 
   const menuItems = [
     { name: "Overview", icon: LayoutDashboard, href: "/admin/dashboard" },
+    { name: "Registrations", icon: ClipboardList, href: "/admin/dashboard/registrations" },
     { name: "Teams", icon: Users, href: "/admin/dashboard/teams" },
     { name: "Players", icon: UserPlus, href: "/admin/dashboard/players" },
     { name: "Auction", icon: Gavel, href: "/admin/dashboard/auction" },

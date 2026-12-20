@@ -7,7 +7,10 @@ import { toPublicPhotoUrl } from "@/lib/media-url";
 export async function POST(req: NextRequest) {
   try {
     const [settingsRow] = await db
-      .select({ registration_open: leagueSettings.registration_open })
+      .select({
+        registration_open: leagueSettings.registration_open,
+        current_season_label: leagueSettings.current_season_label,
+      })
       .from(leagueSettings)
       .where(eq(leagueSettings.id, 1));
     if (settingsRow && settingsRow.registration_open === false) {
@@ -16,6 +19,8 @@ export async function POST(req: NextRequest) {
         { status: 403 }
       );
     }
+
+    const activeSeasonLabel = settingsRow?.current_season_label || "EVL 4.0";
 
     const body = await req.json();
     const {
@@ -133,6 +138,7 @@ export async function POST(req: NextRequest) {
         instagram_id: instagram_id ? String(instagram_id).trim() : null,
         status: "pending",
         auction_status: "unsold",
+        confirmed_season: activeSeasonLabel,
         email: cleanEmail,
         password: String(password),
         gender: gender || null,

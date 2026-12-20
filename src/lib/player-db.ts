@@ -22,6 +22,7 @@ export const PLAYER_FIELDS = [
   "sold_price",
   "previous_team_id",
   "previous_sold_price",
+  "confirmed_season",
   "gender",
   "email",
   "password",

@@ -3,49 +3,38 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Mail,
-  Lock,
-  AlertTriangle,
-  ArrowRight,
-  ShieldAlert,
-} from "lucide-react";
+import { Mail, ArrowRight, ShieldAlert } from "lucide-react";
 
 export default function PlayerLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [isApprovedError, setIsApprovedError] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     setErrorMsg("");
-    setIsApprovedError(false);
 
     try {
-      const res = await fetch("/api/players/login", {
+      const res = await fetch("/api/players/email-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
       });
 
       const data = await res.json();
       setIsSubmitting(false);
 
-      if (res.ok) {
+      if (res.ok && data.exists) {
         router.push("/players/profile");
         router.refresh();
+      } else if (res.ok && !data.exists) {
+        setErrorMsg("No player found with that email address. Please register below.");
       } else {
-        if (res.status === 403 && data.error === "account not approved yet") {
-          setIsApprovedError(true);
-        } else {
-          setErrorMsg(data.error || "Invalid credentials or login failure.");
-        }
+        setErrorMsg(data.error || "Invalid email or login failure.");
       }
-    } catch (err) {
+    } catch {
       setIsSubmitting(false);
       setErrorMsg("Something went wrong. Please try again.");
     }
@@ -61,11 +50,6 @@ export default function PlayerLoginPage() {
             backgroundImage:
               "radial-gradient(circle at 80% 20%, rgba(254, 240, 138, 0.7), transparent 55%)",
           }}
-        />
-        <img
-          src="https://images.unsplash.com/photo-1593786278855-87d21c0022d4?q=80&w=2000"
-          alt="Volleyball court"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-15 mix-blend-multiply"
         />
 
         {/* Content */}
@@ -86,7 +70,7 @@ export default function PlayerLoginPage() {
                 </div>
               </Link>
               <span className="px-3.5 py-1 rounded-full bg-white/85 text-sky-800 font-black tracking-widest uppercase text-xs shadow-sm">
-                Season 3 Draft
+                EVL Player Portal
               </span>
             </div>
 
@@ -117,30 +101,12 @@ export default function PlayerLoginPage() {
                   Player Login
                 </h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  Enter your credentials to access your athlete workspace.
+                  Enter your registered email address to access your athlete workspace.
                 </p>
               </div>
 
               {/* Banner Alerts */}
               <AnimatePresence>
-                {isApprovedError && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0, y: -10 }}
-                    animate={{ opacity: 1, height: "auto", y: 0 }}
-                    exit={{ opacity: 0, height: 0, y: -10 }}
-                    className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 text-amber-800"
-                  >
-                    <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
-                    <div className="text-xs leading-relaxed">
-                      <span className="font-bold block uppercase tracking-wider text-[10px] mb-0.5">
-                        Approval Pending
-                      </span>
-                      Account not approved yet. Please wait for the tournament
-                      administrators to verify your payment and registration.
-                    </div>
-                  </motion.div>
-                )}
-
                 {errorMsg && (
                   <motion.div
                     initial={{ opacity: 0, height: 0, y: -10 }}
@@ -151,7 +117,7 @@ export default function PlayerLoginPage() {
                     <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
                     <div className="text-xs font-semibold leading-relaxed">
                       <span className="font-bold block uppercase tracking-wider text-[10px] mb-0.5">
-                        Authorization Error
+                        Login Notice
                       </span>
                       {errorMsg}
                     </div>
@@ -159,43 +125,27 @@ export default function PlayerLoginPage() {
                 )}
               </AnimatePresence>
 
-              {/* Login Form */}
+              {/* Email-Only Login Form */}
               <form onSubmit={handleLogin} className="space-y-5">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-2">
-                    Email Address or Phone Number
+                  <label
+                    htmlFor="player-email-login"
+                    className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-2"
+                  >
+                    Email Address
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                       <Mail className="w-5 h-5 text-slate-400" />
                     </div>
                     <input
+                      id="player-email-login"
                       required
-                      type="text"
+                      type="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@domain.com or 10-digit phone"
-                      className="w-full bg-sky-50/40 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white transition-all text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-                      Password
-                    </label>
-                  </div>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <Lock className="w-5 h-5 text-slate-400" />
-                    </div>
-                    <input
-                      required
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
+                      placeholder="you@domain.com"
                       className="w-full bg-sky-50/40 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white transition-all text-sm"
                     />
                   </div>
@@ -207,7 +157,7 @@ export default function PlayerLoginPage() {
                   className="w-full bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-50"
                 >
                   {isSubmitting ? (
-                    <span className="animate-pulse">Authenticating...</span>
+                    <span className="animate-pulse">Signing In...</span>
                   ) : (
                     <>
                       Sign In <ArrowRight className="w-5 h-5" />
@@ -221,7 +171,7 @@ export default function PlayerLoginPage() {
                 <p className="text-slate-600 font-medium">
                   Don&apos;t have an account yet?{" "}
                   <Link
-                    href="/register"
+                    href={email.trim() ? `/register?email=${encodeURIComponent(email.trim())}` : "/register"}
                     className="text-sky-600 font-bold hover:text-sky-800 hover:underline transition-all"
                   >
                     Register as Player

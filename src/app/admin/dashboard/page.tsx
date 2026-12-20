@@ -83,7 +83,17 @@ export default function AdminOverview() {
       </div>
 
       <h2 className="text-xl font-bold text-slate-900 mt-12 mb-4">Quick Actions</h2>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Link
+          href="/admin/dashboard/registrations"
+          className="bg-white border border-emerald-200 rounded-2xl p-6 hover:border-emerald-400 hover:shadow-md transition-all group shadow-sm"
+        >
+          <ClipboardList className="w-8 h-8 text-emerald-600 mb-4 group-hover:scale-110 transition-transform" />
+          <h3 className="text-lg font-bold text-slate-900 mb-2">Review Registrations</h3>
+          <p className="text-sm text-slate-600">
+            Approve or reject pending new player registrations.
+          </p>
+        </Link>
         <Link
           href="/admin/dashboard/matches"
           className="bg-white border border-sky-200 rounded-2xl p-6 hover:border-sky-400 hover:shadow-md transition-all group shadow-sm"

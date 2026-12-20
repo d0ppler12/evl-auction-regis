@@ -57,6 +57,7 @@ export const players = pgTable("players", {
       }>
     >()
     .default([]),
+  confirmed_season: text("confirmed_season"),
   email: text("email").unique(),
   password: text("password"),
   gender: text("gender"),
