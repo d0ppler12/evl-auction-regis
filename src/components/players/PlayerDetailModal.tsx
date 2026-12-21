@@ -29,11 +29,11 @@ function statusBadge(status: string) {
   if (status === "in_auction")
     return {
       label: "AVAILABLE",
-      cls: "bg-sky-50 text-sky-700 border-sky-200",
+      cls: "bg-red-50 text-red-700 border-red-200",
     };
   return {
     label: "UNSOLD",
-    cls: "bg-orange-50 text-orange-700 border-orange-200",
+    cls: "bg-amber-50 text-amber-800 border-amber-200",
   };
 }
 
@@ -74,7 +74,7 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
           <motion.div
             role="dialog"
             aria-modal="true"
-            className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-sky-200 bg-white shadow-2xl"
+            className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-amber-200 bg-white shadow-2xl"
             initial={{ opacity: 0, scale: 0.92, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
@@ -83,24 +83,24 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
           >
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/90 border border-sky-200 text-slate-600 hover:text-slate-900 hover:bg-sky-50 transition-all shadow-sm"
+              className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/90 border border-amber-200 text-slate-600 hover:text-slate-900 hover:bg-amber-50 transition-all shadow-sm"
               aria-label="Close"
             >
               <X className="w-6 h-6" />
             </button>
 
             {/* Hero */}
-            <div className="relative overflow-hidden rounded-t-3xl px-6 sm:px-10 pt-10 pb-8 border-b border-sky-100 bg-gradient-to-br from-sky-50 via-white to-amber-50/70">
+            <div className="relative overflow-hidden rounded-t-3xl px-6 sm:px-10 pt-10 pb-8 border-b border-amber-100 bg-gradient-to-br from-amber-50 via-white to-orange-50/70">
               {player.jersey_number != null && (
-                <span className="absolute right-8 top-6 text-[120px] sm:text-[160px] font-black text-sky-900/[0.05] font-display leading-none select-none pointer-events-none">
+                <span className="absolute right-8 top-6 text-[120px] sm:text-[160px] font-black text-orange-900/[0.06] font-display leading-none select-none pointer-events-none">
                   {player.jersey_number}
                 </span>
               )}
 
               <div className="relative flex flex-col sm:flex-row gap-8 items-center sm:items-end">
                 <div className="relative shrink-0">
-                  <div className="absolute -inset-2 bg-sky-300/30 blur-xl rounded-3xl" />
-                  <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-2xl border-2 border-sky-200 overflow-hidden bg-sky-50 shadow-lg">
+                  <div className="absolute -inset-2 bg-amber-300/35 blur-xl rounded-3xl" />
+                  <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-2xl border-2 border-amber-200 overflow-hidden bg-amber-50 shadow-lg">
                     {player.photo_url && player.photo_url !== "placeholder" ? (
                       <Image
                         src={player.photo_url}
@@ -110,7 +110,7 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                         sizes="(max-width: 768px) 100vw, 33vw"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-5xl font-black text-sky-600 font-display">
+                      <div className="w-full h-full flex items-center justify-center text-5xl font-black text-orange-600 font-display">
                         {player.full_name?.charAt(0)}
                       </div>
                     )}
@@ -130,13 +130,13 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                         className={`inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-lg border shadow-sm ${
                           honor.tone === "winner"
                             ? "bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-300 text-amber-900"
-                            : "bg-gradient-to-r from-slate-100 to-sky-100 border-sky-300 text-slate-800"
+                            : "bg-gradient-to-r from-slate-100 to-orange-50 border-orange-300 text-slate-800"
                         }`}
                       >
                         {honor.tone === "winner" ? (
                           <Trophy className="w-3.5 h-3.5 text-amber-600" />
                         ) : (
-                          <Medal className="w-3.5 h-3.5 text-sky-600" />
+                          <Medal className="w-3.5 h-3.5 text-orange-600" />
                         )}
                         {honor.label}
                       </span>
@@ -157,24 +157,24 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                         />
                       </div>
                     )}
-                    <span className="font-bold text-sky-700 uppercase tracking-wider text-sm">
+                    <span className="font-bold text-orange-600 uppercase tracking-wider text-sm">
                       {player.teams?.name || "No Team"}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-4 mt-6 justify-center sm:justify-start">
-                    <div className="px-5 py-3 rounded-xl bg-white border border-sky-200 shadow-sm">
+                    <div className="px-5 py-3 rounded-xl bg-white border border-amber-200 shadow-sm">
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
                         Base Price
                       </p>
-                      <p className="text-xl font-mono font-black text-sky-700">
+                      <p className="text-xl font-mono font-black text-slate-900">
                         {(player.base_price ?? 0).toLocaleString()} PTS
                       </p>
                     </div>
-                    <div className="px-5 py-3 rounded-xl bg-amber-50/80 border border-amber-200 shadow-sm">
+                    <div className="px-5 py-3 rounded-xl bg-amber-50/80 border border-orange-200 shadow-sm">
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
                         Current Bid
                       </p>
-                      <p className="text-xl font-mono font-black text-amber-600">
+                      <p className="text-xl font-mono font-black text-orange-600">
                         {player.currentBid != null
                           ? `${player.currentBid.toLocaleString()} PTS`
                           : "—"}
@@ -186,9 +186,9 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
             </div>
 
             {/* Details */}
-            <div className="px-6 sm:px-10 py-8 space-y-8 bg-[#FFFDF9]">
+            <div className="px-6 sm:px-10 py-8 space-y-8 bg-[#FFFBF5]">
               <div>
-                <h3 className="text-xs font-black text-sky-700 uppercase tracking-[0.2em] mb-4">
+                <h3 className="text-xs font-black text-orange-700 uppercase tracking-[0.2em] mb-4">
                   Player Profile
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -202,7 +202,7 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                   ].map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-xl bg-white border border-sky-100 p-4 hover:border-sky-300 transition-colors shadow-sm"
+                      className="rounded-xl bg-white border border-amber-200/70 p-4 hover:border-orange-300 transition-colors shadow-sm"
                     >
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">
                         {item.label}
@@ -291,8 +291,8 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
               )}
 
               {player.teams?.owner_name && (
-                <div className="rounded-2xl bg-sky-50/70 border border-sky-200 p-5">
-                  <p className="text-[10px] font-bold text-sky-700 uppercase tracking-widest mb-2">
+                <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-5">
+                  <p className="text-[10px] font-bold text-orange-700 uppercase tracking-widest mb-2">
                     Team
                   </p>
                   <p className="text-slate-800 text-sm leading-relaxed font-semibold">
@@ -302,10 +302,10 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
               )}
 
               <div>
-                <h3 className="text-xs font-black text-sky-700 uppercase tracking-[0.2em] mb-4">
+                <h3 className="text-xs font-black text-orange-700 uppercase tracking-[0.2em] mb-4">
                   Season Stats
                 </h3>
-                <div className="rounded-2xl bg-gradient-to-br from-sky-50 to-amber-50 border border-sky-200 p-8 text-center max-w-xs shadow-sm">
+                <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-8 text-center max-w-xs shadow-sm">
                   <p className="text-5xl font-black font-mono text-slate-900 mb-1">
                     {player.matchesPlayed ?? 0}
                   </p>

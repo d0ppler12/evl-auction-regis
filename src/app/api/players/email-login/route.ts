@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     const [match] = await db
       .select({ id: players.id, email: players.email })
       .from(players)
-      .where(sql`lower(${players.email}) = ${rawEmail}`)
+      .where(sql`lower(trim(${players.email})) = ${rawEmail}`)
       .limit(1);
 
     if (!match) {

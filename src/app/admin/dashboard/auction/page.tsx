@@ -126,17 +126,17 @@ export default function AuctionControlRoom() {
   return (
     <div className="space-y-4 -m-2 p-2">
       {/* Broadcast header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 rounded-2xl border border-sky-200 bg-white shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 rounded-2xl border border-amber-200 bg-white shadow-sm">
         <div className="flex items-center gap-3">
           <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
           </span>
           <div>
             <h1 className="text-lg sm:text-xl font-black text-slate-900 uppercase tracking-[0.15em]">
               Auction Control Room
             </h1>
-            <p className="text-[10px] text-sky-600 font-bold uppercase tracking-widest">
+            <p className="text-[10px] text-orange-600 font-bold uppercase tracking-widest">
               EVL Mega Draft · Live
             </p>
           </div>

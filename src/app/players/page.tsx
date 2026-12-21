@@ -120,12 +120,12 @@ export default function PlayersPage() {
   }, [enrichedPlayers, searchTerm, filter, teamFilter]);
 
   return (
-    <div className="min-h-screen bg-[#FFFDF9] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-200 relative">
+    <div className="min-h-screen bg-[#FFFBF5] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-300 relative">
       {/* Background Ambient Glows */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-sky-200/40 blur-[140px] rounded-full" />
-        <div className="absolute top-[20%] right-[-10%] w-[40%] h-[55%] bg-amber-200/40 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] left-[20%] w-[60%] h-[40%] bg-orange-100/40 blur-[140px] rounded-full" />
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-amber-300/20 blur-[140px] rounded-full" />
+        <div className="absolute top-[20%] right-[-10%] w-[40%] h-[55%] bg-orange-300/20 blur-[120px] rounded-full" />
+        <div className="absolute bottom-[-10%] left-[20%] w-[60%] h-[40%] bg-red-200/15 blur-[140px] rounded-full" />
       </div>
 
       {/* Navbar */}
@@ -135,11 +135,11 @@ export default function PlayersPage() {
       <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 space-y-12">
         {/* Page Header */}
         <div className="text-center max-w-2xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-sm font-bold tracking-wider shadow-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-orange-700 text-sm font-bold tracking-wider shadow-sm">
             <Trophy className="w-4 h-4 text-amber-500" /> {seasonLabel} REGISTRY
           </div>
           <h1 className="text-4xl md:text-6xl font-black text-slate-900 italic tracking-tighter uppercase leading-none">
-            AUCTION <span className="text-sky-600">POOL</span>
+            AUCTION <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 pr-1">POOL</span>
           </h1>
           <p className="text-base md:text-lg text-slate-600 leading-relaxed">
             The official player draft registry. Premium roster cards for every
@@ -148,7 +148,7 @@ export default function PlayersPage() {
         </div>
 
         {/* Filter & Search Panel */}
-        <div className="bg-white border border-sky-200/80 shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)] rounded-3xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-center gap-6">
+        <div className="bg-white border border-amber-200/80 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] rounded-3xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="relative w-full md:w-96">
             <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -156,7 +156,7 @@ export default function PlayersPage() {
               placeholder="Search players..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-sky-50/50 border border-sky-200 rounded-2xl pl-11 pr-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-sm"
+              className="w-full bg-amber-50/40 border border-amber-200 rounded-2xl pl-11 pr-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 text-sm"
             />
           </div>
 
@@ -164,7 +164,7 @@ export default function PlayersPage() {
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="w-full sm:w-auto bg-sky-50/50 border border-sky-200 rounded-2xl px-5 py-3.5 text-slate-900 font-semibold focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-sm min-w-[130px]"
+              className="w-full sm:w-auto bg-amber-50/40 border border-amber-200 rounded-2xl px-5 py-3.5 text-slate-900 font-semibold focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 text-sm min-w-[130px]"
             >
               <option value="all">All Status</option>
               <option value="sold">Sold</option>
@@ -174,7 +174,7 @@ export default function PlayersPage() {
             <select
               value={teamFilter}
               onChange={(e) => setTeamFilter(e.target.value)}
-              className="w-full sm:w-auto bg-sky-50/50 border border-sky-200 rounded-2xl px-5 py-3.5 text-slate-900 font-semibold focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-sm min-w-[150px]"
+              className="w-full sm:w-auto bg-amber-50/40 border border-amber-200 rounded-2xl px-5 py-3.5 text-slate-900 font-semibold focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 text-sm min-w-[150px]"
             >
               <option value="all">All Teams</option>
               {teams.map((t) => (
@@ -191,9 +191,9 @@ export default function PlayersPage() {
             <Loader />
           </div>
         ) : filteredPlayers.length === 0 ? (
-          <div className="bg-white border border-sky-200/80 rounded-3xl p-16 sm:p-20 text-center shadow-sm">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center">
-              <span className="text-3xl font-black text-sky-600 font-display">
+          <div className="bg-white border border-amber-200/80 rounded-3xl p-16 sm:p-20 text-center shadow-sm">
+            <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center">
+              <span className="text-3xl font-black text-orange-600 font-display">
                 EVL
               </span>
             </div>

@@ -80,7 +80,7 @@ export default function PointsManagement() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-6 rounded-xl flex items-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
+            className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2 px-6 rounded-xl flex items-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
           >
             <Save className="w-4 h-4" />
             {saving ? "Saving..." : "Save Changes"}
@@ -104,7 +104,7 @@ export default function PointsManagement() {
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-sky-50/70 text-slate-600 uppercase text-xs font-black">
+                    <tr className="border-b border-slate-200 bg-amber-50/70 text-slate-700 uppercase text-xs font-black">
                       <th className="text-left p-4">Pos</th>
                       <th className="text-left p-4">Team</th>
                       <th className="text-center p-4">Played</th>
@@ -112,7 +112,7 @@ export default function PointsManagement() {
                       <th className="text-center p-4">Losses</th>
                       <th className="text-center p-4">Sets Won</th>
                       <th className="text-center p-4">Sets Lost</th>
-                      <th className="text-center p-4 bg-sky-100/70 text-sky-800">Points</th>
+                      <th className="text-center p-4 bg-amber-100/80 text-orange-800">Points</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -120,7 +120,7 @@ export default function PointsManagement() {
                       .map((row, idx) => ({ ...row, originalIndex: idx }))
                       .filter((row) => (row.team?.group_name || "A") === group)
                       .map((row, groupIdx) => (
-                        <tr key={row.team_id} className="border-b border-slate-100 hover:bg-sky-50/30">
+                        <tr key={row.team_id} className="border-b border-slate-100 hover:bg-amber-50/40">
                           <td className="p-4 font-mono text-slate-500 font-bold">{groupIdx + 1}</td>
                           <td className="p-4 font-bold text-slate-900 whitespace-nowrap">{row.team?.name || "—"}</td>
                           <td className="p-2 text-center">
@@ -163,12 +163,12 @@ export default function PointsManagement() {
                               className="w-16 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center text-slate-900 font-mono"
                             />
                           </td>
-                          <td className="p-2 text-center bg-sky-50/50">
+                          <td className="p-2 text-center bg-amber-50/60">
                             <input
                               type="number"
                               value={row.points}
                               onChange={(e) => handleChange(row.originalIndex, "points", e.target.value)}
-                              className="w-16 bg-sky-50 border border-sky-300 rounded px-2 py-1 text-center font-black text-sky-700 font-mono"
+                              className="w-16 bg-amber-50 border border-amber-300 rounded px-2 py-1 text-center font-black text-orange-700 font-mono"
                             />
                           </td>
                         </tr>

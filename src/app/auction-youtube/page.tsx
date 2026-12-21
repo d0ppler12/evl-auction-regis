@@ -105,7 +105,7 @@ export default function YouTubeOverlay() {
           </div>
         )}
         <div className="bg-blue-600/90 backdrop-blur text-white px-4 py-1.5 rounded flex items-center gap-2 font-black tracking-widest text-sm shadow-[0_0_15px_rgba(37,99,235,0.4)] uppercase">
-          <img src="/evl-hero.png" alt="EVL" className="h-5 drop-shadow-md" /> EVL Auction
+          <img src="/evl-logo.png" alt="EVL" className="h-5 drop-shadow-md" /> EVL Auction
         </div>
       </div>
 

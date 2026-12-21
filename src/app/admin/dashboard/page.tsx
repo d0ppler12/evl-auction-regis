@@ -24,8 +24,8 @@ export default function AdminOverview() {
       label: "Total Teams",
       value: String(stats.totalTeams),
       icon: Users,
-      color: "text-sky-600",
-      bg: "bg-sky-50 border border-sky-200",
+      color: "text-orange-600",
+      bg: "bg-orange-50 border border-orange-200",
     },
     {
       label: "Players Registered",
@@ -96,9 +96,9 @@ export default function AdminOverview() {
         </Link>
         <Link
           href="/admin/dashboard/matches"
-          className="bg-white border border-sky-200 rounded-2xl p-6 hover:border-sky-400 hover:shadow-md transition-all group shadow-sm"
+          className="bg-white border border-amber-200 rounded-2xl p-6 hover:border-orange-400 hover:shadow-md transition-all group shadow-sm"
         >
-          <CalendarDays className="w-8 h-8 text-sky-600 mb-4 group-hover:scale-110 transition-transform" />
+          <CalendarDays className="w-8 h-8 text-orange-600 mb-4 group-hover:scale-110 transition-transform" />
           <h3 className="text-lg font-bold text-slate-900 mb-2">Update Matches</h3>
           <p className="text-sm text-slate-600">
             Record scores and update points table standings.
@@ -116,7 +116,7 @@ export default function AdminOverview() {
         </Link>
         <Link
           href="/admin/dashboard/settings"
-          className="bg-white border border-slate-200 rounded-2xl p-6 hover:border-sky-300 hover:shadow-md transition-all group shadow-sm"
+          className="bg-white border border-slate-200 rounded-2xl p-6 hover:border-orange-300 hover:shadow-md transition-all group shadow-sm"
         >
           <Settings className="w-8 h-8 text-slate-600 mb-4 group-hover:scale-110 transition-transform" />
           <h3 className="text-lg font-bold text-slate-900 mb-2">Season &amp; Rollover</h3>

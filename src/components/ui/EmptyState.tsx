@@ -15,10 +15,10 @@ export function EmptyState({ icon, title, description, action, className }: Empt
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`w-full py-16 px-6 flex flex-col items-center justify-center text-center bg-white/80 border border-dashed border-sky-200 rounded-3xl shadow-sm ${className || ""}`}
+      className={`w-full py-16 px-6 flex flex-col items-center justify-center text-center bg-white/85 border border-dashed border-amber-200 rounded-3xl shadow-sm ${className || ""}`}
     >
       {icon && (
-        <div className="w-16 h-16 bg-sky-50 border border-sky-100 rounded-full flex items-center justify-center text-sky-600 mb-6">
+        <div className="w-16 h-16 bg-amber-50 border border-amber-200 rounded-full flex items-center justify-center text-orange-600 mb-6">
           {icon}
         </div>
       )}

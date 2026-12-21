@@ -8,14 +8,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: '#FFFDF9',
+        background: '#FFFBF5',
         surface: '#FFFFFF',
-        primary: '#0F172A',
-        secondary: '#334155',
-        muted: '#475569',
-        accent: '#0284C7',
+        primary: '#111827',
+        secondary: '#374151',
+        muted: '#6B7280',
+        accent: '#EA580C',
         gold: '#F59E0B',
-        coral: '#F97316',
+        crimson: '#DC2626',
         mint: '#10B981',
       },
       fontFamily: {
@@ -24,7 +24,7 @@ module.exports = {
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'glass-card': 'linear-gradient(145deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%)',
+        'glass-card': 'linear-gradient(145deg, rgba(255,255,255,0.94) 0%, rgba(255,251,245,0.85) 100%)',
       },
     },
   },

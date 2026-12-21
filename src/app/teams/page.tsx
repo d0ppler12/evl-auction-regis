@@ -93,12 +93,12 @@ export default function TeamsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FFFDF9] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-200 relative">
+    <div className="min-h-screen bg-[#FFFBF5] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-300 relative">
       {/* Background Ambient Glows */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-sky-200/40 blur-[140px] rounded-full" />
-        <div className="absolute top-[20%] right-[-10%] w-[40%] h-[55%] bg-amber-200/40 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] left-[20%] w-[60%] h-[40%] bg-orange-100/40 blur-[140px] rounded-full" />
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-amber-300/20 blur-[140px] rounded-full" />
+        <div className="absolute top-[20%] right-[-10%] w-[40%] h-[55%] bg-orange-300/20 blur-[120px] rounded-full" />
+        <div className="absolute bottom-[-10%] left-[20%] w-[60%] h-[40%] bg-red-200/15 blur-[140px] rounded-full" />
       </div>
 
       {/* Navbar */}
@@ -108,11 +108,11 @@ export default function TeamsPage() {
       <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 space-y-12">
         {/* Page Header */}
         <div className="text-center max-w-2xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-sm font-bold tracking-wider shadow-sm">
-            <Trophy className="w-4 h-4 text-amber-500" /> EVL SEASON 3 FRANCHISES
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-orange-700 text-sm font-bold tracking-wider shadow-sm">
+            <Trophy className="w-4 h-4 text-amber-500" /> OFFICIAL EVL FRANCHISES
           </div>
           <h1 className="text-4xl md:text-6xl font-black text-slate-900 italic tracking-tighter uppercase leading-none">
-            MEET THE <span className="text-sky-600">TEAMS</span>
+            MEET THE <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 pr-1">TEAMS</span>
           </h1>
           <p className="text-base md:text-lg text-slate-600 leading-relaxed">
             Official EVL franchises from the live database. Explore team
@@ -127,7 +127,7 @@ export default function TeamsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {teams.map((team, idx) => {
-              const teamColor = team.color_theme || "#0284C7";
+              const teamColor = team.color_theme || "#EA580C";
 
               return (
                 <motion.div
@@ -135,7 +135,7 @@ export default function TeamsPage() {
                   initial={{ opacity: 0, y: 30 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: idx * 0.1 }}
-                  className="relative rounded-3xl overflow-hidden bg-white border border-sky-200/70 shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)] hover:border-sky-300 transition-all hover:shadow-[0_18px_38px_-12px_rgba(2,132,199,0.2)] group"
+                  className="relative rounded-3xl overflow-hidden bg-white border border-amber-200/80 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] hover:border-orange-300 transition-all hover:shadow-[0_18px_38px_-12px_rgba(234,88,12,0.2)] group"
                 >
                   {/* Top team color accent strip */}
                   <div
@@ -173,7 +173,7 @@ export default function TeamsPage() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h2 className="text-2xl font-black text-slate-900 italic tracking-tight uppercase group-hover:text-sky-600 transition-colors truncate">
+                        <h2 className="text-2xl font-black text-slate-900 italic tracking-tight uppercase group-hover:text-orange-600 transition-colors truncate">
                           {team.name}
                         </h2>
                         <p className="text-xs font-bold text-slate-500 tracking-wider">
@@ -199,9 +199,9 @@ export default function TeamsPage() {
                         </h3>
                         <button
                           onClick={() => fetchTeamRecords(team)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[10px] font-black transition-colors border border-sky-200 tracking-widest uppercase shadow-sm"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-orange-700 text-[10px] font-black transition-colors border border-amber-200 tracking-widest uppercase shadow-sm"
                         >
-                          <History className="w-3.5 h-3.5 text-sky-600" />
+                          <History className="w-3.5 h-3.5 text-orange-600" />
                           RECORD
                         </button>
                       </div>
@@ -211,7 +211,7 @@ export default function TeamsPage() {
                           {team.players.map((player: any) => (
                             <div
                               key={player.id}
-                              className="flex justify-between items-center p-3 rounded-xl bg-sky-50/50 border border-sky-100 hover:bg-sky-50 transition-colors"
+                              className="flex justify-between items-center p-3 rounded-xl bg-amber-50/40 border border-amber-100 hover:bg-amber-50 transition-colors"
                             >
                               <div className="flex flex-col">
                                 <span className="text-sm font-bold text-slate-900 leading-tight">
@@ -221,7 +221,7 @@ export default function TeamsPage() {
                                   Player
                                 </span>
                               </div>
-                              <span className="text-sm font-bold text-sky-700 font-mono">
+                              <span className="text-sm font-bold text-orange-600 font-mono">
                                 {player.sold_price?.toLocaleString()} pts
                               </span>
                             </div>
@@ -259,14 +259,14 @@ export default function TeamsPage() {
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="relative w-full max-w-2xl bg-white border border-sky-200 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
+              className="relative w-full max-w-2xl bg-white border border-amber-200 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
             >
               <div
                 className="h-2 w-full"
-                style={{ backgroundColor: selectedRecordTeam.color_theme || "#0284C7" }}
+                style={{ backgroundColor: selectedRecordTeam.color_theme || "#EA580C" }}
               />
 
-              <div className="p-6 md:p-8 flex items-center justify-between border-b border-sky-100 bg-sky-50/50">
+              <div className="p-6 md:p-8 flex items-center justify-between border-b border-amber-100 bg-amber-50/50">
                 <div className="flex items-center gap-4">
                   {selectedRecordTeam.logo_url ? (
                     <div className="w-12 h-12 rounded-xl overflow-hidden bg-white border border-slate-200">
@@ -290,7 +290,7 @@ export default function TeamsPage() {
                 </button>
               </div>
 
-              <div className="p-6 md:p-8 overflow-y-auto space-y-4 bg-[#FFFDF9]">
+              <div className="p-6 md:p-8 overflow-y-auto space-y-4 bg-[#FFFBF5]">
                 {loadingRecords ? (
                   <div className="flex justify-center py-10">
                     <Loader />
@@ -361,7 +361,7 @@ export default function TeamsPage() {
                     })}
                   </div>
                 ) : (
-                  <div className="text-center py-10 bg-white rounded-2xl border border-dashed border-sky-200">
+                  <div className="text-center py-10 bg-white rounded-2xl border border-dashed border-amber-200">
                     <p className="text-slate-500 font-bold">No matches scheduled yet.</p>
                   </div>
                 )}

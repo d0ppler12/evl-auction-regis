@@ -105,7 +105,7 @@ export default function LiveMatchController() {
         <select
           value={liveMatchId}
           onChange={(e) => setLiveMatchId(e.target.value)}
-          className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 font-semibold outline-none focus:ring-2 focus:ring-sky-500 shadow-sm"
+          className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 font-semibold outline-none focus:ring-2 focus:ring-orange-500 shadow-sm"
         >
           <option value="">-- Select Match to Control --</option>
           {matches.map((m) => (
@@ -126,8 +126,8 @@ export default function LiveMatchController() {
           {/* Main Controller Board */}
           <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-8 relative overflow-hidden shadow-sm">
             {updating && (
-              <div className="absolute top-4 right-4 flex items-center gap-2 text-xs font-bold text-sky-600">
-                <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span> Syncing...
+              <div className="absolute top-4 right-4 flex items-center gap-2 text-xs font-bold text-orange-600">
+                <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span> Syncing...
               </div>
             )}
 
@@ -208,16 +208,16 @@ export default function LiveMatchController() {
               const rightPoints = isEvenSet ? activeMatch.points_team_a : activeMatch.points_team_b;
               const leftColor = isEvenSet
                 ? "border-orange-400 bg-orange-50/40 shadow-md shadow-orange-500/10"
-                : "border-sky-400 bg-sky-50/40 shadow-md shadow-sky-500/10";
+                : "border-amber-400 bg-amber-50/50 shadow-md shadow-amber-500/10";
               const rightColor = isEvenSet
-                ? "border-sky-400 bg-sky-50/40 shadow-md shadow-sky-500/10"
+                ? "border-amber-400 bg-amber-50/50 shadow-md shadow-amber-500/10"
                 : "border-orange-400 bg-orange-50/40 shadow-md shadow-orange-500/10";
               const leftBtnClass = isEvenSet
-                ? "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20"
-                : "bg-sky-600 hover:bg-sky-700 shadow-sky-600/20";
-              const rightBtnClass = isEvenSet
-                ? "bg-sky-600 hover:bg-sky-700 shadow-sky-600/20"
+                ? "bg-red-600 hover:bg-red-700 shadow-red-600/20"
                 : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20";
+              const rightBtnClass = isEvenSet
+                ? "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20"
+                : "bg-red-600 hover:bg-red-700 shadow-red-600/20";
 
               return (
                 <div className="grid grid-cols-2 gap-12">
@@ -318,12 +318,12 @@ export default function LiveMatchController() {
                 value={feedText}
                 onChange={(e) => setFeedText(e.target.value)}
                 placeholder="e.g., Monster block by Aryan!"
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-500 focus:bg-white"
+                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:bg-white"
               />
               <button
                 type="submit"
                 disabled={!feedText.trim() || updating}
-                className="bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white p-3 rounded-xl flex items-center justify-center transition-colors"
+                className="bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white p-3 rounded-xl flex items-center justify-center transition-colors"
               >
                 <Send className="w-5 h-5" />
               </button>
@@ -334,7 +334,7 @@ export default function LiveMatchController() {
                 <div className="text-center text-slate-400 mt-10 text-sm">No live feed events yet.</div>
               ) : (
                 activeMatch.live_feed.map((event: any) => (
-                  <div key={event.id} className="bg-sky-50/50 rounded-xl p-3 border border-sky-100 relative group">
+                  <div key={event.id} className="bg-amber-50/50 rounded-xl p-3 border border-amber-100 relative group">
                     <button
                       onClick={() => {
                         const newFeed = activeMatch.live_feed.filter((e: any) => e.id !== event.id);
@@ -344,7 +344,7 @@ export default function LiveMatchController() {
                     >
                       Delete
                     </button>
-                    <div className="text-xs font-mono font-bold text-sky-700 mb-1">Score: {event.score}</div>
+                    <div className="text-xs font-mono font-bold text-orange-700 mb-1">Score: {event.score}</div>
                     <div className="text-sm text-slate-800">{event.text}</div>
                   </div>
                 ))

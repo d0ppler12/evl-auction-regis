@@ -75,15 +75,15 @@ export function AuctionStagePanel({
     : null;
 
   return (
-    <div className="relative flex flex-col min-h-[520px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-sm">
+    <div className="relative flex flex-col min-h-[520px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-40 bg-sky-100/60 blur-[80px]" />
-        <div className="absolute bottom-0 right-0 w-64 h-64 bg-amber-100/50 blur-[100px]" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-40 bg-amber-100/60 blur-[80px]" />
+        <div className="absolute bottom-0 right-0 w-64 h-64 bg-orange-100/50 blur-[100px]" />
       </div>
 
-      <div className="relative px-4 py-3 border-b border-slate-100 bg-sky-50/40 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="relative px-4 py-3 border-b border-amber-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <span className={`w-2.5 h-2.5 rounded-full ${isActive ? "bg-rose-500 animate-pulse" : "bg-amber-500"}`} />
+          <span className={`w-2.5 h-2.5 rounded-full ${isActive ? "bg-red-600 animate-pulse" : "bg-amber-500"}`} />
           <span className="text-xs font-black uppercase tracking-widest text-slate-900">
             {isActive ? "Live Auction" : currentPlayer ? "Paused" : "Standby"}
           </span>
@@ -93,7 +93,7 @@ export function AuctionStagePanel({
             <span className="text-[10px] text-slate-500 uppercase font-bold">Timer</span>
             <span
               className={`text-lg font-black tabular-nums ${
-                timer <= 5 && isActive ? "text-rose-600 animate-pulse" : "text-sky-700"
+                timer <= 5 && isActive ? "text-red-600 animate-pulse" : "text-orange-600"
               }`}
             >
               {String(Math.floor(timer / 60)).padStart(2, "0")}:{String(timer % 60).padStart(2, "0")}
@@ -135,9 +135,9 @@ export function AuctionStagePanel({
             <motion.div
               animate={{ scale: [1, 1.05, 1], opacity: [0.6, 1, 0.6] }}
               transition={{ repeat: Infinity, duration: 3 }}
-              className="w-32 h-32 rounded-full border-2 border-dashed border-sky-300 bg-sky-50 flex items-center justify-center mb-6"
+              className="w-32 h-32 rounded-full border-2 border-dashed border-amber-300 bg-amber-50 flex items-center justify-center mb-6"
             >
-              <Gavel className="w-14 h-14 text-sky-500" />
+              <Gavel className="w-14 h-14 text-orange-600" />
             </motion.div>
             <h3 className="text-xl font-black text-slate-900 uppercase tracking-widest mb-2">Auction Stage Ready</h3>
             <p className="text-slate-600 text-sm max-w-xs">
@@ -149,7 +149,7 @@ export function AuctionStagePanel({
               transition={{ repeat: Infinity, duration: 2 }}
             >
               {[0, 1, 2].map((i) => (
-                <span key={i} className="w-2 h-2 rounded-full bg-sky-500" />
+                <span key={i} className="w-2 h-2 rounded-full bg-orange-500" />
               ))}
             </motion.div>
           </div>
@@ -157,24 +157,24 @@ export function AuctionStagePanel({
           <>
             <div className="relative flex flex-col sm:flex-row items-center gap-6 mb-6">
               {currentPlayer.jersey_number != null && (
-                <span className="absolute right-4 top-0 text-[100px] sm:text-[140px] font-black text-sky-900/[0.05] font-display leading-none pointer-events-none select-none">
+                <span className="absolute right-4 top-0 text-[100px] sm:text-[140px] font-black text-orange-900/[0.06] font-display leading-none pointer-events-none select-none">
                   {currentPlayer.jersey_number}
                 </span>
               )}
               <div className="relative shrink-0">
-                <div className="absolute -inset-2 bg-sky-200/60 blur-xl rounded-3xl" />
-                <div className="relative w-36 h-44 sm:w-44 sm:h-52 rounded-2xl border-2 border-sky-200 overflow-hidden bg-sky-50 shadow-md">
+                <div className="absolute -inset-2 bg-amber-200/70 blur-xl rounded-3xl" />
+                <div className="relative w-36 h-44 sm:w-44 sm:h-52 rounded-2xl border-2 border-amber-200 overflow-hidden bg-amber-50 shadow-md">
                   {currentPlayer.photo_url && currentPlayer.photo_url !== "placeholder" ? (
                     <img src={currentPlayer.photo_url} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-6xl font-black text-sky-600">
+                    <div className="w-full h-full flex items-center justify-center text-6xl font-black text-orange-600">
                       {currentPlayer.full_name?.charAt(0)}
                     </div>
                   )}
                 </div>
               </div>
               <div className="flex-1 text-center sm:text-left z-10">
-                <p className="text-[10px] font-bold text-sky-600 uppercase tracking-[0.3em] mb-1">On the block</p>
+                <p className="text-[10px] font-bold text-orange-600 uppercase tracking-[0.3em] mb-1">On the block</p>
                 <h2 className="text-3xl sm:text-4xl font-black text-slate-900 uppercase tracking-tight mb-2">
                   {currentPlayer.full_name}
                 </h2>
@@ -182,7 +182,7 @@ export function AuctionStagePanel({
                   Player · Base {currentPlayer.base_price?.toLocaleString() ?? 0} pts
                 </p>
                 {(playerFranchise || leadingTeam) && (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
                     {(playerFranchise?.logo_url || leadingTeam?.logo_url) && (
                       <img
                         src={playerFranchise?.logo_url || leadingTeam?.logo_url}
@@ -247,7 +247,7 @@ export function AuctionStagePanel({
                 <button
                   type="button"
                   onClick={() => onIncrement(1000)}
-                  className="w-full py-3.5 rounded-xl bg-sky-50 border border-sky-200 font-mono font-bold text-sky-800 hover:border-sky-400 hover:bg-sky-100 active:scale-95 transition-all text-center"
+                  className="w-full py-3.5 rounded-xl bg-amber-50 border border-amber-300 font-mono font-bold text-amber-900 hover:border-orange-400 hover:bg-amber-100 active:scale-95 transition-all text-center"
                 >
                   +1000 Points
                 </button>
@@ -259,7 +259,7 @@ export function AuctionStagePanel({
                   value={bidAmount}
                   onChange={(e) => onBidAmountChange(e.target.value)}
                   placeholder="Custom bid"
-                  className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-mono focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none"
+                  className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-mono focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none"
                 />
                 <Button variant="primary" onClick={onCustomBid}>
                   Set Bid

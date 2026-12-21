@@ -24,9 +24,9 @@ const SIZE_CHART_ROWS = [
 
 export function JerseySizeChart() {
   return (
-    <div className="bg-sky-50/50 border border-sky-200 rounded-2xl p-4 overflow-hidden">
+    <div className="bg-amber-50/50 border border-amber-200 rounded-2xl p-4 overflow-hidden">
       <div className="flex items-center gap-2 mb-3">
-        <Shirt className="w-4 h-4 text-sky-600" />
+        <Shirt className="w-4 h-4 text-orange-600" />
         <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
           Jersey Size Chart (Inches)
         </span>
@@ -34,13 +34,13 @@ export function JerseySizeChart() {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-sky-200 text-slate-600 font-bold uppercase tracking-wider">
+            <tr className="border-b border-amber-200 text-slate-600 font-bold uppercase tracking-wider">
               <th className="py-2 px-3">Size</th>
               <th className="py-2 px-3 text-right">Chest</th>
               <th className="py-2 px-3 text-right">Length</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-sky-100 text-slate-700 font-medium">
+          <tbody className="divide-y divide-amber-100 text-slate-700 font-medium">
             {SIZE_CHART_ROWS.map((row) => (
               <tr key={row.size} className="hover:bg-white transition-colors">
                 <td className="py-2 px-3 font-bold text-slate-900">{row.size}</td>

@@ -146,7 +146,7 @@ export default function YouTubeLiveScorePage() {
         {/* CENTER EVL LOGO */}
         <div className="h-[60px] w-[120px] bg-slate-900 relative z-30 flex items-center justify-center shadow-2xl border-x-2 border-slate-800 drop-shadow-2xl">
           <div className="absolute -top-5 w-12 h-12 drop-shadow-[0_5px_10px_rgba(0,0,0,0.5)]">
-            <Image src="/evl-hero.png" alt="EVL Logo" fill className="object-contain" />
+            <Image src="/evl-logo.png" alt="EVL Logo" fill className="object-contain" />
           </div>
           <div className="absolute bottom-1 text-[#D4AF37] font-black text-[10px] tracking-[0.2em]">
             SET {currentSet}

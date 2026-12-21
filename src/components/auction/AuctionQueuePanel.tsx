@@ -40,17 +40,17 @@ export function AuctionQueuePanel({
   );
 
   return (
-    <div className="flex flex-col h-full min-h-[420px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-sm">
-      <div className="p-4 border-b border-slate-100 shrink-0 bg-sky-50/50">
+    <div className="flex flex-col h-full min-h-[420px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
+      <div className="p-4 border-b border-amber-100 shrink-0 bg-amber-50/50">
         <div className="flex justify-between items-center mb-3">
           <div>
             <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em]">Player Queue</h2>
-            <p className="text-xs font-mono text-sky-700 mt-0.5 font-bold">{filtered.length} remaining</p>
+            <p className="text-xs font-mono text-orange-700 mt-0.5 font-bold">{filtered.length} remaining</p>
           </div>
           <button
             type="button"
             onClick={onShuffle}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-sky-200 text-xs font-bold text-slate-700 hover:text-sky-700 hover:border-sky-300 transition-all shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:text-orange-700 hover:border-orange-300 transition-all shadow-sm"
           >
             <Shuffle className="w-3.5 h-3.5" /> Shuffle
           </button>
@@ -62,7 +62,7 @@ export function AuctionQueuePanel({
             placeholder="Search players..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-none"
+            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
           />
         </div>
       </div>
@@ -83,22 +83,22 @@ export function AuctionQueuePanel({
                 whileHover={{ scale: 1.02 }}
                 className={`relative rounded-xl border p-3 cursor-pointer transition-all ${
                   isLive
-                    ? "border-sky-500 bg-sky-50 shadow-md shadow-sky-500/15"
-                    : "border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40"
+                    ? "border-orange-500 bg-amber-50 shadow-md shadow-orange-500/15"
+                    : "border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/40"
                 }`}
                 onClick={() => onSetLive(p.id)}
               >
                 {isLive && (
-                  <span className="absolute -top-1 -right-1 px-2 py-0.5 text-[9px] font-black bg-rose-500 text-white rounded-md uppercase shadow-sm">
+                  <span className="absolute -top-1 -right-1 px-2 py-0.5 text-[9px] font-black bg-red-600 text-white rounded-md uppercase shadow-sm">
                     LIVE
                   </span>
                 )}
                 <div className="flex gap-3 items-center">
-                  <div className="w-12 h-12 rounded-lg border border-sky-200 bg-sky-50 overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-lg border border-amber-200 bg-amber-50 overflow-hidden shrink-0 flex items-center justify-center">
                     {p.photo_url && p.photo_url !== "placeholder" ? (
                       <img src={p.photo_url} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-lg font-black text-sky-600">{p.full_name?.charAt(0)}</span>
+                      <span className="text-lg font-black text-orange-600">{p.full_name?.charAt(0)}</span>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

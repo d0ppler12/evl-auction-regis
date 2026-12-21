@@ -48,7 +48,29 @@ export default function PointsTablePage() {
         const res = await fetch("/api/public/standings");
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data)) setStandings(data);
+          if (Array.isArray(data)) {
+            const normalized: Standing[] = data.map((row: any, idx: number) => {
+              const t = row.team || {};
+              const setsWon = Number(row.setsWon ?? row.sets_won ?? 0);
+              const setsLost = Number(row.setsLost ?? row.sets_lost ?? 0);
+              return {
+                rank: row.rank ?? idx + 1,
+                team_id: row.team_id,
+                name: row.name || t.name || "Unknown Team",
+                color: row.color || t.color_theme || "#EA580C",
+                logo_url: row.logo_url ?? t.logo_url ?? null,
+                played: Number(row.played ?? 0),
+                won: Number(row.won ?? row.wins ?? 0),
+                lost: Number(row.lost ?? row.losses ?? 0),
+                setsWon,
+                setsLost,
+                setDiff: row.setDiff !== undefined ? Number(row.setDiff) : setsWon - setsLost,
+                points: Number(row.points ?? 0),
+                group_name: row.group_name || t.group_name || "A",
+              };
+            });
+            setStandings(normalized);
+          }
         }
       } catch (e) {
         console.error("Failed to fetch standings", e);
@@ -70,13 +92,13 @@ export default function PointsTablePage() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay }}
-          className="rounded-3xl border border-sky-200/80 bg-white shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)] overflow-hidden"
+          className="rounded-3xl border border-amber-200/80 bg-white shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] overflow-hidden"
         >
-          <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400" />
+          <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600" />
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-sky-100 bg-sky-50 text-slate-600 font-black uppercase text-[10px] sm:text-xs tracking-wider">
+                <tr className="border-b border-amber-100 bg-amber-50/80 text-slate-700 font-black uppercase text-[10px] sm:text-xs tracking-wider">
                   <th className="py-5 px-6 text-center w-16">Rank</th>
                   <th className="py-5 px-4 min-w-[200px]">Franchise</th>
                   <th className="py-5 px-4 text-center w-20">Played</th>
@@ -85,19 +107,19 @@ export default function PointsTablePage() {
                   <th className="py-5 px-4 text-center w-24">Sets Won</th>
                   <th className="py-5 px-4 text-center w-24">Sets Lost</th>
                   <th className="py-5 px-4 text-center w-24">Set Diff</th>
-                  <th className="py-5 px-6 text-center w-24 bg-sky-100/70 text-sky-800">Points</th>
+                  <th className="py-5 px-6 text-center w-24 bg-amber-100/80 text-orange-800">Points</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-semibold text-sm">
+              <tbody className="divide-y divide-amber-100/60 font-semibold text-sm">
                 {loading ? (
                   Array.from({ length: 3 }).map((_, i) => (
                     <tr key={i} className="animate-pulse">
                       <td className="py-5 px-6 text-center">
-                        <span className="inline-flex w-7 h-7 rounded-full bg-sky-100" />
+                        <span className="inline-flex w-7 h-7 rounded-full bg-amber-100" />
                       </td>
                       <td className="py-5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg bg-sky-100 shrink-0" />
+                          <div className="w-9 h-9 rounded-lg bg-amber-100 shrink-0" />
                           <div className="h-4 w-28 rounded bg-slate-200" />
                         </div>
                       </td>
@@ -115,7 +137,7 @@ export default function PointsTablePage() {
                   </tr>
                 ) : (
                   rows.map((team, index) => {
-                    const teamColor = team.color || "#0284C7";
+                    const teamColor = team.color || "#EA580C";
                     const isPlayoffSpot = index === 0 || index === 1;
                     return (
                       <motion.tr
@@ -125,8 +147,8 @@ export default function PointsTablePage() {
                         transition={{ duration: 0.3, delay: index * 0.05 }}
                         className={`transition-colors group ${
                           isPlayoffSpot
-                            ? "bg-amber-50/70 hover:bg-amber-50"
-                            : "hover:bg-sky-50/50"
+                            ? "bg-amber-50/75 hover:bg-amber-50"
+                            : "hover:bg-orange-50/40"
                         }`}
                       >
                         <td className="py-5 px-6 text-center">
@@ -157,10 +179,10 @@ export default function PointsTablePage() {
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
-                                team.name.charAt(0)
+                                (team.name || "?").charAt(0)
                               )}
                             </div>
-                            <span className="font-bold text-slate-900 text-base group-hover:text-sky-700 transition-colors">
+                            <span className="font-bold text-slate-900 text-base group-hover:text-orange-600 transition-colors">
                               {team.name}
                             </span>
                           </div>
@@ -171,7 +193,7 @@ export default function PointsTablePage() {
                         <td className="py-5 px-4 text-center font-mono tabular-nums text-emerald-600 font-bold">
                           {team.won}
                         </td>
-                        <td className="py-5 px-4 text-center font-mono tabular-nums text-rose-600 font-bold">
+                        <td className="py-5 px-4 text-center font-mono tabular-nums text-red-600 font-bold">
                           {team.lost}
                         </td>
                         <td className="py-5 px-4 text-center font-mono tabular-nums text-slate-600">
@@ -185,13 +207,13 @@ export default function PointsTablePage() {
                             team.setDiff > 0
                               ? "text-emerald-600"
                               : team.setDiff < 0
-                              ? "text-rose-600"
+                              ? "text-red-600"
                               : "text-slate-500"
                           }`}
                         >
                           {team.setDiff > 0 ? `+${team.setDiff}` : team.setDiff}
                         </td>
-                        <td className="py-5 px-6 text-center font-mono tabular-nums text-base font-black text-sky-700 bg-sky-50/70">
+                        <td className="py-5 px-6 text-center font-mono tabular-nums text-base font-black text-orange-700 bg-amber-50/70">
                           {team.points}
                         </td>
                       </motion.tr>
@@ -207,12 +229,12 @@ export default function PointsTablePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFDF9] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-200 relative">
+    <div className="min-h-screen bg-[#FFFBF5] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-300 relative">
       {/* Background Ambient Glows */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
-        <div className="absolute top-[-10%] right-[-10%] w-[55%] h-[55%] bg-sky-200/40 blur-[140px] rounded-full" />
-        <div className="absolute top-[30%] left-[-10%] w-[45%] h-[55%] bg-amber-200/35 blur-[130px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[10%] w-[50%] h-[50%] bg-orange-100/40 blur-[140px] rounded-full" />
+        <div className="absolute top-[-10%] right-[-10%] w-[55%] h-[55%] bg-amber-300/20 blur-[140px] rounded-full" />
+        <div className="absolute top-[30%] left-[-10%] w-[45%] h-[55%] bg-orange-300/20 blur-[130px] rounded-full" />
+        <div className="absolute bottom-[-10%] right-[10%] w-[50%] h-[50%] bg-red-200/20 blur-[140px] rounded-full" />
       </div>
 
       {/* Navbar */}
@@ -244,11 +266,11 @@ export default function PointsTablePage() {
 
         {/* Page Header */}
         <div className="text-center max-w-xl mx-auto space-y-4 pt-4">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-sm font-bold tracking-wider shadow-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-orange-700 text-sm font-bold tracking-wider shadow-sm">
             <Trophy className="w-4 h-4 text-amber-500" /> LEAGUE STANDINGS
           </div>
           <h1 className="text-4xl md:text-6xl font-black text-slate-900 italic tracking-tighter uppercase leading-none">
-            POINTS <span className="text-sky-600">TABLE</span>
+            POINTS <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 pr-1">TABLE</span>
           </h1>
           <p className="text-sm md:text-base text-slate-600 leading-relaxed">
             Track live team wins, losses, set differences, and overall points standing throughout the tournament.

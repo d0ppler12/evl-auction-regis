@@ -33,12 +33,12 @@ function statusConfig(status: string) {
   if (status === "in_auction") {
     return {
       label: "AVAILABLE",
-      className: "bg-sky-50 text-sky-700 border-sky-200 shadow-sm animate-pulse",
+      className: "bg-red-50 text-red-700 border-red-200 shadow-sm animate-pulse",
     };
   }
   return {
     label: "UNSOLD",
-    className: "bg-orange-50 text-orange-700 border-orange-200 shadow-sm",
+    className: "bg-amber-50 text-amber-800 border-amber-200 shadow-sm",
   };
 }
 
@@ -66,14 +66,14 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
       className={cn(
         "group relative cursor-pointer rounded-2xl overflow-hidden",
         "bg-white",
-        "border border-sky-200/70 hover:border-sky-400",
-        "shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)]",
-        "hover:shadow-[0_18px_36px_-12px_rgba(2,132,199,0.22)]",
+        "border border-amber-200/80 hover:border-orange-400",
+        "shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)]",
+        "hover:shadow-[0_18px_36px_-12px_rgba(234,88,12,0.22)]",
         "transition-all duration-300"
       )}
     >
-      <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400" />
-      <div className="absolute -top-16 -right-10 w-36 h-36 bg-amber-300/15 blur-3xl rounded-full group-hover:bg-sky-300/20 transition-colors pointer-events-none" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600" />
+      <div className="absolute -top-16 -right-10 w-36 h-36 bg-amber-300/20 blur-3xl rounded-full group-hover:bg-orange-400/25 transition-colors pointer-events-none" />
 
       <div className="relative p-5 pt-4">
         <div className="flex justify-between items-start mb-3">
@@ -86,19 +86,19 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
             {badge.label}
           </span>
           {player.jersey_number != null && (
-            <span className="text-3xl font-black text-sky-900/15 group-hover:text-sky-600/35 font-display leading-none transition-colors">
+            <span className="text-3xl font-black text-amber-900/15 group-hover:text-orange-600/35 font-display leading-none transition-colors">
               #{player.jersey_number}
             </span>
           )}
         </div>
 
         <div className="relative mx-auto w-28 h-28 mb-4">
-          <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-sky-200/60 to-amber-100/40 blur-md opacity-70 group-hover:opacity-100 transition-opacity" />
-          <div className="relative w-full h-full rounded-2xl border-2 border-sky-200 overflow-hidden bg-sky-50 flex items-center justify-center group-hover:border-sky-400 transition-colors shadow-sm">
+          <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-amber-200/60 to-orange-100/50 blur-md opacity-70 group-hover:opacity-100 transition-opacity" />
+          <div className="relative w-full h-full rounded-2xl border-2 border-amber-200 overflow-hidden bg-amber-50 flex items-center justify-center group-hover:border-orange-400 transition-colors shadow-sm">
             {player.photo_url && player.photo_url !== "placeholder" ? (
               <Image src={player.photo_url} alt={player.full_name} fill className="object-cover" sizes="112px" />
             ) : (
-              <span className="text-3xl font-black text-sky-600 font-display">
+              <span className="text-3xl font-black text-orange-600 font-display">
                 {player.full_name?.charAt(0) || "?"}
               </span>
             )}
@@ -116,13 +116,13 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
                 "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-sm",
                 honor.tone === "winner"
                   ? "bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-300 text-amber-900"
-                  : "bg-gradient-to-r from-slate-100 to-sky-100 border-sky-300 text-slate-800"
+                  : "bg-gradient-to-r from-slate-100 to-orange-50 border-orange-300 text-slate-800"
               )}
             >
               {honor.tone === "winner" ? (
                 <Trophy className="w-3 h-3 text-amber-600 shrink-0" />
               ) : (
-                <Medal className="w-3 h-3 text-sky-600 shrink-0" />
+                <Medal className="w-3 h-3 text-orange-600 shrink-0" />
               )}
               {honor.label}
             </span>
@@ -135,7 +135,7 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
               <Image src={player.teams.logo_url} alt="" fill className="object-cover" sizes="20px" />
             </div>
           ) : teamName ? (
-            <span className="w-5 h-5 rounded bg-sky-100 flex items-center justify-center text-[10px] font-bold text-sky-800">
+            <span className="w-5 h-5 rounded bg-amber-100 flex items-center justify-center text-[10px] font-bold text-amber-900">
               {teamName.charAt(0)}
             </span>
           ) : null}
@@ -145,13 +145,13 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-center">
-          <div className="rounded-xl bg-sky-50/70 border border-sky-100 px-2 py-2.5 group-hover:border-sky-200 transition-colors">
+          <div className="rounded-xl bg-amber-50/70 border border-amber-200/70 px-2 py-2.5 group-hover:border-amber-300 transition-colors">
             <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Base</p>
-            <p className="text-sm font-mono font-bold text-sky-700">{(player.base_price ?? 0).toLocaleString()} pts</p>
+            <p className="text-sm font-mono font-bold text-slate-900">{(player.base_price ?? 0).toLocaleString()} pts</p>
           </div>
-          <div className="rounded-xl bg-amber-50/70 border border-amber-100 px-2 py-2.5 group-hover:border-amber-200 transition-colors">
+          <div className="rounded-xl bg-orange-50/70 border border-orange-200/70 px-2 py-2.5 group-hover:border-orange-300 transition-colors">
             <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Bid</p>
-            <p className="text-sm font-mono font-bold text-amber-600">
+            <p className="text-sm font-mono font-bold text-orange-600">
               {player.currentBid != null ? `${player.currentBid.toLocaleString()} pts` : "—"}
             </p>
           </div>

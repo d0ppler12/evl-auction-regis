@@ -71,7 +71,7 @@ export default function PlayerManagement() {
   };
 
   const fieldClass =
-    "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-sky-500 focus:bg-white";
+    "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white";
 
   return (
     <div className="space-y-6">
@@ -81,14 +81,14 @@ export default function PlayerManagement() {
         </h1>
         <button
           onClick={openAdd}
-          className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all shadow-sm"
+          className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all shadow-sm"
         >
           <Plus className="w-4 h-4" /> Add Player
         </button>
       </div>
 
       {showForm && (
-        <div className="bg-white border border-sky-200 rounded-2xl p-6 space-y-4 shadow-sm">
+        <div className="bg-white border border-amber-200 rounded-2xl p-6 space-y-4 shadow-sm">
           <h3 className="text-lg font-bold text-slate-900">
             {editingId ? "Edit Player" : "Add Player"}
           </h3>
@@ -157,7 +157,7 @@ export default function PlayerManagement() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-6 rounded-xl"
+              className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2 px-6 rounded-xl"
             >
               {saving ? "Saving..." : "Save Player"}
             </button>
@@ -188,7 +188,7 @@ export default function PlayerManagement() {
           {players.map((p) => (
             <div
               key={p.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-sky-300 transition-colors"
+              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-orange-300 transition-colors"
             >
               <div className="flex justify-between items-start mb-2 gap-2">
                 <div>

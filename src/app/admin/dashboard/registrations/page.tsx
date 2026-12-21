@@ -101,17 +101,17 @@ export default function RegistrationsManagement() {
     if (status === "approved") return "bg-emerald-50 text-emerald-700 border-emerald-200";
     if (status === "rejected") return "bg-rose-50 text-rose-700 border-rose-200";
     if (status === "pending") return "bg-amber-50 text-amber-800 border-amber-200";
-    return "bg-sky-50 text-sky-700 border-sky-200";
+    return "bg-orange-50 text-orange-700 border-orange-200";
   };
 
   const inputClass =
-    "w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-sky-500 focus:bg-white outline-none";
+    "w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-orange-500 focus:bg-white outline-none";
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-          <ClipboardList className="w-8 h-8 text-sky-600" />
+          <ClipboardList className="w-8 h-8 text-orange-600" />
           REGISTRATION REVIEW
         </h1>
 
@@ -123,13 +123,13 @@ export default function RegistrationsManagement() {
               placeholder="Search name or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500 shadow-sm"
+              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-900 focus:outline-none focus:border-orange-500 shadow-sm"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500 shadow-sm"
+            className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:outline-none focus:border-orange-500 shadow-sm"
           >
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
@@ -158,13 +158,13 @@ export default function RegistrationsManagement() {
                   }}
                   className={`bg-white border rounded-2xl p-5 cursor-pointer transition-all shadow-sm ${
                     selectedPlayer?.id === player.id
-                      ? "border-sky-500 ring-2 ring-sky-500/20"
-                      : "border-slate-200 hover:border-sky-300"
+                      ? "border-orange-500 ring-2 ring-orange-500/20"
+                      : "border-slate-200 hover:border-amber-300"
                   }`}
                 >
                   <div className="flex justify-between items-start mb-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-sky-50 rounded-full flex items-center justify-center overflow-hidden border border-sky-200 shrink-0">
+                      <div className="w-10 h-10 bg-amber-50 rounded-full flex items-center justify-center overflow-hidden border border-amber-200 shrink-0">
                         {player.photo_url && player.photo_url !== "placeholder" ? (
                           <img
                             src={player.photo_url}
@@ -172,7 +172,7 @@ export default function RegistrationsManagement() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <User className="w-5 h-5 text-sky-400" />
+                          <User className="w-5 h-5 text-orange-400" />
                         )}
                       </div>
                       <div>
@@ -231,7 +231,7 @@ export default function RegistrationsManagement() {
                 </span>
               </div>
               <div className="flex flex-col items-center mb-6 border-b border-slate-100 pb-6">
-                <div className="w-24 h-24 rounded-full bg-sky-50 border-2 border-sky-400 overflow-hidden flex items-center justify-center shadow-md mb-3">
+                <div className="w-24 h-24 rounded-full bg-amber-50 border-2 border-orange-400 overflow-hidden flex items-center justify-center shadow-md mb-3">
                   {selectedPlayer.photo_url && selectedPlayer.photo_url !== "placeholder" ? (
                     <img
                       src={selectedPlayer.photo_url}
@@ -239,7 +239,7 @@ export default function RegistrationsManagement() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <User className="w-10 h-10 text-sky-400" />
+                    <User className="w-10 h-10 text-orange-400" />
                   )}
                 </div>
                 <h3 className="text-xl font-bold text-slate-900 text-center leading-tight">

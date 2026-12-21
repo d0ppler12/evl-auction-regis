@@ -153,9 +153,9 @@ export default function AuctionDisplayPage() {
 
   if (!currentPlayer && !auctionState) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex flex-col items-center justify-center text-sky-700 relative overflow-hidden">
-        <div className="w-16 h-16 border-4 border-sky-100 border-t-sky-600 rounded-full animate-spin mb-6"></div>
-        <h1 className="text-2xl font-black tracking-widest uppercase text-sky-700 animate-pulse">
+      <div className="min-h-screen bg-[#FFFBF5] flex flex-col items-center justify-center text-orange-700 relative overflow-hidden">
+        <div className="w-16 h-16 border-4 border-amber-100 border-t-orange-600 rounded-full animate-spin mb-6"></div>
+        <h1 className="text-2xl font-black tracking-widest uppercase text-orange-700 animate-pulse">
           Connecting to Broadcast Feed...
         </h1>
       </div>
@@ -163,7 +163,7 @@ export default function AuctionDisplayPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-sky-100 via-[#FFFDF9] to-amber-100/70 text-slate-900 overflow-hidden flex flex-col select-none relative font-sans p-6 justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-[#FFFBF5] to-orange-100/70 text-slate-900 overflow-hidden flex flex-col select-none relative font-sans p-6 justify-between">
       <div className="absolute inset-0 grid-overlay opacity-70 z-0 pointer-events-none" />
 
       {/* Main Grid: Left Spotlight + Center Space + Right Teams Sidebar */}
@@ -178,9 +178,9 @@ export default function AuctionDisplayPage() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 100 }}
                 transition={{ duration: 0.5, type: "spring", damping: 15 }}
-                className="w-full bg-white/95 backdrop-blur-md border-2 border-sky-200 rounded-3xl p-6 flex flex-col justify-between h-[580px] lg:h-[650px] relative shadow-[0_20px_50px_-15px_rgba(2,132,199,0.2)] overflow-hidden"
+                className="w-full bg-white/95 backdrop-blur-md border-2 border-amber-200 rounded-3xl p-6 flex flex-col justify-between h-[580px] lg:h-[650px] relative shadow-[0_20px_50px_-15px_rgba(234,88,12,0.2)] overflow-hidden"
               >
-                <div className="h-2 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 absolute top-0 left-0" />
+                <div className="h-2 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
                 {/* SOLD celebration stamp overlay */}
                 <AnimatePresence>
@@ -198,8 +198,8 @@ export default function AuctionDisplayPage() {
                   )}
                 </AnimatePresence>
 
-                <div className="flex justify-between items-center border-b border-sky-100 pb-3 z-10 pt-1">
-                  <span className="text-xs font-black uppercase tracking-[0.2em] text-sky-600">
+                <div className="flex justify-between items-center border-b border-amber-100 pb-3 z-10 pt-1">
+                  <span className="text-xs font-black uppercase tracking-[0.2em] text-orange-600">
                     CURRENT PLAYER
                   </span>
                   <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest font-mono">
@@ -208,7 +208,7 @@ export default function AuctionDisplayPage() {
                 </div>
 
                 {/* Player Photo Frame */}
-                <div className="relative w-full h-[280px] lg:h-[350px] rounded-2xl overflow-hidden border border-sky-200 bg-sky-50 shadow-inner group z-10">
+                <div className="relative w-full h-[280px] lg:h-[350px] rounded-2xl overflow-hidden border border-amber-200 bg-amber-50 shadow-inner group z-10">
                   {currentPlayer.photo_url &&
                   currentPlayer.photo_url !== "placeholder" ? (
                     <img
@@ -217,8 +217,8 @@ export default function AuctionDisplayPage() {
                       className="w-full h-full object-cover transform transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="w-full h-full bg-sky-50 flex flex-col items-center justify-center gap-3">
-                      <Tv className="w-16 h-16 text-sky-300 animate-pulse" />
+                    <div className="w-full h-full bg-amber-50 flex flex-col items-center justify-center gap-3">
+                      <Tv className="w-16 h-16 text-amber-300 animate-pulse" />
                       <span className="text-[10px] text-slate-500 font-bold tracking-widest uppercase">
                         Photo Stream
                       </span>
@@ -230,12 +230,12 @@ export default function AuctionDisplayPage() {
                   <h2 className="text-3xl lg:text-4xl font-black text-slate-900 uppercase tracking-tight leading-none truncate">
                     {currentPlayer.full_name}
                   </h2>
-                  <p className="text-xs font-bold text-sky-600 tracking-[0.15em] uppercase">
+                  <p className="text-xs font-bold text-orange-600 tracking-[0.15em] uppercase">
                     PLAYER · {currentPlayer.wing_building || "A Wing"}
                   </p>
                 </div>
 
-                <div className="rounded-xl p-3 border border-sky-200 bg-sky-50/70 text-center z-10">
+                <div className="rounded-xl p-3 border border-amber-200 bg-amber-50/70 text-center z-10">
                   <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-0.5">
                     BASE PRICE
                   </span>
@@ -250,25 +250,25 @@ export default function AuctionDisplayPage() {
 
         {/* 2. MIDDLE AREA: BOTTOM-BAR DOCK */}
         <div className="flex-1 flex flex-col justify-end items-center relative pb-12">
-          <div className="w-full max-w-[820px] h-24 relative bg-white/95 backdrop-blur-md border-2 border-sky-400 rounded-2xl px-8 flex items-center justify-between z-10 shadow-[0_20px_45px_-12px_rgba(2,132,199,0.25)]">
+          <div className="w-full max-w-[820px] h-24 relative bg-white/95 backdrop-blur-md border-2 border-orange-400 rounded-2xl px-8 flex items-center justify-between z-10 shadow-[0_20px_45px_-12px_rgba(234,88,12,0.25)]">
             <div className="flex items-center gap-3 w-[25%]">
-              <div className="w-10 h-10 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center shrink-0">
-                <Gavel className="w-5 h-5 text-sky-600 animate-pulse" />
+              <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0">
+                <Gavel className="w-5 h-5 text-orange-600 animate-pulse" />
               </div>
               <div className="min-w-0">
                 <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
                   AUCTION
                 </span>
-                <span className="text-xs font-black uppercase text-sky-700 tracking-widest leading-none">
+                <span className="text-xs font-black uppercase text-orange-700 tracking-widest leading-none">
                   LIVE DRAFT
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 w-[30%] justify-center border-x border-sky-100 px-4 h-12">
+            <div className="flex items-center gap-3 w-[30%] justify-center border-x border-amber-100 px-4 h-12">
               <div
                 className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm text-white shrink-0 shadow-sm"
-                style={{ backgroundColor: biddingTeam?.color_theme || "#0284C7" }}
+                style={{ backgroundColor: biddingTeam?.color_theme || "#EA580C" }}
               >
                 {biddingTeam?.name?.charAt(0).toUpperCase() || "—"}
               </div>
@@ -300,7 +300,7 @@ export default function AuctionDisplayPage() {
               </span>
             </div>
 
-            <div className="flex items-center gap-3 w-[20%] justify-end border-l border-sky-100 pl-4 h-12">
+            <div className="flex items-center gap-3 w-[20%] justify-end border-l border-amber-100 pl-4 h-12">
               <div className="text-right">
                 <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
                   CLOCK
@@ -308,19 +308,19 @@ export default function AuctionDisplayPage() {
                 <span
                   className={`text-[10px] font-black uppercase block leading-none tracking-wider ${
                     timer <= 5 && auctionState?.is_active
-                      ? "text-rose-600 animate-pulse"
+                      ? "text-red-600 animate-pulse"
                       : "text-amber-600"
                   }`}
                 >
                   {getTimerStatus()}
                 </span>
               </div>
-              <div className="flex items-center justify-center gap-1.5 shrink-0 bg-sky-50 border border-sky-200 px-2.5 py-1.5 rounded-lg">
+              <div className="flex items-center justify-center gap-1.5 shrink-0 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg">
                 <Clock
                   className={`w-4 h-4 ${
                     timer <= 5 && auctionState?.is_active
-                      ? "text-rose-600 animate-spin"
-                      : "text-sky-600"
+                      ? "text-red-600 animate-spin"
+                      : "text-orange-600"
                   }`}
                   style={{ animationDuration: "3s" }}
                 />
@@ -334,11 +334,11 @@ export default function AuctionDisplayPage() {
 
         {/* 3. RIGHT PANEL: FRANCHISE LEADERBOARD */}
         <div className="w-[36%] max-w-[440px] flex flex-col justify-center">
-          <div className="w-full bg-white/95 backdrop-blur-md border-2 border-sky-200 rounded-3xl p-6 flex flex-col justify-between h-[580px] lg:h-[650px] relative shadow-[0_20px_50px_-15px_rgba(2,132,199,0.2)] overflow-hidden">
-            <div className="h-2 w-full bg-gradient-to-r from-amber-400 via-sky-500 to-cyan-400 absolute top-0 left-0" />
+          <div className="w-full bg-white/95 backdrop-blur-md border-2 border-amber-200 rounded-3xl p-6 flex flex-col justify-between h-[580px] lg:h-[650px] relative shadow-[0_20px_50px_-15px_rgba(234,88,12,0.2)] overflow-hidden">
+            <div className="h-2 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
-            <div className="flex justify-between items-center border-b border-sky-100 pb-3 shrink-0 z-10 pt-1">
-              <span className="text-xs font-black uppercase tracking-[0.2em] text-sky-600">
+            <div className="flex justify-between items-center border-b border-amber-100 pb-3 shrink-0 z-10 pt-1">
+              <span className="text-xs font-black uppercase tracking-[0.2em] text-orange-600">
                 FRANCHISE PURSES
               </span>
               <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest font-mono">
@@ -366,8 +366,8 @@ export default function AuctionDisplayPage() {
                     key={team.id}
                     className={`relative rounded-2xl border p-3.5 transition-all duration-300 ${
                       isActiveBidder
-                        ? "border-sky-500 bg-sky-50 shadow-md scale-[1.02]"
-                        : "border-slate-200 bg-white hover:border-sky-300"
+                        ? "border-orange-500 bg-amber-50 shadow-md scale-[1.02]"
+                        : "border-slate-200 bg-white hover:border-amber-300"
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -378,7 +378,7 @@ export default function AuctionDisplayPage() {
                         <div
                           className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-lg text-white shrink-0 shadow-sm"
                           style={{
-                            backgroundColor: team.color_theme || "#0284C7",
+                            backgroundColor: team.color_theme || "#EA580C",
                           }}
                         >
                           {team.name.charAt(0).toUpperCase()}
@@ -400,7 +400,7 @@ export default function AuctionDisplayPage() {
                           </span>
                           <span
                             className={`font-mono font-bold text-sm leading-none tabular-nums ${
-                              isActiveBidder ? "text-sky-700" : "text-slate-900"
+                              isActiveBidder ? "text-orange-700" : "text-slate-900"
                             }`}
                           >
                             {displayedPurse.toLocaleString()}
@@ -423,7 +423,7 @@ export default function AuctionDisplayPage() {
                         className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${pursePct}%`,
-                          backgroundColor: team.color_theme || "#0284C7",
+                          backgroundColor: team.color_theme || "#EA580C",
                         }}
                       />
                     </div>
@@ -432,9 +432,9 @@ export default function AuctionDisplayPage() {
               })}
             </div>
 
-            <div className="rounded-xl p-3 border border-sky-100 bg-sky-50/70 text-center shrink-0 z-10">
-              <span className="text-[9px] font-black text-sky-700 uppercase tracking-widest block">
-                EVL DAYLIGHT BROADCAST STUDIO
+            <div className="rounded-xl p-3 border border-amber-100 bg-amber-50/70 text-center shrink-0 z-10">
+              <span className="text-[9px] font-black text-orange-700 uppercase tracking-widest block">
+                EVL ARENA BROADCAST STUDIO
               </span>
             </div>
           </div>

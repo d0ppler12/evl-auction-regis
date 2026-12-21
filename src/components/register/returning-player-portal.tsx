@@ -147,15 +147,15 @@ export function ReturningPlayerPortal({
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-sky-50 border border-sky-200 shrink-0 shadow-sm">
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-amber-50 border border-amber-200 shrink-0 shadow-sm">
                 <img
-                  src={player.photo_url || "/evl-hero.png"}
+                  src={player.photo_url || "/evl-logo.png"}
                   alt={player.full_name}
                   className="w-full h-full object-cover"
                 />
               </div>
               <div>
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black uppercase tracking-widest mb-1">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest mb-1">
                   Returning Player
                 </span>
                 <h3 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">
@@ -172,7 +172,7 @@ export function ReturningPlayerPortal({
             <button
               type="button"
               onClick={onResetToLogin}
-              className="self-start sm:self-center text-xs font-bold text-sky-700 hover:text-sky-900 underline"
+              className="self-start sm:self-center text-xs font-bold text-orange-600 hover:text-orange-800 underline"
             >
               Switch Email
             </button>
@@ -195,7 +195,7 @@ export function ReturningPlayerPortal({
                     {isWinner ? (
                       <Trophy className="w-3.5 h-3.5 text-amber-600" />
                     ) : (
-                      <Medal className="w-3.5 h-3.5 text-sky-600" />
+                      <Medal className="w-3.5 h-3.5 text-orange-600" />
                     )}
                     {honor.label}
                   </span>
@@ -225,7 +225,7 @@ export function ReturningPlayerPortal({
                       {player.previous_team.name}
                     </span>
                   </div>
-                  <span className="text-xs font-black text-sky-700 whitespace-nowrap">
+                  <span className="text-xs font-black text-orange-700 whitespace-nowrap">
                     {player.previous_sold_price
                       ? `${Number(player.previous_sold_price).toLocaleString()} pts`
                       : "Drafted"}
@@ -238,9 +238,9 @@ export function ReturningPlayerPortal({
               )}
             </div>
 
-            <div className="rounded-2xl bg-sky-50/70 border border-sky-200 p-4">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-800 mb-1.5">
-                <Shirt className="w-3.5 h-3.5 text-sky-600" />
+            <div className="rounded-2xl bg-orange-50/70 border border-orange-200 p-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-800 mb-1.5">
+                <Shirt className="w-3.5 h-3.5 text-orange-600" />
                 Current Jersey Details
               </div>
               <p className="font-black text-sm text-slate-900 uppercase">
@@ -257,14 +257,14 @@ export function ReturningPlayerPortal({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
-                  <History className="w-3.5 h-3.5 text-sky-600" />
+                  <History className="w-3.5 h-3.5 text-orange-600" />
                   EVL 3.0 Past Matches ({previousMatches.length})
                 </h4>
                 {previousMatches.length > 3 && (
                   <button
                     type="button"
                     onClick={() => setShowAllMatches((v) => !v)}
-                    className="text-xs font-bold text-sky-600 hover:underline"
+                    className="text-xs font-bold text-orange-600 hover:underline"
                   >
                     {showAllMatches ? "Show Less" : "See All"}
                   </button>
@@ -318,7 +318,7 @@ export function ReturningPlayerPortal({
           )}
 
           {/* Participate Checkbox (YES only) + Confirm Button */}
-          <div className="rounded-2xl bg-gradient-to-br from-sky-50 to-amber-50/70 border-2 border-amber-300 p-5 space-y-4">
+          <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/80 border-2 border-amber-300 p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-lg font-black text-slate-900 tracking-tight uppercase">
                 Do you want to participate in {seasonLabel}?
@@ -330,12 +330,12 @@ export function ReturningPlayerPortal({
               )}
             </div>
 
-            <label className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 hover:border-sky-400 px-4 py-3 cursor-pointer transition-colors">
+            <label className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 hover:border-orange-400 px-4 py-3 cursor-pointer transition-colors">
               <input
                 type="checkbox"
                 checked={participateYes}
                 onChange={(e) => setParticipateYes(e.target.checked)}
-                className="w-5 h-5 accent-sky-600 rounded cursor-pointer shrink-0"
+                className="w-5 h-5 accent-orange-600 rounded cursor-pointer shrink-0"
               />
               <span className="text-sm font-black uppercase tracking-wider text-slate-900">
                 Yes
@@ -346,7 +346,7 @@ export function ReturningPlayerPortal({
               type="button"
               onClick={handleConfirmParticipation}
               disabled={!participateYes || submitting}
-              className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-45 disabled:pointer-events-none text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-lg shadow-sky-600/25 transition-all flex items-center justify-center gap-2"
+              className="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 disabled:opacity-45 disabled:pointer-events-none text-slate-950 font-black uppercase tracking-widest py-3.5 rounded-xl shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>
@@ -382,7 +382,7 @@ export function ReturningPlayerPortal({
             </p>
           </div>
 
-          <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 grid grid-cols-3 gap-2 max-w-md mx-auto">
+          <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 grid grid-cols-3 gap-2 max-w-md mx-auto">
             <div>
               <div className="text-[10px] font-bold uppercase text-slate-500">Name</div>
               <div className="text-sm font-black text-slate-900 uppercase truncate">
@@ -397,7 +397,7 @@ export function ReturningPlayerPortal({
             </div>
             <div>
               <div className="text-[10px] font-bold uppercase text-slate-500">Number</div>
-              <div className="text-sm font-black text-sky-700">
+              <div className="text-sm font-black text-orange-600">
                 #{player.jersey_number ?? "—"}
               </div>
             </div>
@@ -410,7 +410,7 @@ export function ReturningPlayerPortal({
                 setErrorMsg("");
                 setStage("jersey_edit");
               }}
-              className="flex-1 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all"
+              className="flex-1 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all"
             >
               Yes
             </button>
@@ -420,7 +420,7 @@ export function ReturningPlayerPortal({
                 setErrorMsg("");
                 setStage("complete");
               }}
-              className="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all"
+              className="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all"
             >
               No
             </button>
@@ -521,7 +521,7 @@ export function ReturningPlayerPortal({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all flex items-center justify-center gap-2"
+            className="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>
@@ -554,14 +554,14 @@ export function ReturningPlayerPortal({
             </p>
           </div>
 
-          <div className="bg-sky-50/60 border border-sky-200 rounded-xl p-4 text-left max-w-sm mx-auto space-y-2">
+          <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 text-left max-w-sm mx-auto space-y-2">
             <div>
               <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">
                 Player
               </p>
               <p className="text-lg font-black text-slate-900">{player.full_name}</p>
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-sky-100">
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-amber-200/70">
               <div>
                 <p className="text-[10px] text-slate-500 font-bold uppercase">Jersey</p>
                 <p className="text-xs font-black text-slate-900 uppercase truncate">
@@ -570,7 +570,7 @@ export function ReturningPlayerPortal({
               </div>
               <div>
                 <p className="text-[10px] text-slate-500 font-bold uppercase">Number</p>
-                <p className="text-xs font-black text-sky-700">
+                <p className="text-xs font-black text-orange-600">
                   #{player.jersey_number ?? "—"}
                 </p>
               </div>
@@ -586,7 +586,7 @@ export function ReturningPlayerPortal({
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
               href="/players/profile"
-              className="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-lg shadow-sky-600/25 transition-all flex items-center justify-center text-xs"
+              className="flex-1 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-3.5 rounded-xl shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center text-xs"
             >
               VIEW PLAYER PROFILE
             </Link>

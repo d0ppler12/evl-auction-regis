@@ -20,20 +20,12 @@ export default function Navbar() {
           const data = await res.json();
           setPlayerSession(data.player);
         }
-      } catch (e) {
+      } catch {
         // ignore
       }
     };
     checkSession();
   }, []);
-
-  const getLinkClass = (path: string) => {
-    const isActive = pathname === path;
-    if (isActive) {
-      return "text-sky-600 font-extrabold transition-colors relative py-1";
-    }
-    return "text-slate-600 hover:text-sky-600 transition-colors py-1";
-  };
 
   const navLinks = [
     { href: "/", label: "HOME" },
@@ -44,59 +36,61 @@ export default function Navbar() {
   ];
 
   return (
-    <nav className="sticky top-0 z-50 transition-all duration-300 border-b border-sky-100 bg-white/85 backdrop-blur-md shadow-[0_4px_24px_-8px_rgba(2,132,199,0.1)]">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 flex items-center justify-center relative">
+    <nav className="sticky top-0 z-50 transition-all duration-300 border-b border-amber-200/80 bg-white/95 backdrop-blur-md shadow-[0_6px_24px_-10px_rgba(234,88,12,0.12)]">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-3 group shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center relative">
             <Image
-              src="/evl-hero.png"
+              src="/evl-logo.png"
               alt="EVL Logo"
               fill
-              className="object-contain filter drop-shadow-[0_4px_10px_rgba(2,132,199,0.22)] group-hover:scale-105 transition-transform"
-              sizes="40px"
+              className="object-contain filter drop-shadow-[0_4px_10px_rgba(234,88,12,0.25)] group-hover:scale-105 transition-transform"
+              sizes="56px"
               priority
             />
           </div>
-          <span className="text-xl font-bold tracking-tight text-slate-900 hidden sm:block">
+          <span className="text-xl font-black italic tracking-tight text-slate-900 hidden sm:block uppercase">
             ETERNIA{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-cyan-500 font-extrabold">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 font-black">
               VOLLEYBALL
             </span>
           </span>
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-8 text-sm font-bold tracking-wide">
+        <div className="hidden md:flex items-center gap-2 lg:gap-4 text-sm font-extrabold tracking-wide">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
-              <Link key={link.href} href={link.href} className={getLinkClass(link.href)}>
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`px-3.5 py-1.5 rounded-lg transition-all ${
+                  isActive
+                    ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black shadow-sm shadow-amber-500/20"
+                    : "text-slate-700 hover:text-orange-600 hover:bg-amber-50/80"
+                }`}
+              >
                 {link.label}
-                {isActive && (
-                  <motion.span
-                    layoutId="navbar-active-underline"
-                    className="absolute bottom-[-22px] left-0 right-0 h-[3px] rounded-full bg-gradient-to-r from-sky-500 to-amber-400"
-                  />
-                )}
               </Link>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 shrink-0">
           <Link
             href="/fixtures"
-            className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500 text-white text-xs font-black tracking-wider shadow-md shadow-rose-500/25 hover:bg-rose-600 transition-colors"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-black tracking-wider shadow-md shadow-red-600/25 hover:bg-red-700 transition-colors"
           >
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
             LIVE
           </Link>
 
           {playerSession ? (
-            <div className="hidden sm:flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-2">
               <Link
                 href="/players/profile"
-                className="text-sm font-black text-sky-700 hover:text-sky-900 transition-colors tracking-wide"
+                className="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black tracking-wider uppercase shadow-sm hover:brightness-105 transition-all"
               >
                 MY PROFILE
               </Link>
@@ -110,25 +104,33 @@ export default function Navbar() {
                     window.location.reload();
                   }
                 }}
-                className="px-4 py-2 rounded-full bg-slate-100 border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-700 hover:text-rose-600 text-sm font-bold transition-all"
+                className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:border-red-300 hover:bg-red-50 text-slate-700 hover:text-red-700 text-xs font-bold transition-all"
               >
                 LOGOUT
               </button>
             </div>
           ) : (
-            <Link
-              href="/players/login"
-              className="hidden sm:inline-block px-5 py-2 rounded-full bg-sky-50 border border-sky-200 hover:bg-sky-100 text-xs sm:text-sm font-bold text-sky-700 transition-all hover:scale-105"
-            >
-              LOGIN
-            </Link>
+            <div className="hidden sm:flex items-center gap-2">
+              <Link
+                href="/players/login"
+                className="px-4 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-xs font-black text-slate-900 uppercase tracking-wider transition-all"
+              >
+                LOGIN
+              </Link>
+              <Link
+                href="/register"
+                className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md shadow-amber-500/25 transition-all hover:scale-[1.02]"
+              >
+                REGISTER
+              </Link>
+            </div>
           )}
 
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle Menu"
-            className="p-2 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 md:hidden text-slate-800 ml-1"
+            className="p-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 md:hidden text-slate-900 ml-1"
           >
             {isMobileMenuOpen ? (
               <X className="w-6 h-6" />
@@ -146,9 +148,9 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-sky-100 bg-white/95 backdrop-blur-md overflow-hidden"
+            className="md:hidden border-t border-amber-200/70 bg-white/95 backdrop-blur-md overflow-hidden"
           >
-            <div className="px-4 pt-4 pb-6 space-y-2 font-bold text-slate-600 text-sm">
+            <div className="px-4 pt-4 pb-6 space-y-2 font-bold text-slate-700 text-sm">
               {navLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
@@ -157,8 +159,8 @@ export default function Navbar() {
                     href={link.href}
                     className={`block py-2.5 px-3 rounded-xl transition-colors ${
                       isActive
-                        ? "bg-sky-50 text-sky-700 font-extrabold"
-                        : "hover:bg-amber-50/70 hover:text-slate-900"
+                        ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black"
+                        : "hover:bg-amber-50 hover:text-orange-700"
                     }`}
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
@@ -168,10 +170,10 @@ export default function Navbar() {
               })}
 
               {playerSession ? (
-                <div className="border-t border-sky-100 pt-3 space-y-2">
+                <div className="border-t border-amber-100 pt-3 space-y-2">
                   <Link
                     href="/players/profile"
-                    className="block py-2 px-3 rounded-xl text-sky-700 hover:bg-sky-50 transition-colors"
+                    className="block py-2.5 px-3 rounded-xl bg-amber-400 text-slate-950 font-black text-center"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     MY PROFILE
@@ -187,19 +189,26 @@ export default function Navbar() {
                         window.location.reload();
                       }
                     }}
-                    className="w-full text-left py-2 px-3 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors"
+                    className="w-full text-left py-2 px-3 rounded-xl text-red-600 hover:bg-red-50 transition-colors"
                   >
                     LOGOUT
                   </button>
                 </div>
               ) : (
-                <div className="border-t border-sky-100 pt-3 flex flex-col gap-2">
+                <div className="border-t border-amber-100 pt-3 grid grid-cols-2 gap-2">
                   <Link
                     href="/players/login"
-                    className="block py-2.5 px-3 rounded-xl bg-sky-50 text-sky-700 text-center font-extrabold border border-sky-200 hover:bg-sky-100 transition-colors"
+                    className="block py-2.5 px-3 rounded-xl bg-white text-slate-900 text-center font-extrabold border border-amber-300 hover:bg-amber-50 transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     LOGIN
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="block py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-center font-black transition-colors"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    REGISTER
                   </Link>
                 </div>
               )}

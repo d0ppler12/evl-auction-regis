@@ -15,15 +15,15 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center font-display font-bold tracking-wide rounded-xl transition-all focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 focus:ring-offset-[#FFFDF9] disabled:opacity-50";
+    "inline-flex items-center justify-center font-display font-bold tracking-wide rounded-xl transition-all focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-[#FFFBF5] disabled:opacity-50";
 
   const variants: Record<string, string> = {
     primary:
-      "bg-sky-600 text-white hover:bg-sky-700 shadow-md shadow-sky-600/20 hover:shadow-lg hover:-translate-y-0.5",
+      "bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black hover:from-amber-300 hover:to-orange-500 shadow-md shadow-amber-500/25 hover:shadow-lg hover:-translate-y-0.5",
     secondary:
-      "bg-white text-slate-800 border border-sky-200 hover:bg-sky-50 hover:border-sky-300 hover:-translate-y-0.5",
-    danger: "bg-rose-600 text-white hover:bg-rose-700 shadow-md shadow-rose-500/20",
-    ghost: "bg-transparent text-slate-600 hover:text-slate-900 hover:bg-sky-50",
+      "bg-white text-slate-900 border border-amber-200 hover:bg-amber-50 hover:border-orange-300 hover:-translate-y-0.5",
+    danger: "bg-red-600 text-white hover:bg-red-700 shadow-md shadow-red-600/20",
+    ghost: "bg-transparent text-slate-600 hover:text-slate-900 hover:bg-amber-50",
   };
 
   const sizes: Record<string, string> = {

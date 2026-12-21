@@ -26,8 +26,8 @@ export function AuctionTeamsPanel({
   currentBid,
 }: AuctionTeamsPanelProps) {
   return (
-    <div className="flex flex-col h-full min-h-[320px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-sm">
-      <div className="p-4 border-b border-slate-100 shrink-0 bg-sky-50/50">
+    <div className="flex flex-col h-full min-h-[320px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
+      <div className="p-4 border-b border-amber-100 shrink-0 bg-amber-50/50">
         <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em]">Franchises</h2>
         <p className="text-xs text-slate-500 mt-0.5 font-semibold">Tap to place bids</p>
       </div>
@@ -50,8 +50,8 @@ export function AuctionTeamsPanel({
                   isLeading
                     ? "border-emerald-400 bg-emerald-50 shadow-sm"
                     : isSelected
-                    ? "border-sky-400 bg-sky-50"
-                    : "border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40"
+                    ? "border-orange-400 bg-amber-50"
+                    : "border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/40"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -60,7 +60,7 @@ export function AuctionTeamsPanel({
                   ) : (
                     <div
                       className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-sm text-white border border-slate-200"
-                      style={{ backgroundColor: t.color_theme || "#0284c7" }}
+                      style={{ backgroundColor: t.color_theme || "#ea580c" }}
                     >
                       {t.name?.charAt(0)}
                     </div>

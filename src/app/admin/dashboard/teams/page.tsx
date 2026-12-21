@@ -153,7 +153,7 @@ export default function TeamsManagement() {
   };
 
   const fieldClass =
-    "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-sky-500 focus:bg-white";
+    "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white";
 
   return (
     <div className="space-y-6">
@@ -163,14 +163,14 @@ export default function TeamsManagement() {
         </h1>
         <button
           onClick={openAdd}
-          className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all shadow-sm"
+          className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all shadow-sm"
         >
           <Plus className="w-4 h-4" /> Add Team
         </button>
       </div>
 
       {showForm && (
-        <div className="bg-white border border-sky-200 rounded-2xl p-6 space-y-4 shadow-sm">
+        <div className="bg-white border border-amber-200 rounded-2xl p-6 space-y-4 shadow-sm">
           <h3 className="text-lg font-bold text-slate-900">
             {editingId ? "Edit Team" : "Add Team"}
           </h3>
@@ -252,7 +252,7 @@ export default function TeamsManagement() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-6 rounded-xl"
+              className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2 px-6 rounded-xl"
             >
               {saving ? "Saving..." : "Save Team"}
             </button>
@@ -281,7 +281,7 @@ export default function TeamsManagement() {
           {teams.map((team) => (
             <div
               key={team.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-sky-300 transition-colors"
+              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-orange-300 transition-colors"
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
@@ -292,14 +292,14 @@ export default function TeamsManagement() {
                       className="w-12 h-12 rounded-xl object-cover border border-slate-200"
                     />
                   ) : (
-                    <div className="w-12 h-12 bg-sky-50 border border-sky-200 rounded-xl flex items-center justify-center text-sky-700 font-black">
+                    <div className="w-12 h-12 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-orange-700 font-black">
                       {team.name?.charAt(0)}
                     </div>
                   )}
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-slate-900">{team.name}</h3>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-orange-700 border border-amber-200">
                         Grp {team.group_name || "A"}
                       </span>
                     </div>
@@ -333,7 +333,7 @@ export default function TeamsManagement() {
                     {team.players.map((p: any) => (
                       <div
                         key={p.id}
-                        className="flex justify-between items-center bg-sky-50/40 p-2.5 rounded-lg border border-sky-100"
+                        className="flex justify-between items-center bg-amber-50/40 p-2.5 rounded-lg border border-amber-100"
                       >
                         <div className="flex flex-col">
                           <span className="text-sm font-bold text-slate-900">
@@ -344,7 +344,7 @@ export default function TeamsManagement() {
                           </span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="text-xs font-mono font-bold text-sky-700">
+                          <span className="text-xs font-mono font-bold text-orange-700">
                             {p.sold_price?.toLocaleString()} pts
                           </span>
                         </div>

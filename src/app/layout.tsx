@@ -21,7 +21,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${rajdhani.className} ${rajdhani.variable} min-h-screen bg-[#FFFDF9] text-slate-900 antialiased selection:bg-amber-200 selection:text-slate-900`}
+        className={`${rajdhani.className} ${rajdhani.variable} min-h-screen bg-[#FFFBF5] text-slate-900 antialiased selection:bg-amber-300 selection:text-slate-950`}
       >
         {children}
       </body>

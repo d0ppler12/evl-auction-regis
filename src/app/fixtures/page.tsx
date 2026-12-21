@@ -124,19 +124,19 @@ export default function FixturesPage() {
 
   const MatchCard = ({ m }: { m: Match }) => {
     const isCompleted = m.status === "completed";
-    const teamAColor = m.team_a?.color_theme || "#0284C7";
+    const teamAColor = m.team_a?.color_theme || "#EA580C";
     const teamBColor = m.team_b?.color_theme || "#F59E0B";
 
     return (
-      <div className="bg-white border border-sky-200/70 rounded-2xl p-5 shadow-[0_10px_30px_-10px_rgba(2,132,199,0.1)] relative overflow-hidden group hover:border-sky-400 hover:shadow-[0_16px_32px_-12px_rgba(2,132,199,0.2)] transition-all">
+      <div className="bg-white border border-amber-200/80 rounded-2xl p-5 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] relative overflow-hidden group hover:border-orange-400 hover:shadow-[0_16px_32px_-12px_rgba(234,88,12,0.2)] transition-all">
         {/* Top bar info */}
         <div className="flex justify-between items-center mb-6">
           <div className="flex gap-2.5 text-xs font-bold text-slate-600">
-            <span className="flex items-center gap-1 bg-sky-50 border border-sky-100 px-2.5 py-1 rounded-md text-sky-800">
-              <Calendar className="w-3.5 h-3.5 text-sky-600" /> {formatDate(m.match_date)}
+            <span className="flex items-center gap-1 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-md text-amber-900">
+              <Calendar className="w-3.5 h-3.5 text-orange-600" /> {formatDate(m.match_date)}
             </span>
-            <span className="flex items-center gap-1 bg-amber-50 border border-amber-100 px-2.5 py-1 rounded-md text-amber-800">
-              <Clock className="w-3.5 h-3.5 text-amber-600" /> {formatTime(m.match_time)}
+            <span className="flex items-center gap-1 bg-orange-50 border border-orange-200/70 px-2.5 py-1 rounded-md text-orange-900">
+              <Clock className="w-3.5 h-3.5 text-orange-600" /> {formatTime(m.match_time)}
             </span>
           </div>
           {m.match_type === "knockout" && (
@@ -202,7 +202,7 @@ export default function FixturesPage() {
                 </span>
               </div>
             ) : (
-              <span className="text-xs font-black text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg italic">
+              <span className="text-xs font-black text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-lg italic">
                 VS
               </span>
             )}
@@ -255,17 +255,17 @@ export default function FixturesPage() {
         className={`w-48 bg-white border ${
           isCenter
             ? "border-amber-400 shadow-lg shadow-amber-400/20"
-            : "border-sky-200 shadow-sm"
+            : "border-amber-200 shadow-sm"
         } rounded-xl p-2.5 text-xs flex flex-col gap-1.5 relative z-10`}
       >
         <div
           className={`text-[10px] font-black uppercase text-center mb-0.5 tracking-wider ${
-            isCenter ? "text-amber-600" : "text-slate-500"
+            isCenter ? "text-orange-600" : "text-slate-500"
           }`}
         >
           {title}
         </div>
-        <div className="flex justify-between items-center bg-sky-50/70 rounded-lg px-2 py-1.5">
+        <div className="flex justify-between items-center bg-amber-50/70 rounded-lg px-2 py-1.5">
           <span className="truncate max-w-[110px] text-slate-900 font-bold">
             {match?.team_a?.name || "TBD"}
           </span>
@@ -273,7 +273,7 @@ export default function FixturesPage() {
             {match?.sets_team_a ?? "-"}
           </span>
         </div>
-        <div className="flex justify-between items-center bg-sky-50/70 rounded-lg px-2 py-1.5">
+        <div className="flex justify-between items-center bg-amber-50/70 rounded-lg px-2 py-1.5">
           <span className="truncate max-w-[110px] text-slate-900 font-bold">
             {match?.team_b?.name || "TBD"}
           </span>
@@ -291,7 +291,7 @@ export default function FixturesPage() {
         <h2 className="text-2xl font-black text-slate-900 tracking-wider px-2 flex items-center gap-3">
           <Trophy className="w-6 h-6 text-amber-500" /> CHAMPIONSHIP BRACKET
         </h2>
-        <div className="min-w-[900px] p-6 rounded-3xl bg-sky-50/60 border border-sky-200/70 flex justify-center items-center gap-0">
+        <div className="min-w-[900px] p-6 rounded-3xl bg-amber-50/50 border border-amber-200/80 flex justify-center items-center gap-0">
           {/* Round 1 (QF Left) */}
           <div className="flex flex-col justify-around h-[400px] w-48 z-10">
             <BracketNode match={quarterFinals[0]} title="Quarter Final 1" />
@@ -299,8 +299,8 @@ export default function FixturesPage() {
           </div>
 
           <div className="flex flex-col justify-center h-[400px] w-8 relative">
-            <div className="border-r-2 border-t-2 border-b-2 border-sky-300 h-[50%] w-full rounded-r-xl absolute top-1/4" />
-            <div className="border-b-2 border-sky-300 w-full absolute top-1/2 right-0" />
+            <div className="border-r-2 border-t-2 border-b-2 border-amber-300 h-[50%] w-full rounded-r-xl absolute top-1/4" />
+            <div className="border-b-2 border-amber-300 w-full absolute top-1/2 right-0" />
           </div>
 
           {/* Round 2 (SF Left) */}
@@ -309,7 +309,7 @@ export default function FixturesPage() {
           </div>
 
           <div className="flex flex-col justify-center h-[400px] w-8 relative">
-            <div className="border-b-2 border-sky-300 w-full" />
+            <div className="border-b-2 border-amber-300 w-full" />
           </div>
 
           {/* Center (Final) */}
@@ -318,7 +318,7 @@ export default function FixturesPage() {
           </div>
 
           <div className="flex flex-col justify-center h-[400px] w-8 relative">
-            <div className="border-b-2 border-sky-300 w-full" />
+            <div className="border-b-2 border-amber-300 w-full" />
           </div>
 
           {/* Round 2 (SF Right) */}
@@ -327,8 +327,8 @@ export default function FixturesPage() {
           </div>
 
           <div className="flex flex-col justify-center h-[400px] w-8 relative">
-            <div className="border-l-2 border-t-2 border-b-2 border-sky-300 h-[50%] w-full rounded-l-xl absolute top-1/4" />
-            <div className="border-b-2 border-sky-300 w-full absolute top-1/2 left-0" />
+            <div className="border-l-2 border-t-2 border-b-2 border-amber-300 h-[50%] w-full rounded-l-xl absolute top-1/4" />
+            <div className="border-b-2 border-amber-300 w-full absolute top-1/2 left-0" />
           </div>
 
           {/* Round 1 (QF Right) */}
@@ -342,13 +342,13 @@ export default function FixturesPage() {
   };
 
   return (
-    <div className="min-h-screen pb-24 overflow-x-hidden font-sans selection:bg-amber-200 relative bg-[#FFFDF9] text-slate-900">
+    <div className="min-h-screen pb-24 overflow-x-hidden font-sans selection:bg-amber-300 relative bg-[#FFFBF5] text-slate-900">
       <div className="fixed inset-0 grid-overlay -z-10 opacity-75 pointer-events-none" />
 
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[55%] h-[50%] bg-sky-200/40 blur-[150px] rounded-full" />
-        <div className="absolute top-[20%] right-[-10%] w-[45%] h-[55%] bg-amber-200/35 blur-[130px] rounded-full" />
-        <div className="absolute bottom-[-10%] left-[20%] w-[60%] h-[40%] bg-orange-100/40 blur-[150px] rounded-full" />
+        <div className="absolute top-[-10%] left-[-10%] w-[55%] h-[50%] bg-amber-300/20 blur-[150px] rounded-full" />
+        <div className="absolute top-[20%] right-[-10%] w-[45%] h-[55%] bg-orange-300/20 blur-[130px] rounded-full" />
+        <div className="absolute bottom-[-10%] left-[20%] w-[60%] h-[40%] bg-red-200/15 blur-[150px] rounded-full" />
       </div>
 
       <Navbar />
@@ -360,13 +360,13 @@ export default function FixturesPage() {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring" }}
-            className="w-16 h-16 bg-sky-100 text-sky-600 border border-sky-200 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm"
+            className="w-16 h-16 bg-amber-100 text-orange-600 border border-amber-200 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm"
           >
             <Calendar className="w-8 h-8" />
           </motion.div>
           <h1 className="text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tight italic">
             Tournament{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-cyan-500">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 pr-1">
               Fixtures
             </span>
           </h1>
@@ -377,7 +377,7 @@ export default function FixturesPage() {
         </div>
 
         {loading ? (
-          <div className="text-center py-20 text-sky-700 font-bold animate-pulse">
+          <div className="text-center py-20 text-orange-700 font-bold animate-pulse">
             LOADING FIXTURES...
           </div>
         ) : (
@@ -389,9 +389,9 @@ export default function FixturesPage() {
                 animate={{ opacity: 1, y: 0 }}
                 className="relative group"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-rose-300/30 via-orange-200/30 to-amber-200/30 rounded-3xl blur-xl" />
-                <div className="relative bg-white border-2 border-rose-300 rounded-3xl p-8 shadow-xl shadow-rose-500/10">
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-rose-500 text-white font-black px-6 py-2 rounded-full text-sm tracking-widest flex items-center gap-2 shadow-lg shadow-rose-500/30">
+                <div className="absolute inset-0 bg-gradient-to-r from-red-300/30 via-orange-200/30 to-amber-200/30 rounded-3xl blur-xl" />
+                <div className="relative bg-white border-2 border-red-300 rounded-3xl p-8 shadow-xl shadow-red-500/10">
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-red-700 to-orange-600 text-white font-black px-6 py-2 rounded-full text-sm tracking-widest flex items-center gap-2 shadow-lg shadow-red-500/30">
                     <span className="w-2 h-2 bg-white rounded-full animate-ping"></span>
                     LIVE NOW
                   </div>
@@ -399,9 +399,9 @@ export default function FixturesPage() {
                   <div className="flex flex-col md:flex-row items-center justify-between mt-4 gap-6 md:gap-0">
                     <div className="w-full md:w-[35%] flex flex-col items-center gap-2 md:gap-4">
                       <div
-                        className="w-20 h-20 md:w-24 md:h-24 rounded-2xl md:rounded-3xl flex items-center justify-center overflow-hidden bg-sky-50 border-2 shadow-md"
+                        className="w-20 h-20 md:w-24 md:h-24 rounded-2xl md:rounded-3xl flex items-center justify-center overflow-hidden bg-amber-50 border-2 shadow-md"
                         style={{
-                          borderColor: liveMatch.team_a?.color_theme || "#0284C7",
+                          borderColor: liveMatch.team_a?.color_theme || "#EA580C",
                         }}
                       >
                         {liveMatch.team_a?.logo_url ? (
@@ -460,7 +460,7 @@ export default function FixturesPage() {
 
                     <div className="w-full md:w-[35%] flex flex-col items-center gap-2 md:gap-4">
                       <div
-                        className="w-20 h-20 md:w-24 md:h-24 rounded-2xl md:rounded-3xl flex items-center justify-center overflow-hidden bg-sky-50 border-2 shadow-md"
+                        className="w-20 h-20 md:w-24 md:h-24 rounded-2xl md:rounded-3xl flex items-center justify-center overflow-hidden bg-amber-50 border-2 shadow-md"
                         style={{
                           borderColor: liveMatch.team_b?.color_theme || "#F59E0B",
                         }}
@@ -498,11 +498,11 @@ export default function FixturesPage() {
               {/* Upcoming Matches */}
               <div className="space-y-6">
                 <h2 className="text-2xl font-black text-slate-900 tracking-wider px-2 flex items-center gap-3">
-                  <PlayCircle className="w-6 h-6 text-sky-600" /> UPCOMING
+                  <PlayCircle className="w-6 h-6 text-orange-600" /> UPCOMING
                   MATCHES
                 </h2>
                 {upcomingMatches.length === 0 ? (
-                  <div className="p-12 text-center border border-sky-200 border-dashed rounded-3xl text-slate-500 font-bold bg-white">
+                  <div className="p-12 text-center border border-amber-200 border-dashed rounded-3xl text-slate-500 font-bold bg-white">
                     NO UPCOMING MATCHES
                   </div>
                 ) : (
@@ -517,7 +517,7 @@ export default function FixturesPage() {
                       <div className="pt-4 flex justify-center">
                         <button
                           onClick={() => setShowAllUpcoming(!showAllUpcoming)}
-                          className="px-6 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-black tracking-widest uppercase rounded-full border border-sky-200 transition-colors shadow-sm"
+                          className="px-6 py-2.5 bg-amber-50 hover:bg-amber-100 text-orange-700 text-xs font-black tracking-widest uppercase rounded-full border border-amber-300 transition-colors shadow-sm"
                         >
                           {showAllUpcoming
                             ? "Show Less"
@@ -536,7 +536,7 @@ export default function FixturesPage() {
                   MATCHES
                 </h2>
                 {completedMatches.length === 0 ? (
-                  <div className="p-12 text-center border border-sky-200 border-dashed rounded-3xl text-slate-500 font-bold bg-white">
+                  <div className="p-12 text-center border border-amber-200 border-dashed rounded-3xl text-slate-500 font-bold bg-white">
                     NO COMPLETED MATCHES
                   </div>
                 ) : (
@@ -551,7 +551,7 @@ export default function FixturesPage() {
                       <div className="pt-4 flex justify-center">
                         <button
                           onClick={() => setShowAllCompleted(!showAllCompleted)}
-                          className="px-6 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-black tracking-widest uppercase rounded-full border border-sky-200 transition-colors shadow-sm"
+                          className="px-6 py-2.5 bg-amber-50 hover:bg-amber-100 text-orange-700 text-xs font-black tracking-widest uppercase rounded-full border border-amber-300 transition-colors shadow-sm"
                         >
                           {showAllCompleted
                             ? "Show Less"

@@ -41,14 +41,14 @@ export default function PlayerLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFDF9] text-slate-900 overflow-hidden selection:bg-amber-200">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFBF5] text-slate-900 overflow-hidden selection:bg-amber-300">
       {/* Left Visual Banner Section */}
-      <div className="w-full lg:w-1/2 relative min-h-[280px] lg:min-h-screen flex flex-col justify-center p-8 lg:p-16 overflow-hidden bg-gradient-to-br from-sky-500 via-cyan-400 to-amber-300">
+      <div className="w-full lg:w-1/2 relative min-h-[280px] lg:min-h-screen flex flex-col justify-center p-8 lg:p-16 overflow-hidden bg-gradient-to-br from-amber-300 via-orange-400 to-red-600">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 80% 20%, rgba(254, 240, 138, 0.7), transparent 55%)",
+              "radial-gradient(circle at 80% 20%, rgba(255, 251, 245, 0.55), transparent 55%)",
           }}
         />
 
@@ -61,26 +61,26 @@ export default function PlayerLoginPage() {
           >
             <div className="flex items-center gap-4 mb-6">
               <Link href="/">
-                <div className="w-12 h-12 bg-white/90 rounded-2xl p-1.5 flex items-center justify-center cursor-pointer hover:scale-105 transition-all shadow-md">
+                <div className="w-12 h-12 bg-white/95 rounded-2xl p-1.5 flex items-center justify-center cursor-pointer hover:scale-105 transition-all shadow-md">
                   <img
-                    src="/evl-hero.png"
+                    src="/evl-logo.png"
                     alt="EVL Logo"
                     className="w-full h-full object-contain"
                   />
                 </div>
               </Link>
-              <span className="px-3.5 py-1 rounded-full bg-white/85 text-sky-800 font-black tracking-widest uppercase text-xs shadow-sm">
+              <span className="px-3.5 py-1 rounded-full bg-white/95 text-orange-700 font-black tracking-widest uppercase text-xs shadow-sm">
                 EVL Player Portal
               </span>
             </div>
 
-            <h1 className="text-4xl lg:text-6xl font-black text-slate-900 leading-[1.05] tracking-tighter mb-4 italic uppercase">
+            <h1 className="text-4xl lg:text-6xl font-black text-slate-950 leading-[1.05] tracking-tighter mb-4 italic uppercase">
               PLAYER&apos;S
               <br />
               <span className="text-white drop-shadow-sm">ARENA</span>
             </h1>
 
-            <p className="text-base lg:text-lg text-slate-900/85 font-semibold mb-8 max-w-sm">
+            <p className="text-base lg:text-lg text-slate-950/85 font-semibold mb-8 max-w-sm">
               Your EVL journey starts here. Track your profile, auction
               standing, and tournament activity in one place.
             </p>
@@ -89,10 +89,10 @@ export default function PlayerLoginPage() {
       </div>
 
       {/* Right Login Form Section */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 bg-[#FFFDF9] min-h-screen overflow-y-auto">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 bg-[#FFFBF5] min-h-screen overflow-y-auto">
         <div className="w-full max-w-md">
-          <div className="bg-white border border-sky-100 rounded-3xl p-8 lg:p-10 shadow-[0_20px_50px_-15px_rgba(2,132,199,0.16)] relative overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 absolute top-0 left-0" />
+          <div className="bg-white border border-amber-200/80 rounded-3xl p-8 lg:p-10 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.16)] relative overflow-hidden">
+            <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
             <div className="relative z-10 space-y-6">
               {/* Header */}
@@ -146,7 +146,7 @@ export default function PlayerLoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full bg-sky-50/40 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white transition-all text-sm"
+                      className="w-full bg-amber-50/40 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:bg-white transition-all text-sm"
                     />
                   </div>
                 </div>
@@ -154,7 +154,7 @@ export default function PlayerLoginPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <span className="animate-pulse">Signing In...</span>
@@ -172,7 +172,7 @@ export default function PlayerLoginPage() {
                   Don&apos;t have an account yet?{" "}
                   <Link
                     href={email.trim() ? `/register?email=${encodeURIComponent(email.trim())}` : "/register"}
-                    className="text-sky-600 font-bold hover:text-sky-800 hover:underline transition-all"
+                    className="text-orange-600 font-bold hover:text-orange-800 hover:underline transition-all"
                   >
                     Register as Player
                   </Link>

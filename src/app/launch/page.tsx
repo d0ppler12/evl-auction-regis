@@ -306,7 +306,7 @@ export default function LaunchLandingPage() {
               {/* Floating EVL Logo */}
               <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center evl-logo-float">
                 <img
-                  src="/evl-hero.png"
+                  src="/evl-logo.png"
                   alt="Eternia Volleyball League"
                   className="w-full h-full object-contain drop-shadow-[0_14px_24px_rgba(11,31,58,0.22)]"
                 />

@@ -273,23 +273,18 @@ export default function RegisterPage() {
   };
 
   const inputClass =
-    "w-full bg-sky-50/40 border border-slate-200 rounded-xl py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white transition-all";
+    "w-full bg-amber-50/40 border border-slate-200 rounded-xl py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:bg-white transition-all";
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFDF9] text-slate-900 overflow-hidden selection:bg-amber-200">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFBF5] text-slate-900 overflow-hidden selection:bg-amber-300">
       {/* Left Visual Section */}
-      <div className="w-full lg:w-1/2 relative min-h-[340px] lg:min-h-screen flex flex-col justify-center p-8 lg:p-16 overflow-hidden bg-gradient-to-br from-sky-500 via-cyan-400 to-amber-300">
+      <div className="w-full lg:w-1/2 relative min-h-[340px] lg:min-h-screen flex flex-col justify-center p-8 lg:p-16 overflow-hidden bg-gradient-to-br from-amber-300 via-orange-400 to-red-600">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 80% 20%, rgba(254, 240, 138, 0.7), transparent 55%)",
+              "radial-gradient(circle at 80% 20%, rgba(255, 251, 245, 0.55), transparent 55%)",
           }}
-        />
-        <img
-          src="https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?q=80&w=2000"
-          alt="Volleyball Player"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-15 mix-blend-multiply"
         />
 
         {/* Content */}
@@ -300,31 +295,31 @@ export default function RegisterPage() {
             transition={{ duration: 0.6 }}
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 bg-white/90 rounded-2xl p-1.5 flex items-center justify-center shadow-md">
+              <div className="w-12 h-12 bg-white/95 rounded-2xl p-1.5 flex items-center justify-center shadow-md">
                 <img
-                  src="/evl-hero.png"
+                  src="/evl-logo.png"
                   alt="EVL Logo"
                   className="w-full h-full object-contain"
                 />
               </div>
-              <span className="px-3.5 py-1 rounded-full bg-white/85 text-sky-800 font-black tracking-widest uppercase text-xs shadow-sm">
-                {seasonLabel} · Summer Smash
+              <span className="px-3.5 py-1 rounded-full bg-white/95 text-orange-700 font-black tracking-widest uppercase text-xs shadow-sm">
+                {seasonLabel} · Arena Draft
               </span>
             </div>
 
-            <h1 className="text-5xl lg:text-7xl font-black text-slate-900 leading-[1.05] tracking-tighter mb-6 italic">
+            <h1 className="text-5xl lg:text-7xl font-black text-slate-950 leading-[1.05] tracking-tighter mb-6 italic">
               YOUR GAME
               <br />
               <span className="text-white drop-shadow-sm">BEGINS HERE.</span>
             </h1>
 
-            <p className="text-lg lg:text-xl text-slate-900/85 font-semibold mb-12 max-w-md">
+            <p className="text-lg lg:text-xl text-slate-950/85 font-semibold mb-12 max-w-md">
               From the court to the EVL spotlight — register now and enter the
-              Summer Smash auction pool.
+              auction pool.
             </p>
 
-            <div className="border-t border-slate-900/15 pt-8">
-              <div className="inline-block bg-white/85 backdrop-blur-sm rounded-2xl px-6 py-4 shadow-sm">
+            <div className="border-t border-slate-950/15 pt-8">
+              <div className="inline-block bg-white/90 backdrop-blur-sm rounded-2xl px-6 py-4 shadow-sm">
                 <div className="text-3xl font-black text-slate-900 mb-0.5">₹700</div>
                 <div className="text-xs text-slate-600 font-bold uppercase tracking-wider">
                   Player Entry Fee
@@ -336,10 +331,10 @@ export default function RegisterPage() {
       </div>
 
       {/* Right Form Section */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 overflow-y-auto min-h-screen bg-[#FFFDF9]">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 overflow-y-auto min-h-screen bg-[#FFFBF5]">
         <div className="w-full max-w-xl">
-          <div className="bg-white border border-sky-100 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(2,132,199,0.16)] relative overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 absolute top-0 left-0" />
+          <div className="bg-white border border-amber-200/80 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.16)] relative overflow-hidden">
+            <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
             {!registrationOpen ? (
               <div className="py-12 text-center space-y-5 relative z-10">
@@ -360,13 +355,13 @@ export default function RegisterPage() {
                 <div className="flex flex-wrap justify-center gap-3 pt-2">
                   <Link
                     href="/players"
-                    className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black uppercase tracking-wider shadow-md"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md"
                   >
                     View Player Pool
                   </Link>
                   <Link
                     href="/fixtures"
-                    className="px-5 py-2.5 rounded-xl bg-white border border-sky-200 hover:border-sky-400 text-slate-800 text-xs font-black uppercase tracking-wider"
+                    className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
                   >
                     View Fixtures
                   </Link>
@@ -381,7 +376,7 @@ export default function RegisterPage() {
                 className="relative z-10 space-y-6 py-4"
               >
                 <div className="border-b border-slate-100 pb-5">
-                  <span className="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black uppercase tracking-widest mb-2">
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest mb-2">
                     {seasonLabel} Registration
                   </span>
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
@@ -429,7 +424,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={loginLoading}
-                  className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                  className="w-full bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 disabled:opacity-60 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                 >
                   {loginLoading ? (
                     <>
@@ -458,7 +453,7 @@ export default function RegisterPage() {
                       setStep(1);
                       setFlow("new_signup");
                     }}
-                    className="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md shadow-amber-400/20 transition-all flex items-center justify-center gap-2 text-xs"
+                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs"
                   >
                     New Player? Register Now <ArrowRight className="w-4 h-4" />
                   </button>
@@ -508,7 +503,7 @@ export default function RegisterPage() {
 
                   {/* Progress bar */}
                   <div className="flex items-center gap-2 mb-6">
-                    <div className="h-1.5 flex-1 rounded-full bg-sky-500 transition-all duration-300" />
+                    <div className="h-1.5 flex-1 rounded-full bg-orange-500 transition-all duration-300" />
                     <div className="h-1.5 flex-1 rounded-full bg-slate-200 transition-all duration-300" />
                     <span className="text-xs font-bold text-slate-500 whitespace-nowrap ml-2">
                       STEP 1 OF 2
@@ -718,14 +713,14 @@ export default function RegisterPage() {
                         htmlFor="photo-upload"
                         className={`flex items-center gap-6 p-4 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${
                           photoPreview
-                            ? "border-sky-400 bg-sky-50/70"
-                            : "border-slate-300 hover:border-sky-400 bg-sky-50/30"
+                            ? "border-orange-400 bg-amber-50/70"
+                            : "border-slate-300 hover:border-orange-400 bg-amber-50/30"
                         }`}
                       >
                         <div className="relative w-20 h-20 shrink-0">
                           <div
                             className={`absolute inset-0 rounded-full border-2 ${
-                              photoPreview ? "border-sky-500" : "border-slate-300"
+                              photoPreview ? "border-orange-500" : "border-slate-300"
                             } overflow-hidden shadow-sm flex items-center justify-center bg-white`}
                           >
                             {photoPreview ? (
@@ -752,7 +747,7 @@ export default function RegisterPage() {
                           <p className="text-xs text-slate-600 mb-2">
                             {photoPreview ? "Click to change photo" : "Browse player profile photo"}
                           </p>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-1 rounded">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-orange-700 bg-amber-100 px-2.5 py-1 rounded">
                             <UploadCloud className="w-3 h-3" /> Auto-Optimized
                           </span>
                         </div>
@@ -770,7 +765,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="w-full mt-6 bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                    className="w-full mt-6 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                   >
                     Continue to Jersey Details <ChevronRight className="w-5 h-5" />
                   </button>
@@ -799,8 +794,8 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="flex items-center gap-2 mb-6">
-                    <div className="h-1.5 flex-1 rounded-full bg-sky-500 transition-all duration-300" />
-                    <div className="h-1.5 flex-1 rounded-full bg-sky-500 transition-all duration-300" />
+                    <div className="h-1.5 flex-1 rounded-full bg-orange-500 transition-all duration-300" />
+                    <div className="h-1.5 flex-1 rounded-full bg-orange-500 transition-all duration-300" />
                     <span className="text-xs font-bold text-slate-500 whitespace-nowrap ml-2">
                       STEP 2 OF 2
                     </span>
@@ -909,7 +904,7 @@ export default function RegisterPage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-2/3 bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                      className="w-2/3 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                     >
                       {isSubmitting ? (
                         <span className="animate-pulse">Submitting Profile...</span>
@@ -946,7 +941,7 @@ export default function RegisterPage() {
                     </p>
                   </div>
 
-                  <div className="bg-sky-50/60 border border-sky-200 rounded-xl p-4 my-8 text-left max-w-sm mx-auto">
+                  <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 my-8 text-left max-w-sm mx-auto">
                     <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">
                       Player
                     </p>
@@ -963,7 +958,7 @@ export default function RegisterPage() {
 
                   <button
                     onClick={() => window.open("/players/login", "_self")}
-                    className="w-full bg-sky-600 hover:bg-sky-700 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-sky-600/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                    className="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                   >
                     RETURN TO PLAYER LOGIN
                   </button>

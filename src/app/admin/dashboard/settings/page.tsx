@@ -135,10 +135,10 @@ export default function SettingsManagement() {
         {/* Global Season & Registration Config */}
         <form
           onSubmit={handleSaveSettings}
-          className="bg-white border border-sky-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5"
+          className="bg-white border border-amber-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-            <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-600">
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-orange-600">
               <Settings className="w-5 h-5" />
             </div>
             <div>
@@ -158,7 +158,7 @@ export default function SettingsManagement() {
               value={seasonLabel}
               onChange={(e) => setSeasonLabel(e.target.value)}
               placeholder="e.g. EVL 4.0"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-sky-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
             />
           </div>
 
@@ -171,11 +171,11 @@ export default function SettingsManagement() {
               value={auctionTitle}
               onChange={(e) => setAuctionTitle(e.target.value)}
               placeholder="e.g. EVL 4.0 MEGA AUCTION"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-sky-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-sky-50/70 border border-sky-200">
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
             <div>
               <p className="text-sm font-black text-slate-900">Player Registrations</p>
               <p className="text-xs text-slate-600">
@@ -200,7 +200,7 @@ export default function SettingsManagement() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-sky-600/20 disabled:opacity-60"
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-amber-500/20 disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             {saving ? "Saving..." : "Save Season Settings"}
@@ -267,13 +267,13 @@ export default function SettingsManagement() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-sky-700 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-orange-700 mb-1.5">
                 Runners Up (Finalist)
               </label>
               <select
                 value={runnerUpTeamId}
                 onChange={(e) => setRunnerUpTeamId(e.target.value)}
-                className="w-full rounded-xl border border-sky-200 bg-sky-50/40 px-3.5 py-2.5 text-sm font-bold text-slate-900"
+                className="w-full rounded-xl border border-orange-200 bg-orange-50/40 px-3.5 py-2.5 text-sm font-bold text-slate-900"
               >
                 <option value="">Select Runner-Up Team</option>
                 {teams.map((t) => (
@@ -290,7 +290,7 @@ export default function SettingsManagement() {
               type="checkbox"
               checked={resetMatches}
               onChange={(e) => setResetMatches(e.target.checked)}
-              className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+              className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
             />
             Clear current match schedule after archiving into History
           </label>
@@ -310,7 +310,7 @@ export default function SettingsManagement() {
       {/* Archived Seasons Overview */}
       <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
-          <Archive className="w-5 h-5 text-sky-600" />
+          <Archive className="w-5 h-5 text-orange-600" />
           <h2 className="text-lg font-black text-slate-900 uppercase">
             Archived Seasons ({archives.length})
           </h2>
@@ -334,7 +334,7 @@ export default function SettingsManagement() {
                 <p className="text-xs font-bold text-amber-700">
                   Winner: {a.winner_team_name}
                 </p>
-                <p className="text-xs font-bold text-sky-700">
+                <p className="text-xs font-bold text-orange-700">
                   Runners Up: {a.runner_up_team_name}
                 </p>
                 <p className="text-[11px] text-slate-500">

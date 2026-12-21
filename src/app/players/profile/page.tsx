@@ -72,10 +72,10 @@ export default function PlayerProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF9] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FFFBF5] flex items-center justify-center">
         <div className="space-y-4 text-center">
-          <div className="w-16 h-16 border-4 border-sky-100 border-t-sky-600 rounded-full animate-spin mx-auto" />
-          <p className="text-sky-700 text-sm font-bold uppercase tracking-widest animate-pulse">
+          <div className="w-16 h-16 border-4 border-amber-100 border-t-orange-600 rounded-full animate-spin mx-auto" />
+          <p className="text-orange-700 text-sm font-bold uppercase tracking-widest animate-pulse">
             Loading Workspace...
           </p>
         </div>
@@ -92,11 +92,11 @@ export default function PlayerProfilePage() {
   const honor = honors[0] || null;
 
   return (
-    <div className="min-h-screen bg-[#FFFDF9] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-200 relative">
+    <div className="min-h-screen bg-[#FFFBF5] text-slate-900 overflow-x-hidden font-sans selection:bg-amber-300 relative">
       {/* Ambient Daytime Glows */}
       <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-[600px] h-[500px] bg-sky-200/40 blur-[130px] rounded-full" />
-        <div className="absolute bottom-0 right-0 w-[500px] h-[400px] bg-amber-200/40 blur-[120px] rounded-full" />
+        <div className="absolute top-0 left-1/4 w-[600px] h-[500px] bg-amber-300/20 blur-[130px] rounded-full" />
+        <div className="absolute bottom-0 right-0 w-[500px] h-[400px] bg-orange-200/25 blur-[120px] rounded-full" />
       </div>
 
       {/* Profile Navbar */}
@@ -114,14 +114,14 @@ export default function PlayerProfilePage() {
               className={`relative rounded-3xl overflow-hidden p-6 border bg-white ${
                 isSold
                   ? "border-amber-300 shadow-[0_15px_35px_-10px_rgba(245,158,11,0.25)]"
-                  : "border-sky-200 shadow-[0_15px_35px_-10px_rgba(2,132,199,0.15)]"
+                  : "border-amber-200 shadow-[0_15px_35px_-10px_rgba(234,88,12,0.15)]"
               } transition-all flex flex-col items-center text-center`}
             >
               <div
                 className={`absolute top-0 left-0 w-full h-1.5 ${
                   isSold
                     ? "bg-gradient-to-r from-amber-400 to-orange-500"
-                    : "bg-gradient-to-r from-sky-500 to-cyan-400"
+                    : "bg-gradient-to-r from-amber-400 via-orange-500 to-red-600"
                 }`}
               />
               <div className="absolute top-4 right-4 z-20 flex gap-2">
@@ -134,8 +134,8 @@ export default function PlayerProfilePage() {
               <div className="mt-8 mb-6 relative">
                 <div
                   className={`w-32 h-32 rounded-full overflow-hidden border-2 ${
-                    isSold ? "border-amber-400" : "border-sky-400"
-                  } bg-sky-50 flex items-center justify-center shadow-md`}
+                    isSold ? "border-amber-400" : "border-orange-400"
+                  } bg-amber-50 flex items-center justify-center shadow-md`}
                 >
                   {player.photo_url && player.photo_url !== "placeholder" ? (
                     <img
@@ -144,7 +144,7 @@ export default function PlayerProfilePage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <User className="w-16 h-16 text-sky-400" />
+                    <User className="w-16 h-16 text-orange-400" />
                   )}
                 </div>
               </div>
@@ -159,13 +159,13 @@ export default function PlayerProfilePage() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border shadow-sm ${
                       honor.tone === "winner"
                         ? "bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-300 text-amber-900"
-                        : "bg-gradient-to-r from-slate-100 to-sky-100 border-sky-300 text-slate-800"
+                        : "bg-gradient-to-r from-slate-100 to-orange-50 border-orange-300 text-slate-800"
                     }`}
                   >
                     {honor.tone === "winner" ? (
                       <Trophy className="w-3.5 h-3.5 text-amber-600" />
                     ) : (
-                      <Medal className="w-3.5 h-3.5 text-sky-600" />
+                      <Medal className="w-3.5 h-3.5 text-orange-600" />
                     )}
                     {honor.label}
                   </span>
@@ -173,15 +173,15 @@ export default function PlayerProfilePage() {
               )}
 
               <div className="w-full grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 mb-2 text-left">
-                <div className="bg-sky-50/70 border border-sky-100 rounded-2xl p-4">
+                <div className="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-4">
                   <span className="block text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
                     Base Price
                   </span>
-                  <span className="text-base font-black text-sky-700 font-mono">
+                  <span className="text-base font-black text-orange-700 font-mono">
                     {player.base_price ?? 0} PTS
                   </span>
                 </div>
-                <div className="bg-amber-50/70 border border-amber-100 rounded-2xl p-4">
+                <div className="bg-orange-50/70 border border-orange-200/70 rounded-2xl p-4">
                   <span className="block text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
                     Jersey Size
                   </span>
@@ -199,10 +199,10 @@ export default function PlayerProfilePage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="relative rounded-3xl overflow-hidden p-6 lg:p-8 bg-white border border-sky-200/80 shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)]"
+              className="relative rounded-3xl overflow-hidden p-6 lg:p-8 bg-white border border-amber-200/80 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)]"
             >
               <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase mb-4 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-sky-600" /> Auction Draft
+                <Activity className="w-4 h-4 text-orange-600" /> Auction Draft
                 Status
               </h3>
 
@@ -279,16 +279,16 @@ export default function PlayerProfilePage() {
 
               {isUnsold && (
                 <div className="space-y-4">
-                  <div className="p-5 rounded-2xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row justify-between items-center gap-4">
                     <div>
-                      <span className="inline-flex items-center text-[10px] font-black tracking-wider bg-sky-100 border border-sky-200 text-sky-700 px-2.5 py-0.5 rounded mb-1">
+                      <span className="inline-flex items-center text-[10px] font-black tracking-wider bg-amber-100 border border-amber-200 text-amber-900 px-2.5 py-0.5 rounded mb-1">
                         Active Pool
                       </span>
                       <h4 className="text-xl font-black text-slate-900 italic uppercase mt-1">
                         Ready for Auction Pool
                       </h4>
                       <p className="text-xs text-slate-600 mt-1">
-                        You are now eligible for the EVL Summer Smash auction and
+                        You are now eligible for the EVL auction and
                         team selection process!
                       </p>
                     </div>
@@ -296,7 +296,7 @@ export default function PlayerProfilePage() {
                       <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
                         Opening Bid
                       </span>
-                      <span className="text-2xl font-black text-sky-700 font-mono">
+                      <span className="text-2xl font-black text-orange-600 font-mono">
                         {player.base_price ?? 0} PTS
                       </span>
                     </div>
@@ -310,10 +310,10 @@ export default function PlayerProfilePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
-                className="bg-white border border-sky-200/80 rounded-3xl p-6 shadow-sm"
+                className="bg-white border border-amber-200/80 rounded-3xl p-6 shadow-sm"
               >
                 <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase mb-5 flex items-center gap-2">
-                  <User className="w-4 h-4 text-sky-600" /> Personal &amp; Athletic
+                  <User className="w-4 h-4 text-orange-600" /> Personal &amp; Athletic
                   Specs
                 </h3>
 
@@ -357,10 +357,10 @@ export default function PlayerProfilePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
-                className="bg-white border border-sky-200/80 rounded-3xl p-6 shadow-sm"
+                className="bg-white border border-amber-200/80 rounded-3xl p-6 shadow-sm"
               >
                 <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase mb-5 flex items-center gap-2">
-                  <Shirt className="w-4 h-4 text-sky-600" /> Jersey Specs
+                  <Shirt className="w-4 h-4 text-orange-600" /> Jersey Specs
                 </h3>
 
                 <div className="space-y-4 text-sm">
@@ -397,18 +397,18 @@ export default function PlayerProfilePage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.35 }}
-                className="relative rounded-3xl overflow-hidden bg-white border border-sky-200/80 shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)]"
+                className="relative rounded-3xl overflow-hidden bg-white border border-amber-200/80 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)]"
               >
                 <div
                   className="h-1.5 w-full"
                   style={{
-                    backgroundColor: player.previous_team.color_theme || "#0284C7",
+                    backgroundColor: player.previous_team.color_theme || "#EA580C",
                   }}
                 />
                 <div className="p-6 lg:p-8 space-y-6">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase flex items-center gap-2">
-                      <History className="w-4 h-4 text-sky-600" /> Previous
+                      <History className="w-4 h-4 text-orange-600" /> Previous
                       Tournament Franchise &amp; History
                     </h3>
                     {Array.isArray(player.previous_matches) &&
@@ -426,7 +426,7 @@ export default function PlayerProfilePage() {
                         }).length;
                         const losses = completed.length - wins;
                         return (
-                          <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700">
+                          <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-orange-700">
                             Record: {wins}W - {losses}L ({completed.length} Played)
                           </span>
                         );
@@ -434,9 +434,9 @@ export default function PlayerProfilePage() {
                   </div>
 
                   {/* Previous Team Banner */}
-                  <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-amber-50/60 border border-sky-200/80 flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-50/80 via-white to-orange-50/60 border border-amber-200/80 flex flex-col sm:flex-row justify-between items-center gap-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 bg-white border border-sky-200 rounded-2xl flex items-center justify-center font-black text-xl text-sky-700 shadow-sm overflow-hidden shrink-0">
+                      <div className="w-14 h-14 bg-white border border-amber-200 rounded-2xl flex items-center justify-center font-black text-xl text-orange-700 shadow-sm overflow-hidden shrink-0">
                         {player.previous_team.logo_url ? (
                           <img
                             src={player.previous_team.logo_url}
@@ -457,13 +457,13 @@ export default function PlayerProfilePage() {
                               className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded border ${
                                 honor.tone === "winner"
                                   ? "bg-gradient-to-r from-amber-200/80 to-yellow-100 border-amber-400 text-amber-950"
-                                  : "bg-gradient-to-r from-slate-200/70 to-sky-100 border-sky-300 text-slate-900"
+                                  : "bg-gradient-to-r from-slate-200/70 to-orange-50 border-orange-300 text-slate-900"
                               }`}
                             >
                               {honor.tone === "winner" ? (
                                 <Trophy className="w-3 h-3 text-amber-700" />
                               ) : (
-                                <Medal className="w-3 h-3 text-sky-700" />
+                                <Medal className="w-3 h-3 text-orange-700" />
                               )}
                               {honor.label}
                             </span>
@@ -518,11 +518,11 @@ export default function PlayerProfilePage() {
                           return (
                             <div
                               key={m.id}
-                              className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/70 hover:bg-sky-50/50 border border-slate-200/80 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                              className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/40 hover:bg-amber-50/80 border border-amber-200/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                             >
                               <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500 shrink-0">
                                 <span className="inline-flex items-center gap-1">
-                                  <Calendar className="w-3.5 h-3.5 text-sky-600" />
+                                  <Calendar className="w-3.5 h-3.5 text-orange-600" />
                                   {formatDate(m.match_date)}
                                 </span>
                                 {m.match_time && (
@@ -543,7 +543,7 @@ export default function PlayerProfilePage() {
                                   <span
                                     className={`text-xs sm:text-sm font-black uppercase truncate ${
                                       isTeamA
-                                        ? "text-sky-700"
+                                        ? "text-orange-700"
                                         : "text-slate-700"
                                     }`}
                                   >
@@ -558,7 +558,7 @@ export default function PlayerProfilePage() {
                                   )}
                                 </div>
 
-                                <div className="px-3 py-1 rounded-xl bg-white border border-slate-200 font-mono font-black text-sm text-slate-900 shrink-0 shadow-xs">
+                                <div className="px-3 py-1 rounded-xl bg-white border border-amber-200 font-mono font-black text-sm text-slate-900 shrink-0 shadow-xs">
                                   {isCompleted
                                     ? `${m.sets_team_a} - ${m.sets_team_b}`
                                     : "VS"}
@@ -575,7 +575,7 @@ export default function PlayerProfilePage() {
                                   <span
                                     className={`text-xs sm:text-sm font-black uppercase truncate ${
                                       !isTeamA
-                                        ? "text-sky-700"
+                                        ? "text-orange-700"
                                         : "text-slate-700"
                                     }`}
                                   >
@@ -617,7 +617,7 @@ export default function PlayerProfilePage() {
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.4 }}
-                className="p-6 rounded-3xl bg-white border border-sky-200/80 space-y-2 text-sm text-slate-700 shadow-sm"
+                className="p-6 rounded-3xl bg-white border border-amber-200/80 space-y-2 text-sm text-slate-700 shadow-sm"
               >
                 <h4 className="text-[10px] font-black uppercase text-slate-500 tracking-widest flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5 text-amber-500" /> Career &amp;

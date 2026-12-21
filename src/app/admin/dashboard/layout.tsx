@@ -41,14 +41,14 @@ export default function AdminDashboardLayout({
   ];
 
   return (
-    <div className="flex h-screen bg-slate-50 text-slate-900 font-sans selection:bg-amber-200 overflow-hidden">
+    <div className="flex h-screen bg-[#FFFBF5] text-slate-900 font-sans selection:bg-amber-300 overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-64 flex-shrink-0 border-r border-slate-200 flex flex-col h-full z-40 overflow-hidden bg-white relative shadow-sm">
-        <div className="p-6 border-b border-slate-100 relative z-10">
+      <aside className="w-64 flex-shrink-0 border-r border-amber-200/80 flex flex-col h-full z-40 overflow-hidden bg-white relative shadow-sm">
+        <div className="p-6 border-b border-amber-100 relative z-10">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 p-1 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 p-1 flex items-center justify-center">
               <img
-                src="/evl-hero.png"
+                src="/evl-logo.png"
                 alt="EVL Logo"
                 className="w-full h-full object-contain"
               />
@@ -57,7 +57,7 @@ export default function AdminDashboardLayout({
               <span className="text-slate-900 font-black tracking-tight text-lg block leading-none">
                 ADMIN
               </span>
-              <span className="text-[10px] font-bold text-sky-600 uppercase tracking-widest">
+              <span className="text-[10px] font-bold text-orange-600 uppercase tracking-widest">
                 EVL Console
               </span>
             </div>
@@ -74,12 +74,12 @@ export default function AdminDashboardLayout({
                 href={item.href}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                   isActive
-                    ? "bg-sky-50 text-sky-700 font-bold border border-sky-200 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 font-medium border border-transparent"
+                    ? "bg-gradient-to-r from-amber-400/90 to-orange-500/90 text-slate-950 font-black border border-amber-400 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-amber-50/70 font-medium border border-transparent"
                 }`}
               >
                 <Icon
-                  className={`w-5 h-5 ${isActive ? "text-sky-600" : "text-slate-400"}`}
+                  className={`w-5 h-5 ${isActive ? "text-slate-950" : "text-slate-400"}`}
                 />
                 <span className="text-sm">{item.name}</span>
               </Link>

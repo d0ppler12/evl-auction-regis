@@ -21,10 +21,10 @@ export function PlayerCard({ player, index = 0, className, onClick }: PlayerCard
       whileHover={{ y: -4 }}
       onClick={onClick}
       className={cn(
-        "cursor-pointer group rounded-2xl overflow-hidden transition-all bg-white border shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)]",
+        "cursor-pointer group rounded-2xl overflow-hidden transition-all bg-white border shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)]",
         isLive
-          ? "border-sky-500 ring-2 ring-sky-500/40"
-          : "border-sky-200/70 hover:border-sky-300",
+          ? "border-orange-500 ring-2 ring-orange-500/40"
+          : "border-amber-200/80 hover:border-orange-300",
         className
       )}
     >
@@ -36,13 +36,13 @@ export function PlayerCard({ player, index = 0, className, onClick }: PlayerCard
           </div>
         )}
         {isLive && (
-          <div className="self-end mb-2 bg-rose-500 text-white text-[11px] font-bold px-3 py-1 rounded-lg animate-pulse">
+          <div className="self-end mb-2 bg-red-600 text-white text-[11px] font-bold px-3 py-1 rounded-lg animate-pulse">
             LIVE
           </div>
         )}
 
         {/* Player Image */}
-        <div className="w-20 h-20 rounded-full bg-sky-50 border-2 border-sky-200 mb-4 overflow-hidden flex items-center justify-center">
+        <div className="w-20 h-20 rounded-full bg-amber-50 border-2 border-amber-200 mb-4 overflow-hidden flex items-center justify-center">
           {player.photo_url && player.photo_url !== "placeholder" ? (
             <img src={player.photo_url} alt={player.full_name} className="w-full h-full object-cover" />
           ) : (
@@ -56,8 +56,8 @@ export function PlayerCard({ player, index = 0, className, onClick }: PlayerCard
         </h3>
 
         {/* Role Badge */}
-        <div className="px-3 py-1 bg-sky-100 rounded-lg border border-sky-200 mb-4">
-          <p className="text-xs text-sky-800 font-bold tracking-wide uppercase">
+        <div className="px-3 py-1 bg-amber-100 rounded-lg border border-amber-200 mb-4">
+          <p className="text-xs text-amber-900 font-bold tracking-wide uppercase">
             Player
           </p>
         </div>
@@ -73,7 +73,7 @@ export function PlayerCard({ player, index = 0, className, onClick }: PlayerCard
             <>
               <div className="flex justify-between items-center">
                 <span className="text-slate-500 text-xs uppercase tracking-wider font-bold">Team</span>
-                <span className="font-bold text-slate-800 text-xs bg-sky-50 px-2 py-1 rounded-lg truncate max-w-[120px]">
+                <span className="font-bold text-slate-800 text-xs bg-amber-50 px-2 py-1 rounded-lg truncate max-w-[120px]">
                   {player.teams.name}
                 </span>
               </div>

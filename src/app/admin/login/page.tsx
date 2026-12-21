@@ -37,23 +37,23 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg h-[400px] bg-sky-200/50 blur-[120px] rounded-full pointer-events-none" />
+    <div className="min-h-screen bg-[#FFFBF5] flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg h-[400px] bg-amber-300/35 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="w-full max-w-md relative z-10">
-        <div className="bg-white border border-sky-200 rounded-3xl p-8 shadow-[0_20px_50px_-15px_rgba(2,132,199,0.18)] relative overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 absolute top-0 left-0" />
+        <div className="bg-white border border-amber-200 rounded-3xl p-8 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.18)] relative overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
           <div className="flex flex-col items-center text-center mb-8 pt-2">
-            <div className="w-16 h-16 bg-sky-50 border border-sky-200 rounded-2xl flex items-center justify-center mb-4">
-              <Shield className="w-8 h-8 text-sky-600" />
+            <div className="w-16 h-16 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center mb-4">
+              <Shield className="w-8 h-8 text-orange-600" />
             </div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">ADMIN PORTAL</h1>
             <p className="text-sm text-slate-500 mt-2 font-medium">Authorized personnel only</p>
           </div>
 
           {error && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold px-4 py-3 rounded-xl mb-6 text-center">
+            <div className="bg-red-50 border border-red-200 text-red-700 text-sm font-bold px-4 py-3 rounded-xl mb-6 text-center">
               {error}
             </div>
           )}
@@ -69,7 +69,7 @@ export default function AdminLogin() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@evl.com"
                 required
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white transition-all"
+                className="w-full bg-amber-50/40 border border-slate-200 rounded-xl px-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:bg-white transition-all"
               />
             </div>
 
@@ -83,14 +83,14 @@ export default function AdminLogin() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white transition-all"
+                className="w-full bg-amber-50/40 border border-slate-200 rounded-xl px-4 py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:bg-white transition-all"
               />
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-4 bg-sky-600 hover:bg-sky-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-sky-600/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full mt-4 bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-wider py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? "AUTHENTICATING..." : "LOGIN TO DASHBOARD"}
               {!isLoading && <ArrowRight className="w-5 h-5" />}

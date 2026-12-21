@@ -4,11 +4,12 @@
 
 @layer base {
   body {
-    @apply bg-[#FFFDF9] text-slate-900 antialiased overflow-x-hidden;
+    @apply bg-[#FFFBF5] text-slate-900 antialiased overflow-x-hidden;
     background-image:
-      radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.08) 0px, transparent 50%),
-      radial-gradient(at 60% 0%, rgba(251, 191, 36, 0.09) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(249, 115, 22, 0.05) 0px, transparent 50%);
+      linear-gradient(128deg, rgba(251, 191, 36, 0.14) 0%, transparent 24%, transparent 74%, rgba(249, 115, 22, 0.12) 100%),
+      radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.12) 0px, transparent 48%),
+      radial-gradient(at 100% 10%, rgba(220, 38, 38, 0.08) 0px, transparent 42%),
+      radial-gradient(at 85% 95%, rgba(249, 115, 22, 0.12) 0px, transparent 50%);
     background-attachment: fixed;
   }
 
@@ -16,48 +17,48 @@
     @apply text-slate-900 font-display tracking-tight;
   }
 
-  /* Custom Light Scrollbar */
+  /* Custom Warm Scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: rgba(15, 23, 42, 0.03);
+    background: rgba(17, 24, 39, 0.04);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(2, 132, 199, 0.22);
+    background: rgba(234, 88, 12, 0.28);
     border-radius: 9999px;
     transition: all 0.3s;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(2, 132, 199, 0.45);
+    background: rgba(234, 88, 12, 0.55);
   }
 }
 
 @layer components {
   .card-base {
-    @apply bg-white/95 border border-sky-200/70 rounded-2xl backdrop-blur-md shadow-[0_10px_30px_-10px_rgba(2,132,199,0.12)] transition-all duration-300 relative overflow-hidden;
+    @apply bg-white/95 border border-amber-200/80 rounded-2xl backdrop-blur-md shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] transition-all duration-300 relative overflow-hidden;
   }
 
   .card-hover {
-    @apply hover:bg-white hover:-translate-y-1 hover:shadow-[0_18px_36px_-12px_rgba(2,132,199,0.22)] hover:border-sky-300;
+    @apply hover:bg-white hover:-translate-y-1 hover:shadow-[0_18px_36px_-12px_rgba(234,88,12,0.22)] hover:border-orange-300;
   }
 
   .glass-panel {
-    @apply bg-white/85 backdrop-blur-md border-b border-sky-100;
+    @apply bg-white/90 backdrop-blur-md border-b border-amber-200/70;
   }
 
   .neon-text {
-    @apply text-sky-600;
+    @apply text-orange-600;
   }
 
-  /* Sunlit Court Line Grid Overlay */
+  /* Kinetic Court Speed Lines Overlay */
   .grid-overlay {
-    background-size: 48px 48px;
+    background-size: 56px 56px;
     background-image:
-      linear-gradient(to right, rgba(2, 132, 199, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(245, 158, 11, 0.045) 1px, transparent 1px);
+      linear-gradient(125deg, rgba(245, 158, 11, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(234, 88, 12, 0.035) 1px, transparent 1px);
   }
 
   /* Floating animation */
@@ -70,11 +71,19 @@
   }
 
   .text-gradient-cyan-blue {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-sky-600 via-sky-500 to-cyan-500;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-500 via-orange-600 to-red-600;
   }
 
   .text-gradient-gold-orange {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-500 via-orange-500 to-red-600;
+  }
+
+  .evl-gold-btn {
+    @apply bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black shadow-md shadow-amber-500/25 transition-all;
+  }
+
+  .evl-crimson-bar {
+    @apply bg-gradient-to-r from-red-700 via-red-600 to-orange-600 text-white;
   }
 }
 
