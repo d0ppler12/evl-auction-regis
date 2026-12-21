@@ -6,25 +6,36 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  fetchCached,
+  getCachedData,
+  invalidateCached,
+  prefetchRouteData,
+} from "@/lib/client-cache";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [playerSession, setPlayerSession] = useState<any>(null);
+  const [playerSession, setPlayerSession] = useState<any>(
+    () => getCachedData<{ player: any }>("/api/players/me")?.player ?? null
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const checkSession = async () => {
-      try {
-        const res = await fetch("/api/players/me");
-        if (res.ok) {
-          const data = await res.json();
-          setPlayerSession(data.player);
-        }
-      } catch {
+    let active = true;
+    fetchCached<{ player: any }>("/api/players/me", {
+      staleTimeMs: 60_000,
+      persist: false,
+      mapErrorStatus: (status) => (status === 401 ? { player: null } : undefined),
+    })
+      .then((data) => {
+        if (active) setPlayerSession(data?.player ?? null);
+      })
+      .catch(() => {
         // ignore
-      }
+      });
+    return () => {
+      active = false;
     };
-    checkSession();
   }, []);
 
   const navLinks = [
@@ -65,6 +76,9 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                onMouseEnter={() => prefetchRouteData(link.href)}
+                onFocus={() => prefetchRouteData(link.href)}
+                onTouchStart={() => prefetchRouteData(link.href)}
                 className={`px-3.5 py-1.5 rounded-lg transition-all ${
                   isActive
                     ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black shadow-sm shadow-amber-500/20"
@@ -100,6 +114,7 @@ export default function Navbar() {
                     method: "POST",
                   });
                   if (res.ok) {
+                    invalidateCached("/api/players/me");
                     setPlayerSession(null);
                     window.location.reload();
                   }
@@ -157,6 +172,7 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
+                    onTouchStart={() => prefetchRouteData(link.href)}
                     className={`block py-2.5 px-3 rounded-xl transition-colors ${
                       isActive
                         ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black"
@@ -184,6 +200,7 @@ export default function Navbar() {
                         method: "POST",
                       });
                       if (res.ok) {
+                        invalidateCached("/api/players/me");
                         setPlayerSession(null);
                         setIsMobileMenuOpen(false);
                         window.location.reload();

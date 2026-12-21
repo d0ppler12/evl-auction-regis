@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { Trophy, AlertTriangle } from "lucide-react";
 import Navbar from "@/components/navbar";
+import { fetchCached, getCachedData } from "@/lib/client-cache";
 
 type Standing = {
   rank: number;
@@ -21,77 +21,65 @@ type Standing = {
   group_name?: string;
 };
 
+function normalizeStandings(data: any): Standing[] {
+  if (!Array.isArray(data)) return [];
+  return data.map((row: any, idx: number) => {
+    const t = row.team || {};
+    const setsWon = Number(row.setsWon ?? row.sets_won ?? 0);
+    const setsLost = Number(row.setsLost ?? row.sets_lost ?? 0);
+    return {
+      rank: row.rank ?? idx + 1,
+      team_id: row.team_id,
+      name: row.name || t.name || "Unknown Team",
+      color: row.color || t.color_theme || "#EA580C",
+      logo_url: row.logo_url ?? t.logo_url ?? null,
+      played: Number(row.played ?? 0),
+      won: Number(row.won ?? row.wins ?? 0),
+      lost: Number(row.lost ?? row.losses ?? 0),
+      setsWon,
+      setsLost,
+      setDiff: row.setDiff !== undefined ? Number(row.setDiff) : setsWon - setsLost,
+      points: Number(row.points ?? 0),
+      group_name: row.group_name || t.group_name || "A",
+    };
+  });
+}
+
 export default function PointsTablePage() {
-  const [standings, setStandings] = useState<Standing[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [playerSession, setPlayerSession] = useState<any>(null);
+  const initialStandings = getCachedData<any[]>("/api/public/standings");
+  const [standings, setStandings] = useState<Standing[]>(() =>
+    normalizeStandings(initialStandings)
+  );
+  const [loading, setLoading] = useState(() => !Array.isArray(initialStandings));
   const seasonStarted = standings.some((s) => s.played > 0);
 
   useEffect(() => {
-    async function checkSession() {
-      try {
-        const res = await fetch("/api/players/me");
-        if (res.ok) {
-          const data = await res.json();
-          setPlayerSession(data.player);
+    let active = true;
+    fetchCached<any[]>("/api/public/standings", { staleTimeMs: 30_000 })
+      .then((data) => {
+        if (active && Array.isArray(data)) {
+          setStandings(normalizeStandings(data));
         }
-      } catch (e) {
-        // ignore
-      }
-    }
-    checkSession();
-  }, []);
-
-  useEffect(() => {
-    async function fetchStandings() {
-      try {
-        const res = await fetch("/api/public/standings");
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) {
-            const normalized: Standing[] = data.map((row: any, idx: number) => {
-              const t = row.team || {};
-              const setsWon = Number(row.setsWon ?? row.sets_won ?? 0);
-              const setsLost = Number(row.setsLost ?? row.sets_lost ?? 0);
-              return {
-                rank: row.rank ?? idx + 1,
-                team_id: row.team_id,
-                name: row.name || t.name || "Unknown Team",
-                color: row.color || t.color_theme || "#EA580C",
-                logo_url: row.logo_url ?? t.logo_url ?? null,
-                played: Number(row.played ?? 0),
-                won: Number(row.won ?? row.wins ?? 0),
-                lost: Number(row.lost ?? row.losses ?? 0),
-                setsWon,
-                setsLost,
-                setDiff: row.setDiff !== undefined ? Number(row.setDiff) : setsWon - setsLost,
-                points: Number(row.points ?? 0),
-                group_name: row.group_name || t.group_name || "A",
-              };
-            });
-            setStandings(normalized);
-          }
-        }
-      } catch (e) {
+      })
+      .catch((e) => {
         console.error("Failed to fetch standings", e);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchStandings();
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const renderGroupTable = (groupName: string, delay: number) => {
+  const renderGroupTable = (groupName: string) => {
     const rows = standings.filter((s) => s.group_name === groupName);
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-black text-slate-900 italic tracking-wider px-2">
           GROUP {groupName}
         </h2>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay }}
+        <div
           className="rounded-3xl border border-amber-200/80 bg-white shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] overflow-hidden"
         >
           <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600" />
@@ -140,11 +128,8 @@ export default function PointsTablePage() {
                     const teamColor = team.color || "#EA580C";
                     const isPlayoffSpot = index === 0 || index === 1;
                     return (
-                      <motion.tr
+                      <tr
                         key={team.team_id || team.name}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.3, delay: index * 0.05 }}
                         className={`transition-colors group ${
                           isPlayoffSpot
                             ? "bg-amber-50/75 hover:bg-amber-50"
@@ -216,14 +201,14 @@ export default function PointsTablePage() {
                         <td className="py-5 px-6 text-center font-mono tabular-nums text-base font-black text-orange-700 bg-amber-50/70">
                           {team.points}
                         </td>
-                      </motion.tr>
+                      </tr>
                     );
                   })
                 )}
               </tbody>
             </table>
           </div>
-        </motion.div>
+        </div>
       </div>
     );
   };
@@ -244,10 +229,7 @@ export default function PointsTablePage() {
       <main className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 space-y-10">
         {/* Banner: Season Hasn't Started Yet */}
         {!loading && !seasonStarted && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+          <div
             className="relative bg-amber-50 border border-amber-200 rounded-3xl p-6 md:p-8 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left shadow-sm overflow-hidden"
           >
             <div className="w-14 h-14 bg-amber-100 border border-amber-300 rounded-2xl flex items-center justify-center text-amber-600 shrink-0">
@@ -261,7 +243,7 @@ export default function PointsTablePage() {
                 The season hasn&apos;t started yet. Match schedules and points table statistics will update automatically here once the auction concludes and tournament play begins. Check back soon!
               </p>
             </div>
-          </motion.div>
+          </div>
         )}
 
         {/* Page Header */}
@@ -278,10 +260,10 @@ export default function PointsTablePage() {
         </div>
 
         {/* Points Table - Group A */}
-        {renderGroupTable("A", 0.2)}
+        {renderGroupTable("A")}
 
         {/* Points Table - Group B */}
-        {renderGroupTable("B", 0.3)}
+        {renderGroupTable("B")}
       </main>
     </div>
   );

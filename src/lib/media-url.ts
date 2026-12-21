@@ -1,7 +1,21 @@
 import crypto from "node:crypto";
+import { AnyColumn, sql } from "drizzle-orm";
 
 export function getMediaHash(value: string): string {
   return crypto.createHash("sha1").update(value).digest("hex").slice(0, 10);
+}
+
+/**
+ * Computes the public immutable photo URL directly inside Postgres so bulky base64
+ * image blobs are never transferred over the network on list or profile queries.
+ */
+export function sqlPublicPhotoExpr(idCol: AnyColumn, photoCol: AnyColumn) {
+  return sql<string | null>`CASE
+    WHEN ${photoCol} IS NULL OR ${photoCol} = '' THEN NULL
+    WHEN ${photoCol} = 'placeholder' THEN 'placeholder'
+    WHEN ${photoCol} LIKE 'data:image/%' THEN '/api/players/' || ${idCol}::text || '/photo/' || substr(md5(${photoCol}), 1, 10)
+    ELSE ${photoCol}
+  END`;
 }
 
 /**

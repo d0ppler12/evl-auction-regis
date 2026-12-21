@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
 import { db, auctionState, matches, players, teams } from "@/db";
-import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
+import { toPublicLogoUrl, sqlPublicPhotoExpr } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,6 @@ export async function GET() {
             playing_position: true,
             volleyball_experience: true,
             previous_tournament_experience: true,
-            photo_url: true,
             instagram_id: true,
             base_price: true,
             status: true,
@@ -35,6 +34,11 @@ export async function GET() {
             season_history: true,
             gender: true,
             created_at: true,
+          },
+          extras: {
+            public_photo_url: sqlPublicPhotoExpr(players.id, players.photo_url).as(
+              "public_photo_url"
+            ),
           },
           with: {
             team: {
@@ -74,19 +78,21 @@ export async function GET() {
           .where(eq(matches.status, "completed")),
       ]);
 
-    const mappedPlayers = playerRows.map(({ team, previousTeam, ...rest }) => ({
-      ...rest,
-      photo_url: toPublicPhotoUrl(rest.id, rest.photo_url),
-      teams: team
-        ? { ...team, logo_url: toPublicLogoUrl(team.id, team.logo_url) }
-        : null,
-      previous_team: previousTeam
-        ? {
-            ...previousTeam,
-            logo_url: toPublicLogoUrl(previousTeam.id, previousTeam.logo_url),
-          }
-        : null,
-    }));
+    const mappedPlayers = playerRows.map(
+      ({ team, previousTeam, public_photo_url, ...rest }) => ({
+        ...rest,
+        photo_url: public_photo_url,
+        teams: team
+          ? { ...team, logo_url: toPublicLogoUrl(team.id, team.logo_url) }
+          : null,
+        previous_team: previousTeam
+          ? {
+              ...previousTeam,
+              logo_url: toPublicLogoUrl(previousTeam.id, previousTeam.logo_url),
+            }
+          : null,
+      })
+    );
 
     const teamMatchCounts: Record<string, number> = {};
     for (const m of completedMatches) {

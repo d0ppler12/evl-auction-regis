@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Loader } from "@/components/ui/Loader";
 import { X, Trophy, History } from "lucide-react";
 import Navbar from "@/components/navbar";
+import { fetchCached, getCachedData } from "@/lib/client-cache";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -35,9 +36,11 @@ const formatTime = (timeStr: string) => {
 };
 
 export default function TeamsPage() {
-  const [teams, setTeams] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [playerSession, setPlayerSession] = useState<any>(null);
+  const initialTeams = getCachedData<any[]>("/api/public/teams");
+  const [teams, setTeams] = useState<any[]>(() =>
+    Array.isArray(initialTeams) ? initialTeams : []
+  );
+  const [loading, setLoading] = useState(() => !Array.isArray(initialTeams));
 
   const [selectedRecordTeam, setSelectedRecordTeam] = useState<any>(null);
   const [teamRecords, setTeamRecords] = useState<any[]>([]);
@@ -45,14 +48,23 @@ export default function TeamsPage() {
 
   const fetchTeamRecords = async (team: any) => {
     setSelectedRecordTeam(team);
-    setLoadingRecords(true);
+    const cachedFixtures = getCachedData<any[]>("/api/public/fixtures");
+    if (Array.isArray(cachedFixtures)) {
+      setTeamRecords(
+        cachedFixtures.filter((m: any) => m.team_a_id === team.id || m.team_b_id === team.id)
+      );
+      setLoadingRecords(false);
+    } else {
+      setLoadingRecords(true);
+    }
     try {
-      const res = await fetch(`/api/public/fixtures?t=${Date.now()}`);
-      if (!res.ok) throw new Error("Failed to fetch");
-      const data = await res.json();
-
-      const matches = data.filter((m: any) => m.team_a_id === team.id || m.team_b_id === team.id);
-      setTeamRecords(matches || []);
+      const data = await fetchCached<any[]>("/api/public/fixtures", {
+        staleTimeMs: 15_000,
+      });
+      const matches = (Array.isArray(data) ? data : []).filter(
+        (m: any) => m.team_a_id === team.id || m.team_b_id === team.id
+      );
+      setTeamRecords(matches);
     } catch (err) {
       console.error("Error fetching team records:", err);
     } finally {
@@ -61,35 +73,21 @@ export default function TeamsPage() {
   };
 
   useEffect(() => {
-    async function checkSession() {
-      try {
-        const res = await fetch("/api/players/me");
-        if (res.ok) {
-          const data = await res.json();
-          setPlayerSession(data.player);
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-    checkSession();
-  }, []);
-
-  useEffect(() => {
-    async function fetchTeams() {
-      try {
-        const res = await fetch("/api/public/teams");
-        if (!res.ok) throw new Error("Failed to fetch teams");
-        const data = await res.json();
-        setTeams(Array.isArray(data) ? data : []);
-      } catch (err) {
+    let active = true;
+    fetchCached<any[]>("/api/public/teams", { staleTimeMs: 30_000 })
+      .then((data) => {
+        if (active) setTeams(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
         console.error("Error fetching teams from database:", err);
-        setTeams([]);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchTeams();
+        if (active && !Array.isArray(initialTeams)) setTeams([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -126,16 +124,13 @@ export default function TeamsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {teams.map((team, idx) => {
+            {teams.map((team) => {
               const teamColor = team.color_theme || "#EA580C";
 
               return (
-                <motion.div
+                <div
                   key={team.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: idx * 0.1 }}
-                  className="relative rounded-3xl overflow-hidden bg-white border border-amber-200/80 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] hover:border-orange-300 transition-all hover:shadow-[0_18px_38px_-12px_rgba(234,88,12,0.2)] group"
+                  className="relative rounded-3xl overflow-hidden bg-white border border-amber-200/80 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] hover:border-orange-300 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_38px_-12px_rgba(234,88,12,0.2)] group"
                 >
                   {/* Top team color accent strip */}
                   <div
@@ -237,7 +232,7 @@ export default function TeamsPage() {
                       )}
                     </div>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, matches, players, teams, teamStandings } from "@/db";
-import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
+import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export async function GET() {
           id: players.id,
           full_name: players.full_name,
           sold_price: players.sold_price,
-          photo_url: players.photo_url,
+          photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
           playing_position: players.playing_position,
           team_id: players.team_id,
         })
@@ -84,12 +84,7 @@ export async function GET() {
         : null,
     }));
 
-    const topPlayer = topSoldRows[0]
-      ? {
-          ...topSoldRows[0],
-          photo_url: toPublicPhotoUrl(topSoldRows[0].id, topSoldRows[0].photo_url),
-        }
-      : null;
+    const topPlayer = topSoldRows[0] ?? null;
 
     return NextResponse.json(
       {

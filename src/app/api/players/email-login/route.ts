@@ -18,22 +18,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const [settingsRow] = await db
-      .select({
-        current_season_label: leagueSettings.current_season_label,
-        registration_open: leagueSettings.registration_open,
-      })
-      .from(leagueSettings)
-      .where(eq(leagueSettings.id, 1));
+    const [settingsRows, playerRows] = await Promise.all([
+      db
+        .select({
+          current_season_label: leagueSettings.current_season_label,
+          registration_open: leagueSettings.registration_open,
+        })
+        .from(leagueSettings)
+        .where(eq(leagueSettings.id, 1)),
+      db
+        .select({ id: players.id, email: players.email })
+        .from(players)
+        .where(sql`lower(trim(${players.email})) = ${rawEmail}`)
+        .limit(1),
+    ]);
 
+    const settingsRow = settingsRows[0];
     const seasonLabel = settingsRow?.current_season_label || "EVL 4.0";
     const registrationOpen = settingsRow?.registration_open ?? true;
-
-    const [match] = await db
-      .select({ id: players.id, email: players.email })
-      .from(players)
-      .where(sql`lower(trim(${players.email})) = ${rawEmail}`)
-      .limit(1);
+    const match = playerRows[0];
 
     if (!match) {
       return NextResponse.json({

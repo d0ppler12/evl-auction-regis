@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Image from "next/image";
 import { Trophy, Medal } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -48,7 +47,7 @@ interface PlayerPoolCardProps {
   onClick: () => void;
 }
 
-export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardProps) {
+export function PlayerPoolCard({ player, onClick }: PlayerPoolCardProps) {
   const status = player.auction_status || "unsold";
   const badge = statusConfig(status);
   const isSold = status === "sold";
@@ -57,11 +56,7 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
   const honor = honors[0] || null;
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.4 }}
-      whileHover={{ scale: 1.03, y: -6 }}
+    <article
       onClick={onClick}
       className={cn(
         "group relative cursor-pointer rounded-2xl overflow-hidden",
@@ -69,7 +64,7 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
         "border border-amber-200/80 hover:border-orange-400",
         "shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)]",
         "hover:shadow-[0_18px_36px_-12px_rgba(234,88,12,0.22)]",
-        "transition-all duration-300"
+        "hover:-translate-y-1.5 hover:scale-[1.02] transition-all duration-200"
       )}
     >
       <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600" />
@@ -162,6 +157,6 @@ export function PlayerPoolCard({ player, index = 0, onClick }: PlayerPoolCardPro
           <span className="text-slate-800 font-mono">{player.matchesPlayed ?? 0}</span>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

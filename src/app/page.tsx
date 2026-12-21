@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Flame,
 } from "lucide-react";
+import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -40,86 +41,107 @@ const formatTime = (timeStr: string) => {
   return timeStr;
 };
 
+const sortMatchesChronologically = (data: any[]) => {
+  if (!Array.isArray(data)) return [];
+  return [...data].sort((a, b) => {
+    const timeA = formatTime(a.match_time || "00:00");
+    const timeB = formatTime(b.match_time || "00:00");
+    const dateA = new Date(`${a.match_date} ${timeA}`);
+    const dateB = new Date(`${b.match_date} ${timeB}`);
+    if (!isNaN(dateA.getTime()) && !isNaN(dateB.getTime())) {
+      return dateA.getTime() - dateB.getTime();
+    }
+    if (a.match_date !== b.match_date) {
+      return (a.match_date || "").localeCompare(b.match_date || "");
+    }
+    return timeA.localeCompare(timeB);
+  });
+};
+
+type HomeApiResponse = {
+  teams?: any[];
+  standings?: any[];
+  matches?: any[];
+};
+
 export default function Home() {
+  const initialHome = getCachedData<HomeApiResponse>("/api/public/home");
+  const initialSettings = getCachedData<{
+    current_season_label?: string;
+    registration_open?: boolean;
+  }>("/api/public/settings");
+  const initialMatches = sortMatchesChronologically(initialHome?.matches ?? []);
+
   const [scheduleTab, setScheduleTab] = useState("scheduled");
-  const [liveMatch, setLiveMatch] = useState<any>(null);
-  const [matches, setMatches] = useState<any[]>([]);
-  const [teams, setTeams] = useState<any[]>([]);
-  const [standings, setStandings] = useState<any[]>([]);
-  const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
-  const [registrationOpen, setRegistrationOpen] = useState(true);
+  const [liveMatch, setLiveMatch] = useState<any>(
+    () => initialMatches.find((m) => m.status === "live") ?? null
+  );
+  const [matches, setMatches] = useState<any[]>(() => initialMatches);
+  const [teams, setTeams] = useState<any[]>(() => initialHome?.teams ?? []);
+  const [standings, setStandings] = useState<any[]>(
+    () => initialHome?.standings ?? []
+  );
+  const [seasonLabel, setSeasonLabel] = useState(
+    () => initialSettings?.current_season_label || "EVL 4.0"
+  );
+  const [registrationOpen, setRegistrationOpen] = useState(() =>
+    typeof initialSettings?.registration_open === "boolean"
+      ? initialSettings.registration_open
+      : true
+  );
 
   useEffect(() => {
+    let active = true;
+
     const fetchLiveMatch = async () => {
       try {
         const res = await fetch("/api/live");
+        if (!res.ok) return;
         const data = await res.json();
-        if (data.liveMatch) {
-          setLiveMatch(data.liveMatch);
-        } else {
-          setLiveMatch(null);
-        }
+        if (!active) return;
+        const live =
+          data?.liveMatch ?? (data && typeof data === "object" && "id" in data ? data : null);
+        setLiveMatch(live);
       } catch (e) {
         console.error("Failed to fetch live match", e);
       }
     };
 
-    fetchLiveMatch();
     const interval = setInterval(fetchLiveMatch, 10000);
 
-    const fetchMatches = async () => {
-      try {
-        const res = await fetch("/api/public/fixtures");
-        if (!res.ok) throw new Error("Failed to fetch matches");
-        let data = await res.json();
-
-        if (Array.isArray(data)) {
-          data = data.sort((a, b) => {
-            const timeA = formatTime(a.match_time || "00:00");
-            const timeB = formatTime(b.match_time || "00:00");
-            const dateA = new Date(`${a.match_date} ${timeA}`);
-            const dateB = new Date(`${b.match_date} ${timeB}`);
-            if (!isNaN(dateA.getTime()) && !isNaN(dateB.getTime())) {
-              return dateA.getTime() - dateB.getTime();
-            }
-            if (a.match_date !== b.match_date)
-              return (a.match_date || "").localeCompare(b.match_date || "");
-            return timeA.localeCompare(timeB);
-          });
+    fetchCached<HomeApiResponse>("/api/public/home", { staleTimeMs: 20_000 })
+      .then((data) => {
+        if (!active || !data) return;
+        if (Array.isArray(data.teams)) setTeams(data.teams);
+        if (Array.isArray(data.standings)) setStandings(data.standings);
+        if (Array.isArray(data.matches)) {
+          const sorted = sortMatchesChronologically(data.matches);
+          setMatches(sorted);
+          const live = sorted.find((m) => m.status === "live") ?? null;
+          setLiveMatch(live);
         }
-
-        setMatches(data || []);
-      } catch (err) {
-        console.error("Failed to fetch matches", err);
-      }
-    };
-    fetchMatches();
-
-    const fetchHomeData = async () => {
-      try {
-        const res = await fetch("/api/public/home");
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.teams)) setTeams(data.teams);
-          if (Array.isArray(data.standings)) setStandings(data.standings);
-        }
-      } catch (e) {
+      })
+      .catch((e) => {
         console.error("Failed to fetch home data", e);
-      }
-    };
-    fetchHomeData();
+      });
 
-    fetch("/api/public/settings")
-      .then((r) => (r.ok ? r.json() : null))
+    fetchCached<{
+      current_season_label?: string;
+      registration_open?: boolean;
+    }>("/api/public/settings", { staleTimeMs: 120_000 })
       .then((d) => {
-        if (d?.current_season_label) setSeasonLabel(d.current_season_label);
-        if (typeof d?.registration_open === "boolean") {
+        if (!active || !d) return;
+        if (d.current_season_label) setSeasonLabel(d.current_season_label);
+        if (typeof d.registration_open === "boolean") {
           setRegistrationOpen(d.registration_open);
         }
       })
       .catch(() => {});
 
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const filteredMatches = matches.filter((m) => m.status === scheduleTab);
@@ -357,6 +379,7 @@ export default function Home() {
                 </h2>
                 <Link
                   href="/teams"
+                  onMouseEnter={() => prefetchRouteData("/teams")}
                   className="text-xs font-black text-orange-600 hover:text-orange-800 uppercase tracking-widest flex items-center gap-0.5"
                 >
                   View All Teams <ChevronRight className="w-4 h-4" />
@@ -522,7 +545,10 @@ export default function Home() {
                   <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-amber-400 to-red-600" />
                   POINTS TABLE
                 </h2>
-                <Link href="/points-table">
+                <Link
+                  href="/points-table"
+                  onMouseEnter={() => prefetchRouteData("/points-table")}
+                >
                   <button className="px-3.5 py-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-[10px] font-black rounded-lg hover:brightness-105 transition-all uppercase tracking-wider shadow-sm">
                     FULL TABLE
                   </button>

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Calendar, Clock, Trophy, PlayCircle } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
+import { fetchCached, getCachedData } from "@/lib/client-cache";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -58,43 +59,61 @@ type Match = {
   bracket_round: string | null;
 };
 
+const sortFixturesList = (data: Match[]) => {
+  if (!Array.isArray(data)) return [];
+  return [...data].sort((a, b) => {
+    const timeA = formatTime(a.match_time || "00:00");
+    const timeB = formatTime(b.match_time || "00:00");
+    const dateA = new Date(`${a.match_date} ${timeA}`);
+    const dateB = new Date(`${b.match_date} ${timeB}`);
+    if (!isNaN(dateA.getTime()) && !isNaN(dateB.getTime())) {
+      return dateA.getTime() - dateB.getTime();
+    }
+    if (a.match_date !== b.match_date) {
+      return (a.match_date || "").localeCompare(b.match_date || "");
+    }
+    return timeA.localeCompare(timeB);
+  });
+};
+
 export default function FixturesPage() {
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialFixtures = getCachedData<Match[]>("/api/public/fixtures");
+  const [matches, setMatches] = useState<Match[]>(() =>
+    sortFixturesList(initialFixtures ?? [])
+  );
+  const [loading, setLoading] = useState(() => !Array.isArray(initialFixtures));
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [showAllCompleted, setShowAllCompleted] = useState(false);
 
-  const fetchMatches = () => {
-    fetch(`/api/public/fixtures?t=${Date.now()}`, { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          data = data.sort((a, b) => {
-            const timeA = formatTime(a.match_time || "00:00");
-            const timeB = formatTime(b.match_time || "00:00");
-            const dateA = new Date(`${a.match_date} ${timeA}`);
-            const dateB = new Date(`${b.match_date} ${timeB}`);
-            if (!isNaN(dateA.getTime()) && !isNaN(dateB.getTime())) {
-              return dateA.getTime() - dateB.getTime();
-            }
-            if (a.match_date !== b.match_date)
-              return (a.match_date || "").localeCompare(b.match_date || "");
-            return timeA.localeCompare(timeB);
-          });
-        }
-        setMatches(data || []);
-        setLoading(false);
-      });
-  };
-
   useEffect(() => {
-    fetchMatches();
+    let active = true;
+
+    const loadFixtures = (force = false) => {
+      fetchCached<Match[]>("/api/public/fixtures", {
+        staleTimeMs: 15_000,
+        force,
+      })
+        .then((data) => {
+          if (active && Array.isArray(data)) {
+            setMatches(sortFixturesList(data));
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to fetch fixtures:", err);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+
+    loadFixtures(false);
 
     const pollInterval = window.setInterval(() => {
-      fetchMatches();
-    }, 10000);
+      loadFixtures(true);
+    }, 10_000);
 
     return () => {
+      active = false;
       window.clearInterval(pollInterval);
     };
   }, []);

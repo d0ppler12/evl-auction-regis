@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
 import { db, auctionState, players, teams } from "@/db";
-import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
+import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
         .select({
           id: players.id,
           full_name: players.full_name,
-          photo_url: players.photo_url,
+          photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
           auction_status: players.auction_status,
           base_price: players.base_price,
           team_id: players.team_id,
@@ -51,15 +51,10 @@ export async function GET(req: NextRequest) {
       logo_url: toPublicLogoUrl(t.id, t.logo_url),
     }));
 
-    const mappedPlayers = playerRows.map((p) => ({
-      ...p,
-      photo_url: toPublicPhotoUrl(p.id, p.photo_url),
-    }));
-
     return NextResponse.json(
       {
         teams: mappedTeams,
-        players: mappedPlayers,
+        players: playerRows,
         auctionState: stateRows[0] ?? null,
       },
       {

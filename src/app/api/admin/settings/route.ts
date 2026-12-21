@@ -249,6 +249,7 @@ export async function POST(req: NextRequest) {
               previous_sold_price: p.sold_price ?? null,
               season_history: nextHistory,
               confirmed_season: null,
+              status: "pending",
               team_id: null,
               sold_price: null,
               auction_status: "unsold",
@@ -263,6 +264,7 @@ export async function POST(req: NextRequest) {
         .update(players)
         .set({
           confirmed_season: null,
+          status: "pending",
           team_id: null,
           sold_price: null,
           auction_status: "unsold",

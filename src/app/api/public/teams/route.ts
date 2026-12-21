@@ -1,48 +1,53 @@
 import { NextResponse } from "next/server";
-import { asc } from "drizzle-orm";
-import { db, teams } from "@/db";
-import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
+import { asc, isNotNull } from "drizzle-orm";
+import { db, players, teams } from "@/db";
+import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const data = await db.query.teams.findMany({
-      orderBy: [asc(teams.name)],
-      with: {
-        players: {
-          columns: {
-            id: true,
-            full_name: true,
-            age: true,
-            wing_building: true,
-            jersey_name: true,
-            jersey_size: true,
-            jersey_number: true,
-            playing_position: true,
-            volleyball_experience: true,
-            previous_tournament_experience: true,
-            photo_url: true,
-            instagram_id: true,
-            base_price: true,
-            status: true,
-            auction_status: true,
-            team_id: true,
-            sold_price: true,
-            gender: true,
-            created_at: true,
-          },
-        },
-      },
-    });
+    const [teamRows, assignedPlayers] = await Promise.all([
+      db.select().from(teams).orderBy(asc(teams.name)),
+      db
+        .select({
+          id: players.id,
+          full_name: players.full_name,
+          age: players.age,
+          wing_building: players.wing_building,
+          jersey_name: players.jersey_name,
+          jersey_size: players.jersey_size,
+          jersey_number: players.jersey_number,
+          playing_position: players.playing_position,
+          volleyball_experience: players.volleyball_experience,
+          previous_tournament_experience: players.previous_tournament_experience,
+          photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
+          instagram_id: players.instagram_id,
+          base_price: players.base_price,
+          status: players.status,
+          auction_status: players.auction_status,
+          team_id: players.team_id,
+          sold_price: players.sold_price,
+          gender: players.gender,
+          created_at: players.created_at,
+        })
+        .from(players)
+        .where(isNotNull(players.team_id))
+        .orderBy(asc(players.full_name)),
+    ]);
 
-    const mapped = data.map((t) => ({
+    const playersByTeam = new Map<string, typeof assignedPlayers>();
+    for (const p of assignedPlayers) {
+      if (!p.team_id) continue;
+      const list = playersByTeam.get(p.team_id);
+      if (list) list.push(p);
+      else playersByTeam.set(p.team_id, [p]);
+    }
+
+    const mapped = teamRows.map((t) => ({
       ...t,
       logo_url: toPublicLogoUrl(t.id, t.logo_url),
-      players: (t.players || []).map((p) => ({
-        ...p,
-        photo_url: toPublicPhotoUrl(p.id, p.photo_url),
-      })),
+      players: playersByTeam.get(t.id) ?? [],
     }));
 
     return NextResponse.json(mapped, {

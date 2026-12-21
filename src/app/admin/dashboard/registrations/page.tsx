@@ -9,11 +9,18 @@ export default function RegistrationsManagement() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
+  const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
   const [selectedPlayer, setSelectedPlayer] = useState<any>(null);
   const [editData, setEditData] = useState<any>({});
 
   useEffect(() => {
     fetchPlayers();
+    fetch("/api/public/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.current_season_label) setSeasonLabel(d.current_season_label);
+      })
+      .catch(() => {});
   }, []);
 
   const fetchPlayers = async () => {
@@ -85,12 +92,15 @@ export default function RegistrationsManagement() {
   };
 
   const filteredPlayers = players.filter((p) => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      p.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.phone_number?.includes(searchTerm);
+      p.full_name?.toLowerCase().includes(q) ||
+      p.phone_number?.includes(searchTerm) ||
+      p.email?.toLowerCase().includes(q);
     const playerStatus = p.status || "pending";
     const matchesStatus =
       statusFilter === "all" ||
+      (statusFilter === "confirmed" && p.confirmed_season === seasonLabel) ||
       playerStatus === statusFilter ||
       (statusFilter === "pending" &&
         ["pending", "pending_payment", "pending_approval"].includes(playerStatus));
@@ -120,7 +130,7 @@ export default function RegistrationsManagement() {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Search name or phone..."
+              placeholder="Search name, email or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-900 focus:outline-none focus:border-orange-500 shadow-sm"
@@ -131,7 +141,8 @@ export default function RegistrationsManagement() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:outline-none focus:border-orange-500 shadow-sm"
           >
-            <option value="pending">Pending</option>
+            <option value="pending">Pending Approval</option>
+            <option value="confirmed">{seasonLabel} Entries (All)</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
             <option value="all">All Statuses</option>
@@ -178,6 +189,18 @@ export default function RegistrationsManagement() {
                       <div>
                         <h3 className="font-bold text-slate-900 leading-tight">{player.full_name}</h3>
                         <p className="text-xs text-slate-500">{player.phone_number}</p>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {player.previous_team_id && (
+                            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-black uppercase">
+                              Returning
+                            </span>
+                          )}
+                          {player.confirmed_season && (
+                            <span className="px-2 py-0.5 rounded bg-orange-100 text-orange-800 text-[9px] font-black uppercase">
+                              {player.confirmed_season}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <span
@@ -403,6 +426,16 @@ export default function RegistrationsManagement() {
                   </button>
                 </div>
               ) : null}
+              {selectedPlayer.status === "approved" && (
+                <div className="pt-4 border-t border-slate-100">
+                  <button
+                    onClick={() => handleReject(selectedPlayer.id)}
+                    className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
+                  >
+                    <XCircle className="w-4 h-4" /> Reject / Revoke Approval
+                  </button>
+                </div>
+              )}
               {selectedPlayer.status === "rejected" && (
                 <div className="pt-4 border-t border-slate-100">
                   <button

@@ -32,14 +32,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid session" }, { status: 401 });
     }
 
-    const [settingsRow] = await db
-      .select({
-        current_season_label: leagueSettings.current_season_label,
-        registration_open: leagueSettings.registration_open,
-      })
-      .from(leagueSettings)
-      .where(eq(leagueSettings.id, 1));
+    const [settingsRows, playerRows] = await Promise.all([
+      db
+        .select({
+          current_season_label: leagueSettings.current_season_label,
+          registration_open: leagueSettings.registration_open,
+        })
+        .from(leagueSettings)
+        .where(eq(leagueSettings.id, 1)),
+      db
+        .select({
+          id: players.id,
+          confirmed_season: players.confirmed_season,
+          status: players.status,
+        })
+        .from(players)
+        .where(eq(players.id, playerId)),
+    ]);
 
+    const settingsRow = settingsRows[0];
     const activeSeasonLabel = settingsRow?.current_season_label || "EVL 4.0";
     if (settingsRow && settingsRow.registration_open === false) {
       return NextResponse.json(
@@ -48,13 +59,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const existingPlayer = playerRows[0];
+
+    if (!existingPlayer) {
+      return NextResponse.json({ error: "Player not found" }, { status: 404 });
+    }
+
+    const isFirstSeasonConfirm = existingPlayer.confirmed_season !== activeSeasonLabel;
     const body = await req.json();
     const action = body?.action;
 
     if (action === "confirm") {
       await db
         .update(players)
-        .set({ confirmed_season: activeSeasonLabel })
+        .set({
+          confirmed_season: activeSeasonLabel,
+          ...(isFirstSeasonConfirm ? { status: "pending" } : {}),
+        })
         .where(eq(players.id, playerId));
 
       const profile = await getPlayerProfileById(playerId);
@@ -109,6 +130,7 @@ export async function POST(req: NextRequest) {
           jersey_size: jerseySizeRaw,
           jersey_number: Math.trunc(parsedNumber),
           confirmed_season: activeSeasonLabel,
+          ...(isFirstSeasonConfirm ? { status: "pending" } : {}),
         })
         .where(eq(players.id, playerId));
 

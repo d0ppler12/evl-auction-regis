@@ -12,69 +12,83 @@ import {
   PlayerDetailModal,
   type PlayerDetail,
 } from "@/components/players/PlayerDetailModal";
+import { fetchCached, getCachedData } from "@/lib/client-cache";
 
 type RawPlayer = PlayerDetail & {
   team_id?: string | null;
 };
 
+type PlayersApiResponse = {
+  players?: RawPlayer[];
+  teams?: { id: string; name: string }[];
+  auctionState?: {
+    current_player_id?: string;
+    current_bid?: number;
+  } | null;
+  teamMatchCounts?: Record<string, number>;
+};
+
 export default function PlayersPage() {
-  const [players, setPlayers] = useState<RawPlayer[]>([]);
-  const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
+  const initialCached = getCachedData<PlayersApiResponse>("/api/public/players");
+  const initialSettings = getCachedData<{ current_season_label?: string }>(
+    "/api/public/settings"
+  );
+
+  const [players, setPlayers] = useState<RawPlayer[]>(
+    () => initialCached?.players ?? []
+  );
+  const [teams, setTeams] = useState<{ id: string; name: string }[]>(
+    () => initialCached?.teams ?? []
+  );
   const [auctionState, setAuctionState] = useState<{
     current_player_id?: string;
     current_bid?: number;
-  } | null>(null);
-  const [teamMatchCounts, setTeamMatchCounts] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
+  } | null>(() => initialCached?.auctionState ?? null);
+  const [teamMatchCounts, setTeamMatchCounts] = useState<Record<string, number>>(
+    () => initialCached?.teamMatchCounts ?? {}
+  );
+  const [loading, setLoading] = useState(() => !initialCached);
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all");
   const [teamFilter, setTeamFilter] = useState("all");
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerDetail | null>(null);
-  const [playerSession, setPlayerSession] = useState<any>(null);
-  const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
+  const [seasonLabel, setSeasonLabel] = useState(
+    () => initialSettings?.current_season_label || "EVL 4.0"
+  );
 
   useEffect(() => {
-    fetch("/api/public/settings")
-      .then((r) => (r.ok ? r.json() : null))
+    let active = true;
+
+    fetchCached<{ current_season_label?: string }>("/api/public/settings", {
+      staleTimeMs: 120_000,
+    })
       .then((d) => {
-        if (d?.current_season_label) setSeasonLabel(d.current_season_label);
+        if (active && d?.current_season_label) {
+          setSeasonLabel(d.current_season_label);
+        }
       })
       .catch(() => {});
-  }, []);
 
-  useEffect(() => {
-    async function checkSession() {
-      try {
-        const res = await fetch("/api/players/me");
-        if (res.ok) {
-          const data = await res.json();
-          setPlayerSession(data.player);
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-    checkSession();
-  }, []);
-
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const res = await fetch("/api/public/players");
-        if (res.ok) {
-          const data = await res.json();
-          if (data.players) setPlayers(data.players as RawPlayer[]);
-          if (data.teams) setTeams(data.teams);
-          if (data.auctionState) setAuctionState(data.auctionState);
-          if (data.teamMatchCounts) setTeamMatchCounts(data.teamMatchCounts);
-        }
-      } catch (err) {
+    fetchCached<PlayersApiResponse>("/api/public/players", {
+      staleTimeMs: 30_000,
+    })
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.players) setPlayers(data.players);
+        if (data.teams) setTeams(data.teams);
+        if (data.auctionState !== undefined) setAuctionState(data.auctionState);
+        if (data.teamMatchCounts) setTeamMatchCounts(data.teamMatchCounts);
+      })
+      .catch((err) => {
         console.error("Failed to fetch players data:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchData();
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const enrichedPlayers: PlayerPoolItem[] = useMemo(() => {

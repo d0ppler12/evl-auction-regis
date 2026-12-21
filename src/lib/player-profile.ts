@@ -1,6 +1,6 @@
 import { asc, eq, or } from "drizzle-orm";
 import { db, matches, players } from "@/db";
-import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
+import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
 /**
  * Fetches a safe player profile payload including current franchise,
@@ -9,6 +9,15 @@ import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
 export async function getPlayerProfileById(playerId: string) {
   const player = await db.query.players.findFirst({
     where: eq(players.id, playerId),
+    columns: {
+      photo_url: false,
+      password: false,
+    },
+    extras: {
+      public_photo_url: sqlPublicPhotoExpr(players.id, players.photo_url).as(
+        "public_photo_url"
+      ),
+    },
     with: {
       team: {
         columns: {
@@ -62,10 +71,10 @@ export async function getPlayerProfileById(playerId: string) {
     }));
   }
 
-  const { password: _omitted, team, previousTeam, ...safePlayer } = player;
+  const { team, previousTeam, public_photo_url, ...safePlayer } = player;
   return {
     ...safePlayer,
-    photo_url: toPublicPhotoUrl(safePlayer.id, safePlayer.photo_url),
+    photo_url: public_photo_url,
     teams: team
       ? { ...team, logo_url: toPublicLogoUrl(team.id, team.logo_url) }
       : null,

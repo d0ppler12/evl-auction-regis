@@ -4,7 +4,7 @@ import { db, players } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { pickPlayerFields } from "@/lib/player-db";
 import { publishAblyEvent } from "@/lib/ably-server";
-import { toPublicPhotoUrl } from "@/lib/media-url";
+import { sqlPublicPhotoExpr } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,15 @@ export async function GET(request: NextRequest) {
     const rows = await db.query.players.findMany({
       where: status ? eq(players.status, status) : undefined,
       orderBy: [desc(players.created_at)],
+      columns: {
+        photo_url: false,
+        password: false,
+      },
+      extras: {
+        public_photo_url: sqlPublicPhotoExpr(players.id, players.photo_url).as(
+          "public_photo_url"
+        ),
+      },
       with: {
         team: {
           columns: { id: true, name: true },
@@ -25,9 +34,9 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const formatted = rows.map(({ team, ...rest }) => ({
+    const formatted = rows.map(({ team, public_photo_url, ...rest }) => ({
       ...rest,
-      photo_url: toPublicPhotoUrl(rest.id, rest.photo_url),
+      photo_url: public_photo_url,
       teams: team ?? null,
     }));
 
