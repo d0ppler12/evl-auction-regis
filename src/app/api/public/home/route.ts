@@ -35,6 +35,8 @@ const loadHome = cachePublicData(
           match_time: true,
           venue: true,
           status: true,
+          sets_team_a: true,
+          sets_team_b: true,
           current_set: true,
           points_team_a: true,
           points_team_b: true,
