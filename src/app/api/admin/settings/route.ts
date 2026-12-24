@@ -13,7 +13,7 @@ import {
   teamStandings,
 } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
-import { revalidatePublicData } from "@/lib/public-cache";
+import { revalidatePastSeasons, revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { toPublicLogoUrl } from "@/lib/media-url";
 
@@ -353,6 +353,7 @@ export async function POST(req: NextRequest) {
       .returning();
 
     revalidatePublicData();
+    revalidatePastSeasons();
     await Promise.all([
       publishAblyEvent("evl_auction_sync", "full_sync", {
         reason: "season_rollover",
