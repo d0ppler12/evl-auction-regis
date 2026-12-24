@@ -58,10 +58,10 @@ export default function PlayerProfilePage() {
           const data = await res.json();
           setPlayer(data.player);
         } else {
-          router.push("/players/login");
+          router.replace("/register");
         }
       } catch (err) {
-        router.push("/players/login");
+        router.replace("/register");
       } finally {
         setLoading(false);
       }
@@ -397,6 +397,14 @@ export default function PlayerProfilePage() {
               >
                 <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase mb-5 flex items-center gap-2">
                   <Shirt className="w-4 h-4 text-orange-600" /> Jersey Specs
+                  {isRegistered && (
+                    <Link
+                      href={`/register?email=${encodeURIComponent(player.email || "")}&edit=jersey`}
+                      className="ml-auto text-orange-600 hover:text-orange-800 underline tracking-wider"
+                    >
+                      Edit Jersey
+                    </Link>
+                  )}
                 </h3>
 
                 <div className="space-y-4 text-sm">
