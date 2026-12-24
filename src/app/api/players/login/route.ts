@@ -1,58 +1,76 @@
-import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { supabaseAdmin } from '@/lib/supabase-admin'
-import { signToken } from '@/lib/auth-utils'
+import { NextRequest, NextResponse } from "next/server";
+import { eq, or } from "drizzle-orm";
+import { db, players } from "@/db";
+import { signToken } from "@/lib/auth-utils";
 
-export async function POST(request: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const { email, password } = await request.json()
+    const body = await req.json();
+    const identifier = String(body.email || body.identifier || "").trim();
+    const password = String(body.password || "");
 
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Email/Phone and password are required' }, { status: 400 })
+    if (!identifier || !password) {
+      return NextResponse.json(
+        { error: "Email/phone and password are required." },
+        { status: 400 }
+      );
     }
 
-    const loginInput = email.trim()
+    const cleanIdentifier = identifier.toLowerCase();
+    const matches = await db
+      .select()
+      .from(players)
+      .where(
+        or(
+          eq(players.email, cleanIdentifier),
+          eq(players.email, identifier),
+          eq(players.phone_number, identifier)
+        )
+      )
+      .limit(1);
 
-    // Query either email OR phone_number columns using Supabase OR filter
-    const { data: player, error } = await supabaseAdmin
-      .from('players')
-      .select('*')
-      .or(`email.eq."${loginInput}",phone_number.eq."${loginInput}"`)
-      .limit(1)
-      .maybeSingle()
-
-    if (error || !player) {
-      return NextResponse.json({ error: 'Invalid email/phone or password' }, { status: 401 })
+    const player = matches[0];
+    if (!player || player.password !== password) {
+      return NextResponse.json(
+        { error: "Invalid email/phone or password." },
+        { status: 401 }
+      );
     }
 
-    // Verify plaintext password as requested by the user
-    if (player.password !== password) {
-      return NextResponse.json({ error: 'Invalid email/phone or password' }, { status: 401 })
+    if (player.status !== "approved") {
+      return NextResponse.json(
+        {
+          error:
+            player.status === "rejected"
+              ? "Your registration was not approved."
+              : "Your registration is pending admin approval.",
+        },
+        { status: 403 }
+      );
     }
 
-    // Check if account is approved
-    if (player.status !== 'approved') {
-      return NextResponse.json({ error: 'account not approved yet' }, { status: 403 })
-    }
+    const token = signToken({ id: player.id, email: player.email });
+    const { password: _omitted, ...safePlayer } = player;
 
-    // Generate signed session token
-    const token = signToken({
-      id: player.id,
-      email: player.email,
-      name: player.full_name
-    })
+    const response = NextResponse.json({
+      success: true,
+      player: safePlayer,
+    });
 
-    // Set secure HTTP-only cookie
-    cookies().set('player_token', token, {
+    response.cookies.set("player_token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 60 * 60 * 24, // 1 day
-      path: '/',
-    })
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
 
-    return NextResponse.json({ success: true, player: { id: player.id, name: player.full_name, email: player.email } })
+    return response;
   } catch (err: any) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    console.error("Player login error:", err);
+    return NextResponse.json(
+      { error: err?.message || "Login failed." },
+      { status: 500 }
+    );
   }
 }

@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from "next/server";
+import { asc, eq } from "drizzle-orm";
+import { db, auctionState, players, teams } from "@/db";
+import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  try {
+    // `?t=` carries a realtime event's timestamp, so the CDN can answer everyone
+    // reacting to the same event with one database read.
+    const isEventRefresh = req.nextUrl.searchParams.has("t");
+
+    const [teamRows, playerRows, stateRows] = await Promise.all([
+      db
+        .select({
+          id: teams.id,
+          name: teams.name,
+          logo_url: teams.logo_url,
+          color_theme: teams.color_theme,
+          purse_remaining: teams.purse_remaining,
+          total_purse: teams.total_purse,
+          owner_name: teams.owner_name,
+          group_name: teams.group_name,
+        })
+        .from(teams)
+        .orderBy(asc(teams.name)),
+      db
+        .select({
+          id: players.id,
+          full_name: players.full_name,
+          photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
+          auction_status: players.auction_status,
+          base_price: players.base_price,
+          team_id: players.team_id,
+          sold_price: players.sold_price,
+          jersey_number: players.jersey_number,
+          jersey_name: players.jersey_name,
+          wing_building: players.wing_building,
+          age: players.age,
+          volleyball_experience: players.volleyball_experience,
+          previous_tournament_experience: players.previous_tournament_experience,
+          playing_position: players.playing_position,
+          instagram_id: players.instagram_id,
+          status: players.status,
+        })
+        .from(players),
+      db.select().from(auctionState).where(eq(auctionState.id, 1)),
+    ]);
+
+    const mappedTeams = teamRows.map((t) => ({
+      ...t,
+      logo_url: toPublicLogoUrl(t.id, t.logo_url),
+    }));
+
+    return NextResponse.json(
+      {
+        teams: mappedTeams,
+        players: playerRows,
+        auctionState: stateRows[0] ?? null,
+      },
+      {
+        headers: {
+          "Cache-Control": isEventRefresh
+            ? "public, max-age=0, s-maxage=30"
+            : "public, max-age=0, s-maxage=2, stale-while-revalidate=10",
+        },
+      }
+    );
+  } catch (err: any) {
+    console.error("Public auction fetch error:", err);
+    return NextResponse.json(
+      { error: err?.message || "Failed to load auction state" },
+      { status: 500 }
+    );
+  }
+}

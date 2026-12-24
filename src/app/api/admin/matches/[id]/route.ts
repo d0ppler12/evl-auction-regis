@@ -1,55 +1,80 @@
-import { NextResponse } from 'next/server'
-import { requireAdmin, unauthorizedResponse } from '@/lib/admin-auth'
-import { supabaseAdmin } from '@/lib/supabase-admin'
-import { recalculateStandings } from '@/lib/standings'
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db, matches } from "@/db";
+import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { recalculateStandings } from "@/lib/standings";
+import { revalidatePublicData } from "@/lib/public-cache";
+import { publishAblyEvent } from "@/lib/ably-server";
 
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const body = await request.json()
-    const updates: Record<string, unknown> = {}
-    const fields = ['team_a_id', 'team_b_id', 'match_date', 'match_time', 'venue', 'status', 'sets_team_a', 'sets_team_b', 'current_set', 'points_team_a', 'points_team_b', 'live_feed', 'match_type', 'bracket_round']
-    for (const f of fields) {
-      if (body[f] !== undefined) updates[f] = body[f]
+    const body = await request.json();
+    const updates: Partial<typeof matches.$inferInsert> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if ("team_a_id" in body) updates.team_a_id = body.team_a_id;
+    if ("team_b_id" in body) updates.team_b_id = body.team_b_id;
+    if ("match_date" in body) updates.match_date = body.match_date || null;
+    if ("match_time" in body) updates.match_time = body.match_time || null;
+    if ("venue" in body) updates.venue = body.venue;
+    if ("status" in body) updates.status = body.status;
+    if ("sets_team_a" in body) updates.sets_team_a = Number(body.sets_team_a) || 0;
+    if ("sets_team_b" in body) updates.sets_team_b = Number(body.sets_team_b) || 0;
+    if ("points_team_a" in body) updates.points_team_a = Number(body.points_team_a) || 0;
+    if ("points_team_b" in body) updates.points_team_b = Number(body.points_team_b) || 0;
+    if ("current_set" in body) updates.current_set = Number(body.current_set) || 1;
+    if ("live_feed" in body) updates.live_feed = body.live_feed;
+    if ("match_type" in body) updates.match_type = body.match_type;
+    if ("bracket_round" in body) updates.bracket_round = body.bracket_round || null;
+
+    const [updated] = await db
+      .update(matches)
+      .set(updates)
+      .where(eq(matches.id, params.id))
+      .returning();
+
+    if (!updated) {
+      return NextResponse.json({ error: "Match not found" }, { status: 404 });
     }
-    if (updates.sets_team_a !== undefined) updates.sets_team_a = parseInt(String(updates.sets_team_a))
-    if (updates.sets_team_b !== undefined) updates.sets_team_b = parseInt(String(updates.sets_team_b))
 
-    const { data, error } = await supabaseAdmin
-      .from('matches')
-      .update(updates)
-      .eq('id', params.id)
-      .select('*, team_a:team_a_id(id, name), team_b:team_b_id(id, name)')
-      .single()
-    if (error) throw error
+    await publishAblyEvent("evl_fixtures_sync", "match_updated", {
+      id: params.id,
+      match: updated,
+    });
 
-    // Broadcast the update so clients refresh immediately, bypassing RLS limitations
-    await supabaseAdmin.channel("evl_fixtures_sync").send({
-      type: "broadcast",
-      event: "match_updated",
-      payload: { id: params.id },
-    })
-
-    if (data.status === 'completed') {
-      await recalculateStandings()
+    if (body.status === "completed") {
+      await recalculateStandings();
     }
 
-    return NextResponse.json(data)
+    revalidatePublicData();
+    return NextResponse.json(updated);
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
 
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const { error } = await supabaseAdmin.from('matches').delete().eq('id', params.id)
-    if (error) throw error
-    await recalculateStandings()
-    return NextResponse.json({ success: true })
+    await db.delete(matches).where(eq(matches.id, params.id));
+    await recalculateStandings();
+    await publishAblyEvent("evl_fixtures_sync", "match_updated", {
+      id: params.id,
+      deleted: true,
+    });
+    revalidatePublicData();
+    return NextResponse.json({ success: true });
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }

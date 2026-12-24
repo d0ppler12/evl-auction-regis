@@ -1,0 +1,329 @@
+/* Beach Sunset Splash — Launch Page Design Tokens, Animations & Upgrades */
+.evl-launch-root {
+  --evl-turquoise: #00b4d8;
+  --evl-aqua-light: #90e0ef;
+  --evl-sunshine: #ffd166;
+  --evl-coral: #ff6b6b;
+  --evl-coral-warm: #ff8e72;
+  --evl-sand: #fff8e7;
+  --evl-navy: #0b1f3a;
+  --evl-navy-deep: #051124;
+  --evl-shadow: 0 18px 40px -12px rgba(11, 31, 58, 0.11);
+  --evl-shadow-hover: 0 22px 46px -12px rgba(11, 31, 58, 0.16);
+
+  background-color: var(--evl-sand);
+  background-image: linear-gradient(
+    180deg,
+    #00b4d8 0%,
+    #90e0ef 26%,
+    #ffd166 58%,
+    #ff8e72 82%,
+    #fff8e7 100%
+  );
+  color: var(--evl-navy);
+}
+
+/* Subtle Noise / Grain Overlay (~3% opacity) */
+.evl-grain-overlay {
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+.evl-hero-title {
+  font-size: clamp(2rem, 4.9vw, 4.1rem);
+  line-height: 0.96;
+}
+
+.evl-headline-gradient {
+  background: linear-gradient(
+    90deg,
+    #007799 0%,
+    var(--evl-turquoise) 24%,
+    #f59e0b 55%,
+    var(--evl-sunshine) 70%,
+    var(--evl-coral) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(11, 31, 58, 0.15));
+}
+
+.evl-headline-underline {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--evl-turquoise) 0%,
+    var(--evl-sunshine) 52%,
+    var(--evl-coral) 100%
+  );
+}
+
+/* Staggered Fade-Up Entrance (~100ms apart, 500ms each) */
+@keyframes evlFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.evl-enter {
+  animation: evlFadeUp 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.evl-delay-0 { animation-delay: 0ms; }
+.evl-delay-1 { animation-delay: 100ms; }
+.evl-delay-2 { animation-delay: 200ms; }
+.evl-delay-3 { animation-delay: 300ms; }
+.evl-delay-4 { animation-delay: 400ms; }
+.evl-delay-5 { animation-delay: 500ms; }
+
+/* Slowly Rotating Sun-Ray Burst (~10% opacity, 120s rotation) */
+@keyframes evlSunRaySpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.evl-sun-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.9) 0deg 10deg,
+    transparent 10deg 24deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 18%, rgba(0, 0, 0, 0.45) 48%, transparent 72%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 18%, rgba(0, 0, 0, 0.45) 48%, transparent 72%);
+  opacity: 0.12;
+  animation: evlSunRaySpin 120s linear infinite;
+}
+
+/* Logo Float */
+@keyframes evlLogoFloat {
+  0%,
+  100% {
+    transform: translateY(-9px);
+  }
+  50% {
+    transform: translateY(9px);
+  }
+}
+
+.evl-logo-float {
+  animation: evlLogoFloat 4s ease-in-out infinite;
+}
+
+/* Decorative Drifts */
+@keyframes evlDriftA {
+  0%,
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  50% {
+    transform: translate(8px, -14px) rotate(12deg);
+  }
+}
+
+@keyframes evlDriftB {
+  0%,
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  50% {
+    transform: translate(-10px, 12px) rotate(-14deg);
+  }
+}
+
+.evl-drift-slow {
+  animation: evlDriftA 7s ease-in-out infinite;
+}
+
+.evl-drift-medium {
+  animation: evlDriftB 5.5s ease-in-out infinite;
+}
+
+.evl-drift-reverse {
+  animation: evlDriftA 8.5s ease-in-out infinite reverse;
+}
+
+/* Pulsing Red Dot */
+@keyframes evlPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.evl-pulse-ring {
+  animation: evlPulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+/* Frosted Glass Countdown Sticker Cards */
+.evl-sticker-card {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: var(--evl-shadow);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.evl-card-days {
+  background-image: linear-gradient(180deg, rgba(0, 180, 216, 0.14) 0%, rgba(255, 255, 255, 0.1) 100%);
+  transform: rotate(-1.5deg);
+}
+
+.evl-card-hours {
+  background-image: linear-gradient(180deg, rgba(0, 180, 216, 0.11) 0%, rgba(255, 255, 255, 0.1) 100%);
+  transform: rotate(1.5deg);
+}
+
+.evl-card-minutes {
+  background-image: linear-gradient(180deg, rgba(255, 209, 102, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
+  transform: rotate(-1.5deg);
+}
+
+.evl-card-seconds {
+  background-image: linear-gradient(180deg, rgba(255, 107, 107, 0.18) 0%, rgba(255, 255, 255, 0.1) 100%);
+  box-shadow: 0 18px 40px -10px rgba(255, 107, 107, 0.28);
+  transform: rotate(1.5deg);
+}
+
+.evl-sticker-card:hover {
+  transform: rotate(0deg) translateY(-4px);
+  box-shadow: var(--evl-shadow-hover);
+}
+
+.evl-card-seconds:hover {
+  box-shadow: 0 22px 44px -10px rgba(255, 107, 107, 0.34);
+}
+
+/* Number Flip / Slide-Up (~250ms) */
+@keyframes evlDigitFlip {
+  0% {
+    opacity: 0.3;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.evl-digit-flip {
+  animation: evlDigitFlip 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Primary Sunshine CTA Pill ("Notify me") */
+.evl-primary-sunshine-btn {
+  background: linear-gradient(135deg, #ffd166 0%, #ffc43d 100%);
+  color: var(--evl-navy);
+  border: 1.5px solid rgba(11, 31, 58, 0.22);
+  box-shadow: 0 5px 0 var(--evl-navy), 0 14px 26px -8px rgba(11, 31, 58, 0.25);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.16s ease;
+}
+
+.evl-primary-sunshine-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+  box-shadow: 0 7px 0 var(--evl-navy), 0 18px 30px -8px rgba(11, 31, 58, 0.3);
+}
+
+.evl-primary-sunshine-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--evl-navy), 0 6px 12px -4px rgba(11, 31, 58, 0.2);
+}
+
+/* Layered Sand Dune Waves Horizontal Drift (30-40s loop) */
+@keyframes evlWaveDriftA {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes evlWaveDriftB {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.evl-wave-drift-1 {
+  animation: evlWaveDriftA 38s linear infinite;
+}
+
+.evl-wave-drift-2 {
+  animation: evlWaveDriftB 32s linear infinite;
+}
+
+.evl-wave-drift-3 {
+  animation: evlWaveDriftA 40s linear infinite;
+}
+
+/* CSS Confetti Burst on Email Submit */
+@keyframes evlConfettiBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(0.6);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1);
+  }
+}
+
+.evl-confetti-piece {
+  animation: evlConfettiBurst 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .evl-enter,
+  .evl-sun-rays,
+  .evl-logo-float,
+  .evl-drift-slow,
+  .evl-drift-medium,
+  .evl-drift-reverse,
+  .evl-pulse-ring,
+  .evl-digit-flip,
+  .evl-wave-drift-1,
+  .evl-wave-drift-2,
+  .evl-wave-drift-3,
+  .evl-confetti-piece {
+    animation: none !important;
+  }
+
+  .evl-sticker-card,
+  .evl-primary-sunshine-btn {
+    transition: none !important;
+  }
+
+  .evl-sticker-card:hover,
+  .evl-primary-sunshine-btn:hover,
+  .evl-primary-sunshine-btn:active {
+    transform: none !important;
+  }
+}

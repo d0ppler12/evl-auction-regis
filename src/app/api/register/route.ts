@@ -1,123 +1,171 @@
-import { NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextRequest, NextResponse } from "next/server";
+import { eq, or, sql } from "drizzle-orm";
+import { db, leagueSettings, players } from "@/db";
+import { isR2Configured, uploadToR2 } from "@/lib/r2";
+import { toPublicPhotoUrl } from "@/lib/media-url";
+import { normalizePhone } from "@/lib/phone";
 
-export async function POST(request: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const body = await request.json()
-
-    if (!body.full_name || !body.phone_number) {
-      return NextResponse.json({ error: 'Name and phone are required' }, { status: 400 })
+    const [settingsRow] = await db
+      .select({
+        registration_open: leagueSettings.registration_open,
+        current_season_label: leagueSettings.current_season_label,
+      })
+      .from(leagueSettings)
+      .where(eq(leagueSettings.id, 1));
+    if (settingsRow && settingsRow.registration_open === false) {
+      return NextResponse.json(
+        { error: "Registrations are currently closed for this season." },
+        { status: 403 }
+      );
     }
 
-    // Backend email format check
-    if (body.email) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (!emailRegex.test(body.email)) {
-        return NextResponse.json({ error: 'Invalid email address format' }, { status: 400 })
-      }
+    const activeSeasonLabel = settingsRow?.current_season_label || "EVL 4.0";
+
+    const body = await req.json();
+    const {
+      full_name,
+      age,
+      phone_number,
+      wing_building,
+      jersey_name,
+      jersey_size,
+      jersey_number,
+      utr_number,
+      playing_position,
+      volleyball_experience,
+      previous_tournament_experience,
+      photo,
+      instagram_id,
+      email,
+      gender,
+    } = body;
+
+    if (!full_name || !email || !phone_number) {
+      return NextResponse.json(
+        { error: "Full name, email, and phone number are required." },
+        { status: 400 }
+      );
     }
 
-    // Backend phone format check (exactly 10 digits)
-    const phoneDigits = body.phone_number.replace(/\D/g, '')
-    if (phoneDigits.length < 10) {
-      return NextResponse.json({ error: 'Phone number must be at least 10 digits' }, { status: 400 })
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(String(email).trim())) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address." },
+        { status: 400 }
+      );
     }
 
-    if (!body.photo || body.photo === 'placeholder' || body.photo.trim() === '') {
-      return NextResponse.json({ error: 'Player photo is required' }, { status: 400 })
+    const cleanPhone = normalizePhone(phone_number);
+    if (cleanPhone.length !== 10) {
+      return NextResponse.json(
+        { error: "Please provide a valid 10-digit phone number." },
+        { status: 400 }
+      );
     }
 
-    let photoUrl = 'placeholder'
-    if (body.photo) {
-      try {
-        const fileData = body.photo.split(';base64,')
-        if (fileData.length === 2) {
-          const mimeType = fileData[0].split(':')[1]
-          const extension = mimeType.split('/')[1] || 'png'
-          const base64Data = fileData[1]
-          const buffer = Buffer.from(base64Data, 'base64')
-          const fileName = `player_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`
+    const cleanEmail = String(email).trim().toLowerCase();
 
-          // try creating bucket if not exists
+    const existing = await db
+      .select({ id: players.id, email: players.email, phone_number: players.phone_number })
+      .from(players)
+      // Older records can hold capital letters in emails and prefixes in phone numbers.
+      .where(
+        or(
+          sql`lower(trim(${players.email})) = ${cleanEmail}`,
+          sql`right(regexp_replace(${players.phone_number}, '[^0-9]', '', 'g'), 10) = ${cleanPhone}`
+        )
+      );
+
+    if (existing.length > 0) {
+      return NextResponse.json(
+        { error: "This email or phone number is already registered. Go back to Login and enter your registered email to continue." },
+        { status: 400 }
+      );
+    }
+
+    let photoUrl: string | null = null;
+    if (typeof photo === "string" && photo.trim().length > 0) {
+      if (photo.startsWith("data:image/")) {
+        const match = photo.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (match && isR2Configured()) {
           try {
-            await supabaseAdmin.storage.createBucket('player-photos', { public: true })
-          } catch (bucketErr) {
-            // ignore bucket creation error
-          }
-
-          const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
-            .from('player-photos')
-            .upload(fileName, buffer, {
-              contentType: mimeType,
-              upsert: true
-            })
-
-          if (uploadError) {
-            console.error("Storage upload error, using base64 fallback:", uploadError)
-            photoUrl = body.photo
-          } else {
-            const { data: publicUrlData } = supabaseAdmin.storage
-              .from('player-photos')
-              .getPublicUrl(fileName)
-            photoUrl = publicUrlData.publicUrl
+            const contentType = match[1];
+            const ext = contentType.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+            const buffer = Buffer.from(match[2], "base64");
+            const safeName = cleanPhone || `${Date.now()}`;
+            photoUrl = await uploadToR2(
+              "player-photos",
+              `${safeName}-${Date.now()}.${ext}`,
+              buffer,
+              contentType
+            );
+          } catch (uploadErr) {
+            console.error("R2 upload failed, using base64 fallback:", uploadErr);
+            photoUrl = photo;
           }
         } else {
-          photoUrl = body.photo
+          photoUrl = photo;
         }
-      } catch (err) {
-        console.error("Photo processing exception, using base64 fallback:", err)
-        photoUrl = body.photo
+      } else {
+        photoUrl = photo;
       }
     }
 
-    // Check unique email
-    if (body.email) {
-      const { data: existingPlayer } = await supabaseAdmin
-        .from('players')
-        .select('id')
-        .eq('email', body.email)
-        .limit(1)
-
-      if (existingPlayer && existingPlayer.length > 0) {
-        return NextResponse.json({ error: 'Email is already registered' }, { status: 400 })
-      }
+    if (!photoUrl) {
+      return NextResponse.json(
+        { error: "Player photo is required." },
+        { status: 400 }
+      );
     }
 
-    // Check unique phone number to prevent duplicate registrations
-    const { data: existingPhone } = await supabaseAdmin
-      .from('players')
-      .select('id')
-      .eq('phone_number', body.phone_number)
-      .limit(1)
+    const parsedAge = age !== undefined && age !== "" && age !== null ? Number(age) : null;
+    const parsedJersey =
+      jersey_number !== undefined && jersey_number !== "" && jersey_number !== null
+        ? Number(jersey_number)
+        : null;
 
-    if (existingPhone && existingPhone.length > 0) {
-      return NextResponse.json({ error: 'Phone number is already registered' }, { status: 400 })
-    }
-
-    const { data, error } = await supabaseAdmin
-      .from('players')
-      .insert({
-        full_name: body.full_name,
-        age: parseInt(body.age) || 0,
-        phone_number: body.phone_number,
-        wing_building: body.wing_building,
-        jersey_name: body.jersey_name,
-        jersey_size: body.jersey_size,
-        jersey_number: body.jersey_number ? parseInt(body.jersey_number) : null,
-        utr_number: 'CASH', // Cash payments only
-        volleyball_experience: body.volleyball_experience || '',
+    const [inserted] = await db
+      .insert(players)
+      .values({
+        full_name: String(full_name).trim(),
+        age: parsedAge !== null && !Number.isNaN(parsedAge) ? parsedAge : null,
+        phone_number: cleanPhone,
+        wing_building: wing_building ? String(wing_building).trim() : null,
+        jersey_name: jersey_name ? String(jersey_name).trim() : null,
+        jersey_size: jersey_size ? String(jersey_size).trim() : null,
+        jersey_number: parsedJersey !== null && !Number.isNaN(parsedJersey) ? parsedJersey : null,
+        utr_number: utr_number ? String(utr_number).trim() : "CASH",
+        playing_position: playing_position || null,
+        volleyball_experience: volleyball_experience || null,
+        previous_tournament_experience: previous_tournament_experience || null,
         photo_url: photoUrl,
-        status: 'pending',
-        email: body.email || null,
-        password: body.password || null,
-        gender: body.gender || 'Male',
+        instagram_id: instagram_id ? String(instagram_id).trim() : null,
+        status: "pending",
+        auction_status: "unsold",
+        confirmed_season: activeSeasonLabel,
+        email: cleanEmail,
+        gender: gender || null,
       })
-      .select()
-      .single()
+      .returning();
 
-    if (error) throw error
-    return NextResponse.json(data, { status: 201 })
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    const { password: _omitted, ...safePlayer } = inserted;
+    return NextResponse.json(
+      {
+        message: "Registration successful!",
+        player: {
+          ...safePlayer,
+          photo_url: toPublicPhotoUrl(safePlayer.id, safePlayer.photo_url),
+        },
+      },
+      { status: 201 }
+    );
+  } catch (err: any) {
+    console.error("Registration API error:", err);
+    return NextResponse.json(
+      { error: err?.message || "Failed to register player." },
+      { status: 500 }
+    );
   }
 }

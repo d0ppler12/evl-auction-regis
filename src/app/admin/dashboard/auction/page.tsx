@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
+import { subscribeAuctionSync } from "@/lib/auction-realtime";
 import { adminFetch } from "@/lib/admin-fetch";
 import { AuctionQueuePanel } from "@/components/auction/AuctionQueuePanel";
 import { AuctionStagePanel } from "@/components/auction/AuctionStagePanel";
@@ -33,7 +33,6 @@ export default function AuctionControlRoom() {
       setTeams(data.teams || []);
       setAuctionState(data.auctionState || { current_bid: 0, is_active: false });
       setCurrentPlayer(data.currentPlayer || null);
-      // Removed the forced overriding of selectedTeamId here so you can select a new team without it reverting on the next poll.
     } catch {
       /* ignore */
     }
@@ -41,60 +40,27 @@ export default function AuctionControlRoom() {
 
   useEffect(() => {
     refresh();
-    
-    const channel = supabase.channel('evl_auction_sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auction_state' }, (payload) => {
-        setAuctionState(payload.new);
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, (payload) => {
-        setTeams((prev) => {
-          if (payload.eventType === 'INSERT') return [...prev, payload.new].sort((a, b) => a.name.localeCompare(b.name));
-          if (payload.eventType === 'DELETE') return prev.filter((t) => t.id !== payload.old.id);
-          return prev.map((t) => t.id === payload.new.id ? payload.new : t);
-        });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, (payload) => {
-        setPlayers((prev) => {
-          if (payload.eventType === 'INSERT') return [...prev, payload.new];
-          if (payload.eventType === 'DELETE') return prev.filter((p) => p.id !== payload.old.id);
-          return prev.map((p) => {
-            if (p.id === payload.new.id) {
-              const updated = { ...p, ...payload.new };
-              const toastFields = ['photo_url', 'volleyball_experience', 'previous_tournament_experience'];
-              toastFields.forEach((field) => {
-                if (p[field] && (payload.new[field] === null || payload.new[field] === undefined)) {
-                  updated[field] = p[field];
-                }
-              });
-              return updated;
-            }
-            return p;
-          });
-        });
-        setCurrentPlayer((prev: any) => {
-          if (prev && payload.eventType === 'UPDATE' && prev.id === payload.new.id) {
-            const updated = { ...prev, ...payload.new };
-            const toastFields = ['photo_url', 'volleyball_experience', 'previous_tournament_experience'];
-            toastFields.forEach((field) => {
-              if (prev[field] && (payload.new[field] === null || payload.new[field] === undefined)) {
-                updated[field] = prev[field];
-              }
-            });
-            return updated;
-          }
-          return prev;
-        });
-      })
-      .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return subscribeAuctionSync({
+      setAuctionState,
+      setTeams,
+      setPlayers,
+      setCurrentPlayer,
+      onFullSync: refresh,
+    });
   }, [refresh]);
 
   const auctionAction = async (body: Record<string, unknown>) => {
-    await adminFetch("/api/admin/auction", {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
+    try {
+      await adminFetch("/api/admin/auction", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      return true;
+    } catch (err: any) {
+      alert(err?.message || "Auction action failed");
+      return false;
+    }
   };
 
   const handleSetPlayer = async (playerId: string) => {
@@ -117,18 +83,19 @@ export default function AuctionControlRoom() {
     if (auctionState?.current_bid_team_id === selectedTeamId) {
       return alert("This franchise already holds the highest bid.");
     }
-    await auctionAction({
+    const ok = await auctionAction({
       action: "bid",
       team_id: selectedTeamId,
       amount: parseInt(bidAmount, 10),
     });
-    setBidAmount("");
+    if (ok) setBidAmount("");
   };
 
   const handleMarkSold = async () => {
     if (!currentPlayer || !auctionState.current_bid_team_id) return alert("No active bid.");
+    const ok = await auctionAction({ action: "sold" });
+    if (!ok) return;
     setBanner("sold");
-    await auctionAction({ action: "sold" });
     setTimeout(async () => {
       setBanner(null);
       setCurrentPlayer(null);
@@ -138,8 +105,9 @@ export default function AuctionControlRoom() {
 
   const handleMarkUnsold = async () => {
     if (!currentPlayer) return;
+    const ok = await auctionAction({ action: "unsold" });
+    if (!ok) return;
     setBanner("unsold");
-    await auctionAction({ action: "unsold" });
     setTimeout(async () => {
       setBanner(null);
       setCurrentPlayer(null);
@@ -150,7 +118,7 @@ export default function AuctionControlRoom() {
   const handleShufflePool = async () => {
     if (!confirm("Shuffle the remaining player queue?")) return;
     await auctionAction({ action: "shuffle_pool" });
-    await refresh(); // Force refresh for auction_order changes
+    await refresh();
   };
 
   const livePlayerId = currentPlayer?.id ?? auctionState.current_player_id ?? null;
@@ -158,24 +126,24 @@ export default function AuctionControlRoom() {
   return (
     <div className="space-y-4 -m-2 p-2">
       {/* Broadcast header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 px-2 py-3 rounded-2xl border border-blue-500/20 bg-gradient-to-r from-[#0f1a2e] to-[#0b1121] shadow-[0_0_30px_rgba(37,99,235,0.12)]">
+      <header className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 rounded-2xl border border-amber-200 bg-white shadow-sm">
         <div className="flex items-center gap-3">
           <span className="relative flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
           </span>
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-white uppercase tracking-[0.15em]">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 uppercase tracking-[0.15em]">
               Auction Control Room
             </h1>
-            <p className="text-[10px] text-blue-400/80 font-bold uppercase tracking-widest">EVL Mega Draft · Live</p>
+            <p className="text-[10px] text-orange-600 font-bold uppercase tracking-widest">
+              EVL Mega Draft · Live
+            </p>
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[10px] text-slate-500 uppercase tracking-widest">Broadcast clock</p>
-          <p className="text-lg font-mono font-bold text-slate-200 tabular-nums">
-            {time}
-          </p>
+          <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Broadcast clock</p>
+          <p className="text-lg font-mono font-bold text-slate-900 tabular-nums">{time}</p>
         </div>
       </header>
 

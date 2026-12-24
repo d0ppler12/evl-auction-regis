@@ -1,46 +1,56 @@
-import { NextResponse } from 'next/server'
-import { requireAdmin, unauthorizedResponse } from '@/lib/admin-auth'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextRequest, NextResponse } from "next/server";
+import { asc } from "drizzle-orm";
+import { db, matches } from "@/db";
+import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { revalidatePublicData } from "@/lib/public-cache";
+import { publishAblyEvent } from "@/lib/ably-server";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const { data, error } = await supabaseAdmin
-      .from('matches')
-      .select('*, team_a:team_a_id(id, name, logo_url), team_b:team_b_id(id, name, logo_url)')
-      .order('match_date', { ascending: true })
-    if (error) throw error
-    return NextResponse.json(data)
+    const data = await db.query.matches.findMany({
+      orderBy: [asc(matches.match_date), asc(matches.match_time)],
+      with: {
+        team_a: {
+          columns: { id: true, name: true, logo_url: true, color_theme: true },
+        },
+        team_b: {
+          columns: { id: true, name: true, logo_url: true, color_theme: true },
+        },
+      },
+    });
+    return NextResponse.json(data);
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const body = await request.json()
-    const { data, error } = await supabaseAdmin
-      .from('matches')
-      .insert({
+    const body = await request.json();
+    const [created] = await db
+      .insert(matches)
+      .values({
         team_a_id: body.team_a_id,
         team_b_id: body.team_b_id,
         match_date: body.match_date || null,
         match_time: body.match_time || null,
-        venue: body.venue || 'Eternia Arena',
-        status: body.status || 'scheduled',
-        sets_team_a: parseInt(body.sets_team_a) || 0,
-        sets_team_b: parseInt(body.sets_team_b) || 0,
-        match_type: body.match_type || 'league',
+        venue: body.venue || "Eternia Arena",
+        status: body.status || "scheduled",
+        match_type: body.match_type || "league",
         bracket_round: body.bracket_round || null,
       })
-      .select('*, team_a:team_a_id(id, name), team_b:team_b_id(id, name)')
-      .single()
-    if (error) throw error
-    return NextResponse.json(data, { status: 201 })
+      .returning();
+
+    revalidatePublicData();
+    await publishAblyEvent("evl_fixtures_sync", "match_updated", { id: created.id });
+    return NextResponse.json(created, { status: 201 });
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }

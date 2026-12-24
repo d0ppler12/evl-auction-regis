@@ -8,23 +8,25 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: '#0F172A',
-        surface: '#111827',
-        primary: '#FFFFFF',
-        secondary: '#E2E8F0',
-        muted: '#94A3B8',
-        accent: '#60A5FA',
-        gold: '#FACC15',
+        background: '#FFFBF5',
+        surface: '#FFFFFF',
+        primary: '#111827',
+        secondary: '#374151',
+        muted: '#6B7280',
+        accent: '#EA580C',
+        gold: '#F59E0B',
+        crimson: '#DC2626',
+        mint: '#10B981',
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
-        display: ['var(--font-space-grotesk)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-rajdhani)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-rajdhani)', 'system-ui', 'sans-serif'],
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'glass-card': 'linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)',
-      }
+        'glass-card': 'linear-gradient(145deg, rgba(255,255,255,0.94) 0%, rgba(255,251,245,0.85) 100%)',
+      },
     },
   },
   plugins: [],
-}
+};

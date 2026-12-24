@@ -1,0 +1,32 @@
+import crypto from "node:crypto";
+import { revalidateTag, unstable_cache } from "next/cache";
+
+const PUBLIC_DATA_TAG = "public-data";
+
+// Upper bound on staleness for edits made outside the site (e.g. in the Neon console).
+const MAX_AGE_SECONDS = 1800;
+
+// Previews can use different databases and code versions, so never share entries between them.
+const CACHE_SCOPE = [
+  crypto
+    .createHash("sha1")
+    .update(process.env.DATABASE_URL ?? "")
+    .digest("hex")
+    .slice(0, 12),
+  process.env.VERCEL_GIT_COMMIT_SHA ?? "local",
+];
+
+/**
+ * Keeps a public query result in Next's data cache so repeat visits don't wake Neon.
+ * Every route that changes public data must call `revalidatePublicData()`.
+ */
+export function cachePublicData<T>(name: string, load: () => Promise<T>) {
+  return unstable_cache(load, [name, ...CACHE_SCOPE], {
+    tags: [PUBLIC_DATA_TAG],
+    revalidate: MAX_AGE_SECONDS,
+  });
+}
+
+export function revalidatePublicData() {
+  revalidateTag(PUBLIC_DATA_TAG);
+}

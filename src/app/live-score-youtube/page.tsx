@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
+import { getAblyClient } from "@/lib/ably-client";
 import { motion, AnimatePresence } from "framer-motion";
 
 type Match = {
@@ -54,33 +54,40 @@ const RotatingSponsors = () => {
 export default function YouTubeLiveScorePage() {
   const [liveMatch, setLiveMatch] = useState<Match | null>(null);
 
-  const fetchLiveMatch = () => {
-    fetch(`/api/public/fixtures?t=${Date.now()}`, { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        const live = (data || []).find((m: Match) => m.status === "live");
-        setLiveMatch(live || null);
+  const hasLiveMatch = Boolean(liveMatch);
+
+  const fetchLiveMatch = (freshAsOf?: number) => {
+    fetch(freshAsOf ? `/api/live?t=${freshAsOf}` : "/api/live")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Request failed (${res.status})`);
+        return res.json();
       })
+      .then((live: Match | null) => setLiveMatch(live))
       .catch((err) => console.error("Error fetching live match:", err));
   };
+
+  // Backup for missed realtime events. While idle, use the cached answer so an overlay
+  // left open in OBS doesn't keep the database awake.
+  useEffect(() => {
+    const pollInterval = window.setInterval(
+      () => fetchLiveMatch(hasLiveMatch ? Date.now() : undefined),
+      hasLiveMatch ? 10_000 : 30_000
+    );
+    return () => window.clearInterval(pollInterval);
+  }, [hasLiveMatch]);
 
   useEffect(() => {
     fetchLiveMatch();
 
-    const pollInterval = window.setInterval(() => {
-      fetchLiveMatch();
-    }, 5000);
-
-    const channel = supabase
-      .channel("evl_fixtures_sync")
-      .on("broadcast", { event: "match_updated" }, () => {
-        fetchLiveMatch();
-      })
-      .subscribe();
+    const client = getAblyClient();
+    const channel = client.channels.get("evl_fixtures_sync");
+    const onMatchUpdate = (msg: any) => {
+      fetchLiveMatch(msg?.timestamp ?? Date.now());
+    };
+    channel.subscribe("match_updated", onMatchUpdate);
 
     return () => {
-      window.clearInterval(pollInterval);
-      supabase.removeChannel(channel);
+      channel.unsubscribe("match_updated", onMatchUpdate);
     };
   }, []);
 
@@ -146,7 +153,7 @@ export default function YouTubeLiveScorePage() {
         {/* CENTER EVL LOGO */}
         <div className="h-[60px] w-[120px] bg-slate-900 relative z-30 flex items-center justify-center shadow-2xl border-x-2 border-slate-800 drop-shadow-2xl">
           <div className="absolute -top-5 w-12 h-12 drop-shadow-[0_5px_10px_rgba(0,0,0,0.5)]">
-            <Image src="/evl-hero.png" alt="EVL Logo" fill className="object-contain" />
+            <Image src="/evl-logo.png" alt="EVL Logo" fill className="object-contain" />
           </div>
           <div className="absolute bottom-1 text-[#D4AF37] font-black text-[10px] tracking-[0.2em]">
             SET {currentSet}

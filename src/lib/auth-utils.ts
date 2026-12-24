@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 
-const AUTH_SECRET = process.env.SUPABASE_SERVICE_ROLE_KEY || 'default-fallback-secret-key'
+const AUTH_SECRET = process.env.AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'default-fallback-secret-key'
 
 export function signToken(payload: object): string {
   const data = JSON.stringify(payload)

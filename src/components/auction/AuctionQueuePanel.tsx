@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Search, Shuffle } from "lucide-react";
+import { toPhotoThumbUrl } from "@/lib/photo-thumb";
 
 type Player = {
   id: string;
@@ -40,29 +41,29 @@ export function AuctionQueuePanel({
   );
 
   return (
-    <div className="flex flex-col h-full min-h-[420px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-blue-500/20 bg-gradient-to-b from-[#0f1a2e]/90 to-[#0b1121]/95 overflow-hidden shadow-[0_0_40px_rgba(37,99,235,0.08)]">
-      <div className="p-4 border-b border-white/10 shrink-0">
+    <div className="flex flex-col h-full min-h-[420px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
+      <div className="p-4 border-b border-amber-100 shrink-0 bg-amber-50/50">
         <div className="flex justify-between items-center mb-3">
           <div>
-            <h2 className="text-sm font-black text-white uppercase tracking-[0.2em]">Player Queue</h2>
-            <p className="text-xs font-mono text-blue-400/80 mt-0.5">{filtered.length} remaining</p>
+            <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em]">Player Queue</h2>
+            <p className="text-xs font-mono text-orange-700 mt-0.5 font-bold">{filtered.length} remaining</p>
           </div>
           <button
             type="button"
             onClick={onShuffle}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-white/10 text-xs font-bold text-slate-300 hover:text-white hover:border-blue-500/40 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:text-orange-700 hover:border-orange-300 transition-all shadow-sm"
           >
             <Shuffle className="w-3.5 h-3.5" /> Shuffle
           </button>
         </div>
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             placeholder="Search players..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full bg-black/30 border border-white/10 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500/50 focus:outline-none"
+            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
           />
         </div>
       </div>
@@ -83,30 +84,30 @@ export function AuctionQueuePanel({
                 whileHover={{ scale: 1.02 }}
                 className={`relative rounded-xl border p-3 cursor-pointer transition-all ${
                   isLive
-                    ? "border-blue-400 bg-blue-600/15 shadow-[0_0_24px_rgba(59,130,246,0.35)]"
-                    : "border-white/10 bg-slate-900/50 hover:border-blue-500/30"
+                    ? "border-orange-500 bg-amber-50 shadow-md shadow-orange-500/15"
+                    : "border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/40"
                 }`}
                 onClick={() => onSetLive(p.id)}
               >
                 {isLive && (
-                  <span className="absolute -top-1 -right-1 px-2 py-0.5 text-[9px] font-black bg-blue-500 text-white rounded-md uppercase">
+                  <span className="absolute -top-1 -right-1 px-2 py-0.5 text-[9px] font-black bg-red-600 text-white rounded-md uppercase shadow-sm">
                     LIVE
                   </span>
                 )}
                 <div className="flex gap-3 items-center">
-                  <div className="w-12 h-12 rounded-lg border border-blue-500/30 bg-[#1a2744] overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-lg border border-amber-200 bg-amber-50 overflow-hidden shrink-0 flex items-center justify-center">
                     {p.photo_url && p.photo_url !== "placeholder" ? (
-                      <img src={p.photo_url} alt="" className="w-full h-full object-cover" />
+                      <img src={toPhotoThumbUrl(p.photo_url)} alt="" loading="lazy" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-lg font-black text-blue-400">{p.full_name?.charAt(0)}</span>
+                      <span className="text-lg font-black text-orange-600">{p.full_name?.charAt(0)}</span>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-white text-sm truncate">{p.full_name}</p>
-                    <p className="text-[10px] text-slate-400 font-mono">
+                    <p className="font-bold text-slate-900 text-sm truncate">{p.full_name}</p>
+                    <p className="text-[10px] text-slate-600 font-mono">
                       #{p.jersey_number ?? "—"} · {p.base_price?.toLocaleString() ?? 0} pts
                     </p>
-                    <span className="text-[9px] uppercase text-slate-500">{p.auction_status || "unsold"}</span>
+                    <span className="text-[9px] uppercase font-bold text-slate-400">{p.auction_status || "unsold"}</span>
                   </div>
                 </div>
               </motion.div>

@@ -1,40 +1,104 @@
-import { NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextResponse } from "next/server";
+import { asc, desc } from "drizzle-orm";
+import { db, matches, teamStandings } from "@/db";
+import { toPublicLogoUrl } from "@/lib/media-url";
+import { cachePublicData } from "@/lib/public-cache";
+
+export const dynamic = "force-dynamic";
+
+const loadHome = cachePublicData(
+  "home",
+  async () => {
+    const [teamRows, standingRows, matchRows] = await Promise.all([
+      db.query.teams.findMany({
+        columns: {
+          id: true,
+          name: true,
+          logo_url: true,
+          color_theme: true,
+          owner_name: true,
+        },
+      }),
+      db.query.teamStandings.findMany({
+        orderBy: [desc(teamStandings.points)],
+        with: {
+          team: {
+            columns: { id: true, name: true, logo_url: true },
+          },
+        },
+      }),
+      db.query.matches.findMany({
+        orderBy: [asc(matches.match_date)],
+        columns: {
+          id: true,
+          match_date: true,
+          match_time: true,
+          venue: true,
+          status: true,
+          sets_team_a: true,
+          sets_team_b: true,
+          current_set: true,
+          points_team_a: true,
+          points_team_b: true,
+        },
+        with: {
+          team_a: { columns: { id: true, name: true, logo_url: true } },
+          team_b: { columns: { id: true, name: true, logo_url: true } },
+        },
+      }),
+    ]);
+
+    const mappedTeams = teamRows.map((t) => ({
+      ...t,
+      logo_url: toPublicLogoUrl(t.id, t.logo_url),
+    }));
+
+    const mappedStandings = standingRows.map((s) => ({
+      team_id: s.team_id,
+      played: s.played ?? 0,
+      wins: s.wins ?? 0,
+      losses: s.losses ?? 0,
+      won: s.wins ?? 0,
+      lost: s.losses ?? 0,
+      points: s.points ?? 0,
+      team: s.team
+        ? { ...s.team, logo_url: toPublicLogoUrl(s.team.id, s.team.logo_url) }
+        : null,
+    }));
+
+    const mappedMatches = matchRows.map((m) => ({
+      ...m,
+      team_a: m.team_a
+        ? { ...m.team_a, logo_url: toPublicLogoUrl(m.team_a.id, m.team_a.logo_url) }
+        : null,
+      team_b: m.team_b
+        ? { ...m.team_b, logo_url: toPublicLogoUrl(m.team_b.id, m.team_b.logo_url) }
+        : null,
+    }));
+
+    return {
+      teams: mappedTeams,
+      standings: mappedStandings,
+      matches: mappedMatches,
+    };
+  }
+);
 
 export async function GET() {
   try {
-    const [teamsRes, standingsRes, matchesRes, soldRes] = await Promise.all([
-      supabaseAdmin.from('teams').select('id, name, logo_url, color_theme, owner_name, players(id, full_name, sold_price)').order('name'),
-      supabaseAdmin
-        .from('team_standings')
-        .select('team_id, played, won, lost, points, sets_won, sets_lost, team:team_id(id, name, logo_url)')
-        .order('points', { ascending: false }),
-      supabaseAdmin
-        .from('matches')
-        .select('id, team_a_id, team_b_id, match_date, match_time, venue, status, sets_team_a, sets_team_b, points_team_a, points_team_b, match_type, bracket_round, team_a:team_a_id(id, name, logo_url, color_theme), team_b:team_b_id(id, name, logo_url, color_theme)')
-        .order('match_date', { ascending: true }),
-      supabaseAdmin
-        .from('players')
-        .select('id, full_name, sold_price, team:team_id(name)')
-        .eq('auction_status', 'sold')
-        .order('sold_price', { ascending: false })
-        .limit(1),
-    ])
-
     return NextResponse.json(
-      {
-        teams: teamsRes.data || [],
-        standings: standingsRes.data || [],
-        matches: matchesRes.data || [],
-        topPlayer: soldRes.data?.[0] || null,
-      },
+      await loadHome(),
       {
         headers: {
-          'Cache-Control': 's-maxage=60, stale-while-revalidate=300',
+          "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
         },
-      },
-    )
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 })
+      }
+    );
+  } catch (err: any) {
+    console.error("Public home error:", err);
+    return NextResponse.json(
+      { error: err?.message || "Failed to load home data" },
+      { status: 500 }
+    );
   }
 }

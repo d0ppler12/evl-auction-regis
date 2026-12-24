@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserPlus, Plus, Pencil, Trash2 } from "lucide-react";
+import { UserPlus, Plus } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 
 const emptyForm = {
@@ -24,7 +24,6 @@ export default function PlayerManagement() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  // Load players once on mount — not after every mutation
   useEffect(() => {
     adminFetch<any[]>("/api/admin/players")
       .then(setPlayers)
@@ -35,22 +34,6 @@ export default function PlayerManagement() {
   const openAdd = () => {
     setEditingId(null);
     setForm(emptyForm);
-    setShowForm(true);
-  };
-
-  const openEdit = (p: any) => {
-    setEditingId(p.id);
-    setForm({
-      full_name: p.full_name || "",
-      age: String(p.age || ""),
-      phone_number: p.phone_number || "",
-      wing_building: p.wing_building || "",
-      jersey_name: p.jersey_name || "",
-      jersey_size: p.jersey_size || "M",
-      jersey_number: String(p.jersey_number || ""),
-      base_price: String(p.base_price ?? 0),
-      status: p.status || "approved",
-    });
     setShowForm(true);
   };
 
@@ -66,21 +49,14 @@ export default function PlayerManagement() {
       };
 
       if (editingId) {
-        // PUT → patch the entry in local state
-        const updated = await adminFetch<any>(
-          `/api/admin/players/${editingId}`,
-          {
-            method: "PUT",
-            body: JSON.stringify(payload),
-          },
-        );
+        const updated = await adminFetch<any>(`/api/admin/players/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
         setPlayers((prev) =>
-          prev.map((p) =>
-            p.id === editingId ? { ...p, ...(updated as any) } : p,
-          ),
+          prev.map((p) => (p.id === editingId ? { ...p, ...(updated as any) } : p))
         );
       } else {
-        // POST → prepend new player to local state
         const created = await adminFetch<any>("/api/admin/players", {
           method: "POST",
           body: JSON.stringify(payload),
@@ -94,34 +70,26 @@ export default function PlayerManagement() {
     setSaving(false);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this player?")) return;
-    try {
-      await adminFetch(`/api/admin/players/${id}`, { method: "DELETE" });
-      // Optimistic: remove from local state immediately
-      setPlayers((prev) => prev.filter((p) => p.id !== id));
-    } catch (e: any) {
-      alert(e.message);
-    }
-  };
+  const fieldClass =
+    "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white";
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-black text-white tracking-tight">
+        <h1 className="text-3xl font-black text-slate-900 tracking-tight">
           PLAYER MANAGEMENT
         </h1>
         <button
           onClick={openAdd}
-          className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-xl flex items-center gap-2 transition-all"
+          className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all shadow-sm"
         >
           <Plus className="w-4 h-4" /> Add Player
         </button>
       </div>
 
       {showForm && (
-        <div className="bg-slate-900/50 border border-white/10 rounded-2xl p-6 backdrop-blur-sm space-y-4">
-          <h3 className="text-lg font-bold text-white">
+        <div className="bg-white border border-amber-200 rounded-2xl p-6 space-y-4 shadow-sm">
+          <h3 className="text-lg font-bold text-slate-900">
             {editingId ? "Edit Player" : "Add Player"}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -129,45 +97,37 @@ export default function PlayerManagement() {
               placeholder="Full Name"
               value={form.full_name}
               onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             />
             <input
               placeholder="Phone"
               value={form.phone_number}
-              onChange={(e) =>
-                setForm({ ...form, phone_number: e.target.value })
-              }
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              onChange={(e) => setForm({ ...form, phone_number: e.target.value })}
+              className={fieldClass}
             />
             <input
               type="number"
               placeholder="Age"
               value={form.age}
               onChange={(e) => setForm({ ...form, age: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             />
             <input
               placeholder="Wing/Building"
               value={form.wing_building}
-              onChange={(e) =>
-                setForm({ ...form, wing_building: e.target.value })
-              }
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              onChange={(e) => setForm({ ...form, wing_building: e.target.value })}
+              className={fieldClass}
             />
             <input
               placeholder="Jersey Name"
               value={form.jersey_name}
-              onChange={(e) =>
-                setForm({ ...form, jersey_name: e.target.value })
-              }
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              onChange={(e) => setForm({ ...form, jersey_name: e.target.value })}
+              className={fieldClass}
             />
             <select
               value={form.jersey_size}
-              onChange={(e) =>
-                setForm({ ...form, jersey_size: e.target.value })
-              }
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              onChange={(e) => setForm({ ...form, jersey_size: e.target.value })}
+              className={fieldClass}
             >
               <option value="S">S</option>
               <option value="M">M</option>
@@ -182,30 +142,28 @@ export default function PlayerManagement() {
               type="number"
               placeholder="Jersey Number"
               value={form.jersey_number}
-              onChange={(e) =>
-                setForm({ ...form, jersey_number: e.target.value })
-              }
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              onChange={(e) => setForm({ ...form, jersey_number: e.target.value })}
+              className={fieldClass}
             />
             <input
               type="number"
               placeholder="Base Price"
               value={form.base_price}
               onChange={(e) => setForm({ ...form, base_price: e.target.value })}
-              className="bg-slate-800 border border-white/10 rounded-xl px-4 py-3 text-white"
+              className={fieldClass}
             />
           </div>
           <div className="flex gap-3">
             <button
               onClick={handleSave}
               disabled={saving}
-              className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-xl"
+              className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2 px-6 rounded-xl"
             >
               {saving ? "Saving..." : "Save Player"}
             </button>
             <button
               onClick={() => setShowForm(false)}
-              className="bg-slate-700 text-white font-bold py-2 px-6 rounded-xl"
+              className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 px-6 rounded-xl border border-slate-200"
             >
               Cancel
             </button>
@@ -214,16 +172,14 @@ export default function PlayerManagement() {
       )}
 
       {loading ? (
-        <div className="p-12 text-center text-slate-400">
-          Loading players...
-        </div>
+        <div className="p-12 text-center text-slate-500">Loading players...</div>
       ) : players.length === 0 && !showForm ? (
-        <div className="bg-slate-900/50 border border-white/5 rounded-2xl p-12 backdrop-blur-sm text-center">
-          <UserPlus className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-white mb-2">
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
+          <UserPlus className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-xl font-bold text-slate-900 mb-2">
             Player Directory Empty
           </h3>
-          <p className="text-slate-400">
+          <p className="text-slate-600">
             Add players manually or review registrations.
           </p>
         </div>
@@ -232,24 +188,25 @@ export default function PlayerManagement() {
           {players.map((p) => (
             <div
               key={p.id}
-              className="bg-slate-900/50 border border-white/5 rounded-2xl p-5"
+              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-orange-300 transition-colors"
             >
-              <div className="flex justify-between items-start mb-2">
+              <div className="flex justify-between items-start mb-2 gap-2">
                 <div>
-                  <h3 className="font-bold text-white">{p.full_name}</h3>
-                  <p className="text-xs text-slate-400">
-                    #{p.jersey_number || "—"}
-                  </p>
+                  <h3 className="font-bold text-slate-900">{p.full_name}</h3>
+                  <p className="text-xs text-slate-500">#{p.jersey_number || "—"}</p>
                 </div>
-                <div className="flex gap-1"></div>
+                {p.confirmed_season && (
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    {p.confirmed_season} Confirmed
+                  </span>
+                )}
               </div>
               {p.auction_status === "sold" ? (
-                <p className="text-xs font-bold text-blue-400 uppercase">
-                  SOLD TO {p.teams?.name || "TEAM"} ·{" "}
-                  {p.sold_price?.toLocaleString()} pts
+                <p className="text-xs font-bold text-emerald-700 uppercase">
+                  SOLD TO {p.teams?.name || "TEAM"} · {p.sold_price?.toLocaleString()} pts
                 </p>
               ) : (
-                <p className="text-xs text-slate-500 uppercase">
+                <p className="text-xs text-slate-500 font-semibold uppercase">
                   {p.status} · {p.base_price?.toLocaleString()} pts
                 </p>
               )}

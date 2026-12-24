@@ -6,87 +6,105 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  fetchCached,
+  getCachedData,
+  invalidateCached,
+  prefetchRouteData,
+  SESSION_URL,
+} from "@/lib/client-cache";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [playerSession, setPlayerSession] = useState<any>(null);
+  const [signedIn, setSignedIn] = useState(
+    () => getCachedData<{ signedIn: boolean }>(SESSION_URL)?.signedIn ?? false
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const checkSession = async () => {
-      try {
-        const res = await fetch("/api/players/me");
-        if (res.ok) {
-          const data = await res.json();
-          setPlayerSession(data.player);
-        }
-      } catch (e) {
+    let active = true;
+    fetchCached<{ signedIn: boolean }>(SESSION_URL, {
+      staleTimeMs: 60_000,
+      persist: false,
+    })
+      .then((data) => {
+        if (active) setSignedIn(Boolean(data?.signedIn));
+      })
+      .catch(() => {
         // ignore
-      }
+      });
+    return () => {
+      active = false;
     };
-    checkSession();
   }, []);
 
-  const getLinkClass = (path: string) => {
-    const isActive = pathname === path;
-    if (isActive) {
-      return "text-primary hover:text-accent transition-colors relative after:absolute after:bottom-[-26px] after:left-0 after:w-full after:h-0.5 after:bg-accent";
-    }
-    return "text-slate-400 hover:text-primary transition-colors";
-  };
+  const navLinks = [
+    { href: "/", label: "HOME" },
+    { href: "/teams", label: "TEAMS" },
+    { href: "/players", label: "PLAYERS" },
+    { href: "/points-table", label: "POINTS TABLE" },
+    { href: "/fixtures", label: "FIXTURES" },
+  ];
 
   return (
-    <nav className="glass-panel sticky top-0 z-50 transition-all duration-300 border-b border-white/5 bg-slate-950/80 backdrop-blur-md">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 flex items-center justify-center relative">
+    <nav className="sticky top-0 z-50 transition-all duration-300 border-b border-amber-200/80 bg-white/95 backdrop-blur-md shadow-[0_6px_24px_-10px_rgba(234,88,12,0.12)]">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-3 group shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center relative">
             <Image
-              src="/evl-hero.png"
+              src="/evl-logo.png"
               alt="EVL Logo"
               fill
-              className="object-contain filter drop-shadow-[0_0_10px_rgba(96,165,250,0.6)]"
-              sizes="40px"
+              className="object-contain filter drop-shadow-[0_4px_10px_rgba(234,88,12,0.25)] group-hover:scale-105 transition-transform"
+              sizes="56px"
               priority
             />
           </div>
-          <span className="text-xl font-bold tracking-tight text-primary hidden sm:block">
+          <span className="text-xl font-black italic tracking-tight text-slate-900 hidden sm:block uppercase">
             ETERNIA{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-blue-400 font-extrabold">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 font-black">
               VOLLEYBALL
             </span>
           </span>
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-8 text-sm font-bold">
-          <Link href="/" className={getLinkClass("/")}>
-            HOME
-          </Link>
-          <Link href="/teams" className={getLinkClass("/teams")}>
-            TEAMS
-          </Link>
-          <Link href="/players" className={getLinkClass("/players")}>
-            PLAYERS
-          </Link>
-          <Link href="/points-table" className={getLinkClass("/points-table")}>
-            POINTS TABLE
-          </Link>
-          <Link href="/fixtures" className={getLinkClass("/fixtures")}>
-            FIXTURES
-          </Link>
+        <div className="hidden md:flex items-center gap-2 lg:gap-4 text-sm font-extrabold tracking-wide">
+          {navLinks.map((link) => {
+            const isActive = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onMouseEnter={() => prefetchRouteData(link.href)}
+                onFocus={() => prefetchRouteData(link.href)}
+                onTouchStart={() => prefetchRouteData(link.href)}
+                className={`px-3.5 py-1.5 rounded-lg transition-all ${
+                  isActive
+                    ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black shadow-sm shadow-amber-500/20"
+                    : "text-slate-700 hover:text-orange-600 hover:bg-amber-50/80"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/10 border border-red-500/25 text-red-500 text-xs font-black tracking-wider shadow-[0_0_15px_rgba(239,68,68,0.1)]">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Link
+            href="/fixtures"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-black tracking-wider shadow-md shadow-red-600/25 hover:bg-red-700 transition-colors"
+          >
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
             LIVE
-          </div>
+          </Link>
 
-          {playerSession ? (
-            <div className="hidden sm:flex items-center gap-4">
+          {signedIn ? (
+            <div className="hidden sm:flex items-center gap-2">
               <Link
                 href="/players/profile"
-                className="text-sm font-black text-accent hover:text-white transition-colors tracking-wide"
+                className="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black tracking-wider uppercase shadow-sm hover:brightness-105 transition-all"
               >
                 MY PROFILE
               </Link>
@@ -96,28 +114,38 @@ export default function Navbar() {
                     method: "POST",
                   });
                   if (res.ok) {
-                    setPlayerSession(null);
+                    invalidateCached(SESSION_URL);
+                    setSignedIn(false);
                     window.location.reload();
                   }
                 }}
-                className="px-5 py-2.5 rounded-full bg-white/5 border border-white/10 hover:border-red-500/30 text-slate-300 hover:text-red-400 text-sm font-bold transition-all"
+                className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:border-red-300 hover:bg-red-50 text-slate-700 hover:text-red-700 text-xs font-bold transition-all"
               >
                 LOGOUT
               </button>
             </div>
           ) : (
-            <Link
-              href="/players/login"
-              className="hidden sm:inline-block px-5 py-2 rounded-full bg-slate-800 border border-white/10 hover:border-white/20 text-xs sm:text-sm font-bold text-white transition-all hover:scale-105"
-            >
-              LOGIN
-            </Link>
+            <div className="hidden sm:flex items-center gap-2">
+              <Link
+                href="/players/login"
+                className="px-4 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-xs font-black text-slate-900 uppercase tracking-wider transition-all"
+              >
+                LOGIN
+              </Link>
+              <Link
+                href="/register"
+                className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md shadow-amber-500/25 transition-all hover:scale-[1.02]"
+              >
+                REGISTER
+              </Link>
+            </div>
           )}
 
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-2 rounded-lg border border-white/10 hover:bg-white/5 md:hidden text-white ml-2"
+            aria-label="Toggle Menu"
+            className="p-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 md:hidden text-slate-900 ml-1"
           >
             {isMobileMenuOpen ? (
               <X className="w-6 h-6" />
@@ -135,50 +163,33 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-white/5 bg-slate-950 overflow-hidden"
+            className="md:hidden border-t border-amber-200/70 bg-white/95 backdrop-blur-md overflow-hidden"
           >
-            <div className="px-4 pt-4 pb-6 space-y-3 font-bold text-slate-400 text-sm">
-              <Link
-                href="/"
-                className="block py-2 hover:text-white transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                HOME
-              </Link>
-              <Link
-                href="/teams"
-                className="block py-2 hover:text-white transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                TEAMS
-              </Link>
-              <Link
-                href="/players"
-                className="block py-2 hover:text-white transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                PLAYERS
-              </Link>
-              <Link
-                href="/points-table"
-                className="block py-2 hover:text-white transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                POINTS TABLE
-              </Link>
-              <Link
-                href="/fixtures"
-                className="block py-2 hover:text-white transition-colors"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                FIXTURES
-              </Link>
-              
-              {playerSession ? (
-                <>
+            <div className="px-4 pt-4 pb-6 space-y-2 font-bold text-slate-700 text-sm">
+              {navLinks.map((link) => {
+                const isActive = pathname === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onTouchStart={() => prefetchRouteData(link.href)}
+                    className={`block py-2.5 px-3 rounded-xl transition-colors ${
+                      isActive
+                        ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black"
+                        : "hover:bg-amber-50 hover:text-orange-700"
+                    }`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+
+              {signedIn ? (
+                <div className="border-t border-amber-100 pt-3 space-y-2">
                   <Link
                     href="/players/profile"
-                    className="block py-2 text-accent hover:text-white transition-colors"
+                    className="block py-2.5 px-3 rounded-xl bg-amber-400 text-slate-950 font-black text-center"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     MY PROFILE
@@ -189,24 +200,32 @@ export default function Navbar() {
                         method: "POST",
                       });
                       if (res.ok) {
-                        setPlayerSession(null);
+                        invalidateCached(SESSION_URL);
+                        setSignedIn(false);
                         setIsMobileMenuOpen(false);
                         window.location.reload();
                       }
                     }}
-                    className="w-full text-left py-2 text-red-400 hover:text-red-350 transition-colors"
+                    className="w-full text-left py-2 px-3 rounded-xl text-red-600 hover:bg-red-50 transition-colors"
                   >
                     LOGOUT
                   </button>
-                </>
+                </div>
               ) : (
-                <div className="border-t border-white/5 pt-3 flex flex-col gap-3">
+                <div className="border-t border-amber-100 pt-3 grid grid-cols-2 gap-2">
                   <Link
                     href="/players/login"
-                    className="block py-2 hover:text-white transition-colors"
+                    className="block py-2.5 px-3 rounded-xl bg-white text-slate-900 text-center font-extrabold border border-amber-300 hover:bg-amber-50 transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     LOGIN
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="block py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-center font-black transition-colors"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    REGISTER
                   </Link>
                 </div>
               )}

@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
@@ -15,13 +16,48 @@ import {
   Lock,
   Award,
   Users,
-  Link,
+  ArrowLeft,
+  ArrowRight,
+  Loader2,
 } from "lucide-react";
+import { invalidateCached, SESSION_URL } from "@/lib/client-cache";
+import { normalizePhone } from "@/lib/phone";
+import { ReturningPlayerPortal } from "@/components/register/returning-player-portal";
+import {
+  JERSEY_SIZE_OPTIONS,
+  JerseySizeChart,
+} from "@/components/register/jersey-size-chart";
+
+type RegisterFlow = "email_gate" | "returning_player" | "new_signup";
 
 export default function RegisterPage() {
-  const [step, setStep] = useState(1); // 1 = Step 1, 2 = Step 2, 3 = Success page
+  const [flow, setFlow] = useState<RegisterFlow>("email_gate");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [returningPlayer, setReturningPlayer] = useState<any>(null);
+
+  const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoPreview, setPhotoPreview] = useState("");
+  const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
+  const [registrationOpen, setRegistrationOpen] = useState(true);
+
+  useEffect(() => {
+    const emailParam = new URLSearchParams(window.location.search).get("email");
+    if (emailParam) {
+      const cleaned = emailParam.trim();
+      setLoginEmail((prev) => prev || cleaned);
+      setFormData((prev) => (prev.email ? prev : { ...prev, email: cleaned }));
+    }
+    fetch("/api/public/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.current_season_label) setSeasonLabel(d.current_season_label);
+        if (typeof d?.registration_open === "boolean") setRegistrationOpen(d.registration_open);
+      })
+      .catch(() => {});
+  }, []);
   const [formData, setFormData] = useState({
     fullName: "",
     age: "",
@@ -31,12 +67,61 @@ export default function RegisterPage() {
     jerseyName: "",
     jerseySize: "",
     jerseyNumber: "",
-    experience: "", // Maps to volleyball_experience: "Played prior" or "Playing for the first time"
+    experience: "",
     photo: "",
     email: "",
-    password: "",
-    gender: "", // Maps to gender: "Male" or "Female"
+    gender: "",
   });
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    const cleaned = loginEmail.trim().toLowerCase();
+    if (!cleaned) {
+      setLoginError("Please enter your email address.");
+      return;
+    }
+
+    setLoginLoading(true);
+    try {
+      const res = await fetch("/api/players/email-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleaned }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data.error || "Unable to verify email.");
+        return;
+      }
+
+      if (data.seasonLabel) setSeasonLabel(data.seasonLabel);
+      if (typeof data.registrationOpen === "boolean") {
+        setRegistrationOpen(data.registrationOpen);
+      }
+
+      if (data.exists && data.player) {
+        invalidateCached(SESSION_URL);
+        setReturningPlayer(data.player);
+        setFlow("returning_player");
+      } else {
+        setFormData((prev) => ({ ...prev, email: data.email || cleaned }));
+        setStep(1);
+        setFlow("new_signup");
+      }
+    } catch {
+      setLoginError("Network error. Please try again.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const resetToEmailGate = () => {
+    setFlow("email_gate");
+    setReturningPlayer(null);
+    setLoginError("");
+    setStep(1);
+  };
 
   const handleInputChange = (e: any) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -53,8 +138,9 @@ export default function RegisterPage() {
     const reader = new FileReader();
     reader.onloadend = () => {
       const img = new Image();
+      img.onerror = () =>
+        alert("This photo could not be opened. Please choose a JPG or PNG image.");
       img.onload = () => {
-        // Create hidden canvas for client-side resizing and optimization
         const canvas = document.createElement("canvas");
         const MAX_WIDTH = 800;
         const MAX_HEIGHT = 800;
@@ -78,7 +164,6 @@ export default function RegisterPage() {
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
-          // Compress to JPEG at 0.8 quality
           const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
           setPhotoPreview(compressedBase64);
           setFormData((prev) => ({ ...prev, photo: compressedBase64 }));
@@ -98,37 +183,27 @@ export default function RegisterPage() {
       !formData.flatNumber ||
       !formData.photo ||
       !formData.email ||
-      !formData.password ||
       !formData.gender ||
       !formData.experience
     ) {
       alert(
-        "Please fill all required fields in Step 1, select a gender, an experience level, and upload your profile photo.",
+        "Please fill all required fields in Step 1, select a gender, an experience level, and upload your profile photo."
       );
       return false;
     }
 
-    // Strong email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
       alert("Please enter a valid email address.");
       return false;
     }
 
-    // Strong password validation
-    if (formData.password.length < 6) {
-      alert("Password must be at least 6 characters long.");
-      return false;
-    }
-
-    // Indian mobile phone validation (exactly 10 digits stripped)
-    const phoneDigits = formData.phoneNumber.replace(/\D/g, "");
+    const phoneDigits = normalizePhone(formData.phoneNumber);
     if (phoneDigits.length !== 10) {
       alert("Please enter a valid 10-digit mobile number.");
       return false;
     }
 
-    // Valid age range validation
     const ageNum = parseInt(formData.age);
     if (isNaN(ageNum) || ageNum < 10 || ageNum > 90) {
       alert("Please enter a valid age between 10 and 90.");
@@ -158,7 +233,6 @@ export default function RegisterPage() {
       return;
     }
 
-    // Valid jersey number validation
     const jerseyNum = parseInt(formData.jerseyNumber);
     if (isNaN(jerseyNum) || jerseyNum < 0 || jerseyNum > 999) {
       alert("Please enter a valid jersey number between 0 and 999.");
@@ -178,11 +252,10 @@ export default function RegisterPage() {
           jersey_name: formData.jerseyName,
           jersey_size: formData.jerseySize,
           jersey_number: formData.jerseyNumber,
-          utr_number: "CASH", // Strictly cash payments only
+          utr_number: "CASH",
           volleyball_experience: formData.experience,
           photo: formData.photo,
           email: formData.email,
-          password: formData.password,
           gender: formData.gender,
         }),
       });
@@ -196,64 +269,56 @@ export default function RegisterPage() {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#0B1121] overflow-hidden selection:bg-blue-500/30">
-      {/* Left Visual Section */}
-      <div className="w-full lg:w-1/2 relative min-h-[400px] lg:min-h-screen flex flex-col justify-center p-8 lg:p-16 overflow-hidden">
-        {/* Background Image & Overlays */}
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1121] via-[#0B1121]/80 to-transparent z-10 lg:bg-gradient-to-r lg:from-[#0B1121] lg:via-[#0B1121]/50 lg:to-transparent" />
-          <div className="absolute inset-0 bg-blue-900/30 mix-blend-overlay z-10" />
-          <img
-            src="https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?q=80&w=2000"
-            alt="Volleyball Player"
-            className="w-full h-full object-cover object-center opacity-60 scale-105"
-          />
-        </div>
+  const inputClass =
+    "w-full bg-amber-50/40 border border-slate-200 rounded-xl py-3.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:bg-white transition-all";
 
-        {/* Floating Particles/Glows */}
-        <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-blue-600/30 blur-[100px] rounded-full mix-blend-screen animate-pulse" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-indigo-600/20 blur-[120px] rounded-full mix-blend-screen animate-pulse delay-1000" />
-        </div>
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFBF5] text-slate-900 overflow-hidden selection:bg-amber-300">
+      {/* Left Visual Section */}
+      <div className="w-full lg:w-1/2 relative lg:min-h-screen flex flex-col justify-center px-5 py-5 lg:p-16 overflow-hidden bg-gradient-to-br from-amber-300 via-orange-400 to-red-600">
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 80% 20%, rgba(255, 251, 245, 0.55), transparent 55%)",
+          }}
+        />
 
         {/* Content */}
-        <div className="relative z-20 flex flex-col h-full justify-center max-w-xl mt-12 lg:mt-0 pt-12 lg:pt-0">
+        <div className="relative z-20 flex flex-col h-full justify-center max-w-xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 flex items-center justify-center">
+            <div className="flex items-center gap-3 lg:gap-4 mb-3 lg:mb-8">
+              <div className="w-10 h-10 lg:w-12 lg:h-12 bg-white/95 rounded-2xl p-1.5 flex items-center justify-center shadow-md">
                 <img
-                  src="/evl-hero.png"
+                  src="/evl-logo.png"
                   alt="EVL Logo"
-                  className="w-full h-full object-contain filter drop-shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+                  className="w-full h-full object-contain"
                 />
               </div>
-              <span className="text-blue-400 font-bold tracking-widest uppercase text-sm">
-                Monsoon Smash
+              <span className="px-3.5 py-1 rounded-full bg-white/95 text-orange-700 font-black tracking-widest uppercase text-xs shadow-sm">
+                {seasonLabel} · Arena Draft
               </span>
             </div>
 
-            <h1 className="text-5xl lg:text-7xl font-black text-white leading-[1.1] tracking-tighter mb-6 italic">
-              YOUR GAME
-              <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-blue-200">
-                BEGINS HERE.
-              </span>
+            <h1 className="text-3xl lg:text-7xl font-black text-slate-950 leading-[1.05] tracking-tighter lg:mb-6 italic">
+              YOUR GAME{" "}
+              <br className="hidden lg:block" />
+              <span className="text-white drop-shadow-sm">BEGINS HERE.</span>
             </h1>
 
-            <p className="text-lg lg:text-xl text-slate-300 font-medium mb-12 max-w-md">
-              From the Futsal court to the EVL spotlight — register now and
-              enter the Monsoon Smash auction pool.
+            <p className="hidden lg:block text-xl text-slate-950/85 font-semibold mb-12 max-w-md">
+              From the court to the EVL spotlight — register now and enter the
+              auction pool.
             </p>
 
-            <div className="border-t border-white/10 pt-8">
-              <div>
-                <div className="text-3xl font-black text-white mb-1">₹700</div>
-                <div className="text-xs text-slate-400 font-bold uppercase tracking-wider">
+            <div className="mt-3 lg:mt-0 lg:border-t border-slate-950/15 lg:pt-8">
+              <div className="inline-flex items-center gap-2 lg:inline-block bg-white/90 backdrop-blur-sm rounded-xl lg:rounded-2xl px-3 py-1.5 lg:px-6 lg:py-4 shadow-sm">
+                <div className="text-lg lg:text-3xl font-black text-slate-900 lg:mb-0.5">₹700</div>
+                <div className="text-xs text-slate-600 font-bold uppercase tracking-wider">
                   Player Entry Fee
                 </div>
               </div>
@@ -263,15 +328,144 @@ export default function RegisterPage() {
       </div>
 
       {/* Right Form Section */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 overflow-y-auto min-h-screen bg-[#0B1121] lg:bg-transparent shadow-[-20px_0_50px_rgba(0,0,0,0.5)]">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 overflow-y-auto lg:min-h-screen bg-[#FFFBF5]">
         <div className="w-full max-w-xl">
-          {/* Glassmorphism Card */}
-          <div className="bg-slate-900/60 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 lg:p-10 shadow-2xl relative overflow-hidden">
-            {/* Card ambient glow */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
+          <div className="bg-white border border-amber-200/80 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.16)] relative overflow-hidden">
+            <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
+            {!registrationOpen ? (
+              <div className="py-12 text-center space-y-5 relative z-10">
+                <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-600">
+                  <Lock className="w-8 h-8" />
+                </div>
+                <div className="space-y-2">
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest">
+                    {seasonLabel}
+                  </span>
+                  <h2 className="text-3xl font-black text-slate-900 tracking-tight uppercase">
+                    Registrations Closed
+                  </h2>
+                  <p className="text-sm text-slate-600 max-w-md mx-auto">
+                    Player entries for {seasonLabel} are currently closed. Check the player pool or match schedule while we prepare for the live auction!
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <Link
+                    href="/players"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md"
+                  >
+                    View Player Pool
+                  </Link>
+                  <Link
+                    href="/fixtures"
+                    className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
+                  >
+                    View Fixtures
+                  </Link>
+                </div>
+              </div>
+            ) : flow === "email_gate" ? (
+              <motion.form
+                key="email-gate"
+                onSubmit={handleEmailLogin}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="relative z-10 space-y-6 py-4"
+              >
+                <div className="border-b border-slate-100 pb-5">
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest mb-2">
+                    {seasonLabel} Registration
+                  </span>
+                  <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
+                    Player Login
+                  </h3>
+                  <p className="text-sm text-slate-600">
+                    Enter your email and click Login. Returning players confirm{" "}
+                    {seasonLabel} directly; new emails automatically open the signup form.
+                  </p>
+                </div>
+
+                {loginError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-700"
+                  >
+                    {loginError}
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="register-email-login"
+                    className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2"
+                  >
+                    Email Address <span className="text-rose-500 ml-0.5">*</span>
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <Mail className="w-5 h-5 text-slate-400" />
+                    </div>
+                    <input
+                      id="register-email-login"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="player@example.com"
+                      className={`${inputClass} pl-12 pr-4`}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loginLoading}
+                  className="w-full bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 disabled:opacity-60 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                >
+                  {loginLoading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Checking Email...
+                    </>
+                  ) : (
+                    <>
+                      Login <ArrowRight className="w-5 h-5" />
+                    </>
+                  )}
+                </button>
+
+                <div className="pt-3 border-t border-slate-100 text-center space-y-2.5">
+                  <p className="text-xs font-semibold text-slate-500">
+                    Playing in EVL for the first time?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cleaned = loginEmail.trim().toLowerCase();
+                      if (cleaned) {
+                        setFormData((prev) => ({ ...prev, email: cleaned }));
+                      }
+                      setLoginError("");
+                      setStep(1);
+                      setFlow("new_signup");
+                    }}
+                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs"
+                  >
+                    New Player? Register Now <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </motion.form>
+            ) : flow === "returning_player" && returningPlayer ? (
+              <ReturningPlayerPortal
+                initialPlayer={returningPlayer}
+                seasonLabel={seasonLabel}
+                inputClass={inputClass}
+                onResetToLogin={resetToEmailGate}
+              />
+            ) : (
             <AnimatePresence mode="wait">
-              {/* STEP 1: PERSONAL & PROFILE DETAILS */}
+              {/* STEP 1 */}
               {step === 1 && (
                 <motion.div
                   key="step1"
@@ -280,47 +474,48 @@ export default function RegisterPage() {
                   exit={{ opacity: 0, x: -20 }}
                   className="relative z-10 space-y-6"
                 >
-                  {/* Header */}
-                  <div className="flex justify-between items-end mb-8 border-b border-white/10 pb-6">
+                  <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 mb-6 border-b border-slate-100 pb-6">
                     <div>
-                      <h3 className="text-2xl font-black text-white tracking-tight mb-1">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                        New Player Signup
+                      </span>
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-1">
                         Player Registration
                       </h3>
-                      <p className="text-sm text-slate-400">
-                        If already registered,
-                        <br /> please proceed to LOGIN to view your profile
-                        &#10132;
+                      <p className="text-sm text-slate-600">
+                        Complete the registration form below to join {seasonLabel}.
                       </p>
                     </div>
                     <div>
                       <button
-                        onClick={() => window.open("/players/login", "_SELF")}
-                        className="px-8 py-4 rounded-xl bg-gold hover:bg-yellow-400 text-background font-bold shadow-[0_0_30px_rgba(250,204,21,0.3)] transition-all flex items-center gap-2 hover:-translate-y-1"
+                        type="button"
+                        onClick={resetToEmailGate}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-all"
                       >
-                        LOGIN
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        Back to Login
                       </button>
                     </div>
                   </div>
 
                   {/* Progress bar */}
                   <div className="flex items-center gap-2 mb-6">
-                    <div className="h-1.5 flex-1 rounded-full bg-blue-500 transition-all duration-300" />
-                    <div className="h-1.5 flex-1 rounded-full bg-slate-700 transition-all duration-300" />
-                    <span className="text-xs font-bold text-slate-400 whitespace-nowrap ml-2">
+                    <div className="h-1.5 flex-1 rounded-full bg-orange-500 transition-all duration-300" />
+                    <div className="h-1.5 flex-1 rounded-full bg-slate-200 transition-all duration-300" />
+                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap ml-2">
                       STEP 1 OF 2
                     </span>
                   </div>
 
                   {/* Form Grid */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                    {/* Full Name */}
                     <div className="lg:col-span-2">
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Full Name <span className="text-red-500 ml-0.5">*</span>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Full Name <span className="text-rose-500 ml-0.5">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <User className="w-5 h-5 text-slate-500" />
+                          <User className="w-5 h-5 text-slate-400" />
                         </div>
                         <input
                           required
@@ -329,20 +524,18 @@ export default function RegisterPage() {
                           onChange={handleInputChange}
                           type="text"
                           placeholder="Enter your full name"
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
+                          className={`${inputClass} pl-12 pr-4`}
                         />
                       </div>
                     </div>
 
-                    {/* Email */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Email Address{" "}
-                        <span className="text-red-500 ml-0.5">*</span>
+                    <div className="lg:col-span-2">
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Email Address <span className="text-rose-500 ml-0.5">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <Mail className="w-5 h-5 text-slate-500" />
+                          <Mail className="w-5 h-5 text-slate-400" />
                         </div>
                         <input
                           required
@@ -351,49 +544,27 @@ export default function RegisterPage() {
                           onChange={handleInputChange}
                           type="email"
                           placeholder="you@domain.com"
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
+                          className={`${inputClass} pl-12 pr-4`}
                         />
                       </div>
                     </div>
 
-                    {/* Password */}
                     <div>
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Password <span className="text-red-500 ml-0.5">*</span>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Gender <span className="text-rose-500 ml-0.5">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <Lock className="w-5 h-5 text-slate-500" />
-                        </div>
-                        <input
-                          required
-                          name="password"
-                          value={formData.password}
-                          onChange={handleInputChange}
-                          type="password"
-                          placeholder="Min 6 characters"
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Gender Selection */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Gender <span className="text-red-500 ml-0.5">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <Users className="w-5 h-5 text-slate-500" />
+                          <Users className="w-5 h-5 text-slate-400" />
                         </div>
                         <select
                           required
                           name="gender"
                           value={formData.gender}
                           onChange={handleInputChange}
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all appearance-none cursor-pointer"
+                          className={`${inputClass} pl-12 pr-4 appearance-none cursor-pointer`}
                         >
-                          <option value="" disabled className="text-gray-500">
+                          <option value="" disabled>
                             Select Gender
                           </option>
                           <option value="Male">Male</option>
@@ -402,42 +573,37 @@ export default function RegisterPage() {
                       </div>
                     </div>
 
-                    {/* Age */}
                     <div>
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Age <span className="text-red-500 ml-0.5">*</span>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Age <span className="text-rose-500 ml-0.5">*</span>
                       </label>
-                      <div className="relative">
-                        <input
-                          required
-                          name="age"
-                          value={formData.age}
-                          onChange={handleInputChange}
-                          type="number"
-                          placeholder="15 and above"
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
-                        />
-                      </div>
+                      <input
+                        required
+                        name="age"
+                        value={formData.age}
+                        onChange={handleInputChange}
+                        type="number"
+                        placeholder="15 and above"
+                        className={`${inputClass} px-4`}
+                      />
                     </div>
 
-                    {/* Prior Volleyball Play Experience */}
                     <div className="lg:col-span-2">
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Volleyball Experience{" "}
-                        <span className="text-red-500 ml-0.5">*</span>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Volleyball Experience <span className="text-rose-500 ml-0.5">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <Award className="w-5 h-5 text-slate-500" />
+                          <Award className="w-5 h-5 text-slate-400" />
                         </div>
                         <select
                           required
                           name="experience"
                           value={formData.experience}
                           onChange={handleInputChange}
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all appearance-none cursor-pointer"
+                          className={`${inputClass} pl-12 pr-4 appearance-none cursor-pointer`}
                         >
-                          <option value="" disabled className="text-gray-500">
+                          <option value="" disabled>
                             Select Experience Level
                           </option>
                           <option value="Played prior">Played prior</option>
@@ -448,24 +614,23 @@ export default function RegisterPage() {
                       </div>
                     </div>
 
-                    {/* Wing and Flat Number */}
                     <div className="flex gap-4 lg:col-span-2">
                       <div className="w-1/2">
-                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                          Wing <span className="text-red-500 ml-0.5">*</span>
+                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                          Wing <span className="text-rose-500 ml-0.5">*</span>
                         </label>
                         <div className="relative">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <Building2 className="w-4 h-4 text-slate-500" />
+                            <Building2 className="w-4 h-4 text-slate-400" />
                           </div>
                           <select
                             required
                             name="wing"
                             value={formData.wing}
                             onChange={handleInputChange}
-                            className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-9 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all appearance-none cursor-pointer"
+                            className={`${inputClass} pl-9 pr-4 appearance-none cursor-pointer`}
                           >
-                            <option value="" disabled className="text-gray-500">
+                            <option value="" disabled>
                               Wing
                             </option>
                             <option value="A">A</option>
@@ -476,13 +641,12 @@ export default function RegisterPage() {
                         </div>
                       </div>
                       <div className="w-1/2">
-                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                          Flat No.{" "}
-                          <span className="text-red-500 ml-0.5">*</span>
+                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                          Flat No. <span className="text-rose-500 ml-0.5">*</span>
                         </label>
                         <div className="relative">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <Hash className="w-4 h-4 text-slate-500" />
+                            <Hash className="w-4 h-4 text-slate-400" />
                           </div>
                           <input
                             required
@@ -491,21 +655,19 @@ export default function RegisterPage() {
                             onChange={handleInputChange}
                             type="text"
                             placeholder="101"
-                            className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-9 pr-2 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
+                            className={`${inputClass} pl-9 pr-2`}
                           />
                         </div>
                       </div>
                     </div>
 
-                    {/* Phone Number */}
                     <div className="lg:col-span-2">
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Phone Number{" "}
-                        <span className="text-red-500 ml-0.5">*</span>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Phone Number <span className="text-rose-500 ml-0.5">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <Phone className="w-5 h-5 text-slate-500" />
+                          <Phone className="w-5 h-5 text-slate-400" />
                         </div>
                         <input
                           required
@@ -514,25 +676,29 @@ export default function RegisterPage() {
                           onChange={handleInputChange}
                           type="tel"
                           placeholder="10-digit mobile number"
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
+                          className={`${inputClass} pl-12 pr-4`}
                         />
                       </div>
                     </div>
 
-                    {/* Photo Upload */}
                     <div className="lg:col-span-2 pt-2">
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Player Photo{" "}
-                        <span className="text-red-500 ml-0.5">*</span>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Player Photo <span className="text-rose-500 ml-0.5">*</span>
                       </label>
 
                       <label
                         htmlFor="photo-upload"
-                        className={`flex items-center gap-6 p-4 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${photoPreview ? "border-blue-500/50 bg-blue-500/5" : "border-slate-700 hover:border-slate-500 bg-slate-800/30"}`}
+                        className={`flex items-center gap-6 p-4 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${
+                          photoPreview
+                            ? "border-orange-400 bg-amber-50/70"
+                            : "border-slate-300 hover:border-orange-400 bg-amber-50/30"
+                        }`}
                       >
                         <div className="relative w-20 h-20 shrink-0">
                           <div
-                            className={`absolute inset-0 rounded-full border-2 ${photoPreview ? "border-blue-500" : "border-slate-600"} overflow-hidden shadow-lg flex items-center justify-center bg-slate-900`}
+                            className={`absolute inset-0 rounded-full border-2 ${
+                              photoPreview ? "border-orange-500" : "border-slate-300"
+                            } overflow-hidden shadow-sm flex items-center justify-center bg-white`}
                           >
                             {photoPreview ? (
                               <img
@@ -541,28 +707,24 @@ export default function RegisterPage() {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <ImageIcon className="w-8 h-8 text-slate-600" />
+                              <ImageIcon className="w-8 h-8 text-slate-400" />
                             )}
                           </div>
                           {photoPreview && (
-                            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-blue-500 rounded-full border-2 border-slate-900 flex items-center justify-center text-white">
+                            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center text-white">
                               <CheckCircle2 className="w-4 h-4" />
                             </div>
                           )}
                         </div>
 
                         <div className="flex-grow">
-                          <h4 className="text-sm font-bold text-white mb-1">
-                            {photoPreview
-                              ? "Photo Selected & Compressed"
-                              : "Upload Photo"}
+                          <h4 className="text-sm font-bold text-slate-900 mb-1">
+                            {photoPreview ? "Photo Selected & Compressed" : "Upload Photo"}
                           </h4>
-                          <p className="text-xs text-slate-400 mb-2">
-                            {photoPreview
-                              ? "Click to change photo"
-                              : "Browse player profile photo"}
+                          <p className="text-xs text-slate-600 mb-2">
+                            {photoPreview ? "Click to change photo" : "Browse player profile photo"}
                           </p>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2 py-1 rounded">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-orange-700 bg-amber-100 px-2.5 py-1 rounded">
                             <UploadCloud className="w-3 h-3" /> Auto-Optimized
                           </span>
                         </div>
@@ -580,14 +742,14 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="w-full mt-6 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.3)] transition-all hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(37,99,235,0.5)] active:scale-[0.98] flex items-center justify-center gap-2"
+                    className="w-full mt-6 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                   >
                     Continue to Jersey Details <ChevronRight className="w-5 h-5" />
                   </button>
                 </motion.div>
               )}
 
-              {/* STEP 2: JERSEY DETAILS & SIZE CHART */}
+              {/* STEP 2 */}
               {step === 2 && (
                 <motion.form
                   key="step2"
@@ -597,37 +759,33 @@ export default function RegisterPage() {
                   exit={{ opacity: 0, x: -20 }}
                   className="relative z-10 space-y-6"
                 >
-                  {/* Header */}
-                  <div className="flex justify-between items-end mb-8 border-b border-white/10 pb-6">
+                  <div className="flex justify-between items-end mb-6 border-b border-slate-100 pb-6">
                     <div>
-                      <h3 className="text-2xl font-black text-white tracking-tight mb-1">
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-1">
                         Jersey Selection
                       </h3>
-                      <p className="text-sm text-slate-400">
+                      <p className="text-sm text-slate-600">
                         Specify your custom jersey preferences.
                       </p>
                     </div>
                   </div>
 
-                  {/* Progress bar */}
                   <div className="flex items-center gap-2 mb-6">
-                    <div className="h-1.5 flex-1 rounded-full bg-blue-500 transition-all duration-300" />
-                    <div className="h-1.5 flex-1 rounded-full bg-blue-500 transition-all duration-300" />
-                    <span className="text-xs font-bold text-slate-400 whitespace-nowrap ml-2">
+                    <div className="h-1.5 flex-1 rounded-full bg-orange-500 transition-all duration-300" />
+                    <div className="h-1.5 flex-1 rounded-full bg-orange-500 transition-all duration-300" />
+                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap ml-2">
                       STEP 2 OF 2
                     </span>
                   </div>
 
-                  {/* Form Grid */}
                   <div className="grid grid-cols-1 gap-5">
-                    {/* Jersey Name */}
                     <div>
-                      <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Jersey Name <span className="text-red-500 ml-0.5">*</span>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                        Jersey Name <span className="text-rose-500 ml-0.5">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <Shirt className="w-5 h-5 text-slate-500" />
+                          <Shirt className="w-5 h-5 text-slate-400" />
                         </div>
                         <input
                           required
@@ -636,44 +794,40 @@ export default function RegisterPage() {
                           onChange={handleInputChange}
                           type="text"
                           placeholder="Name on back"
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
+                          className={`${inputClass} pl-12 pr-4`}
                         />
                       </div>
                     </div>
 
-                    {/* Jersey Size & Number */}
                     <div className="flex gap-4">
                       <div className="w-1/2">
-                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                          Size <span className="text-red-500 ml-0.5">*</span>
+                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                          Size <span className="text-rose-500 ml-0.5">*</span>
                         </label>
                         <select
                           required
                           name="jerseySize"
                           value={formData.jerseySize}
                           onChange={handleInputChange}
-                          className="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all appearance-none cursor-pointer"
+                          className={`${inputClass} px-4 appearance-none cursor-pointer`}
                         >
-                          <option value="" disabled className="text-gray-500">
+                          <option value="" disabled>
                             Size
                           </option>
-                          <option value="S">S (Small)</option>
-                          <option value="M">M (Medium)</option>
-                          <option value="L">L (Large)</option>
-                          <option value="XL">XL</option>
-                          <option value="2XL">2 XL</option>
-                          <option value="3XL">3 XL</option>
-                          <option value="4XL">4 XL</option>
-                          <option value="5XL">5 XL</option>
+                          {JERSEY_SIZE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div className="w-1/2">
-                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                          No. <span className="text-red-500 ml-0.5">*</span>
+                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                          No. <span className="text-rose-500 ml-0.5">*</span>
                         </label>
                         <div className="relative">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <Hash className="w-4 h-4 text-slate-500" />
+                            <Hash className="w-4 h-4 text-slate-400" />
                           </div>
                           <input
                             required
@@ -682,67 +836,26 @@ export default function RegisterPage() {
                             onChange={handleInputChange}
                             type="number"
                             placeholder="10"
-                            className="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-9 pr-2 py-3.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:bg-slate-800 transition-all shadow-inner"
+                            className={`${inputClass} pl-9 pr-2`}
                           />
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Jersey Size Chart Table */}
-                  <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 overflow-hidden">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Shirt className="w-4 h-4 text-blue-400" />
-                      <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                        Jersey Size Chart (Inches)
-                      </span>
-                    </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs border-collapse">
-                        <thead>
-                          <tr className="border-b border-slate-700 text-slate-400 font-bold uppercase tracking-wider">
-                            <th className="py-2 px-3">Size</th>
-                            <th className="py-2 px-3 text-right">Chest</th>
-                            <th className="py-2 px-3 text-right">Length</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800 text-slate-300 font-medium">
-                          {[
-                            { size: "SMALL (S)", chest: "38\"", length: "26\"" },
-                            { size: "MEDIUM (M)", chest: "40\"", length: "27\"" },
-                            { size: "LARGE (L)", chest: "42\"", length: "28\"" },
-                            { size: "XL", chest: "44\"", length: "29\"" },
-                            { size: "2 XL (XXL)", chest: "46\"", length: "30\"" },
-                            { size: "3 XL (3XL)", chest: "48\"", length: "31\"" },
-                            { size: "4 XL (4XL)", chest: "50\"", length: "31\"" },
-                            { size: "5 XL (5XL)", chest: "54\"", length: "31\"" },
-                          ].map((row, idx) => (
-                            <tr key={idx} className="hover:bg-slate-800/30 transition-colors">
-                              <td className="py-2 px-3 font-bold text-white">{row.size}</td>
-                              <td className="py-2 px-3 text-right">{row.chest}</td>
-                              <td className="py-2 px-3 text-right">{row.length}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="mt-2 text-[10px] text-slate-500 italic text-center">
-                      * All measurements are in inches.
-                    </div>
-                  </div>
+                  <JerseySizeChart />
 
                   {/* Cash Details Alert */}
-                  <div className="bg-slate-800/40 border border-emerald-500/20 rounded-2xl p-6 text-left shadow-inner relative overflow-hidden mt-6">
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 blur-[20px] rounded-full pointer-events-none" />
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-left relative overflow-hidden mt-6">
                     <div className="flex items-start gap-4">
-                      <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0 font-black">
+                      <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0 font-black">
                         💵
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-white mb-1">
+                        <h4 className="text-sm font-bold text-slate-900 mb-1">
                           CONFIRM YOUR ENTRY
                         </h4>
-                        <p className="text-xs text-slate-400 leading-relaxed">
+                        <p className="text-xs text-slate-600 leading-relaxed">
                           Complete your ₹700 registration fee in cash through
                           the EVL coordinators below:
                           <br />
@@ -750,35 +863,31 @@ export default function RegisterPage() {
                           Parth Thakker <br />
                           Tanish Gupta
                         </p>
-                        <p className="text-xs text-emerald-400 font-bold mt-2">
-                          Player profiles will be approved after payment
-                          confirmation.
+                        <p className="text-xs text-emerald-700 font-bold mt-2">
+                          Player profiles will be approved after payment confirmation.
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
                   <div className="flex gap-4">
                     <button
                       type="button"
                       onClick={() => setStep(1)}
-                      className="w-1/3 bg-slate-800 border border-slate-700 hover:bg-slate-700 text-white font-bold py-4 rounded-xl transition-all"
+                      className="w-1/3 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-800 font-bold py-4 rounded-xl transition-all"
                     >
                       Back
                     </button>
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-2/3 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.3)] transition-all hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(37,99,235,0.5)] active:scale-[0.98] flex items-center justify-center gap-2"
+                      className="w-2/3 px-3 text-sm sm:text-base bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                     >
                       {isSubmitting ? (
-                        <span className="animate-pulse">
-                          Submitting Profile...
-                        </span>
+                        <span className="animate-pulse">Submitting Profile...</span>
                       ) : (
                         <>
-                          Submit Registration <CheckCircle2 className="w-5 h-5" />
+                          Submit Registration <CheckCircle2 className="w-5 h-5 shrink-0" />
                         </>
                       )}
                     </button>
@@ -786,7 +895,7 @@ export default function RegisterPage() {
                 </motion.form>
               )}
 
-              {/* SUCCESS PAGE */}
+              {/* STEP 3 */}
               {step === 3 && (
                 <motion.div
                   key="success"
@@ -794,45 +903,46 @@ export default function RegisterPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="relative z-10 text-center py-12 space-y-6"
                 >
-                  <div className="w-24 h-24 bg-green-500/20 border-2 border-green-500 rounded-full flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(34,197,94,0.3)]">
-                    <CheckCircle2 className="w-12 h-12 text-green-400" />
+                  <div className="w-24 h-24 bg-emerald-50 border-2 border-emerald-500 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
+                    <CheckCircle2 className="w-12 h-12 text-emerald-600" />
                   </div>
 
                   <div>
-                    <h3 className="text-3xl font-black text-white uppercase tracking-tight mb-2">
+                    <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tight mb-2">
                       REGISTRATION COMPLETE
                     </h3>
-                    <p className="text-slate-400 text-sm max-w-xs mx-auto">
-                      Your player profile has been saved successfully. To
-                      confirm your eligibility, please pay the ₹700 entry fee in
-                      cash to the EVL coordinators.
+                    <p className="text-slate-600 text-sm max-w-xs mx-auto">
+                      Your player profile has been saved successfully. To confirm
+                      your eligibility, please pay the ₹700 entry fee in cash to
+                      the EVL coordinators.
                     </p>
                   </div>
 
-                  <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-4 my-8 text-left max-w-sm mx-auto">
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">
+                  <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 my-8 text-left max-w-sm mx-auto">
+                    <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">
                       Player
                     </p>
-                    <p className="text-lg font-black text-white">
+                    <p className="text-lg font-black text-slate-900">
                       {formData.fullName}
                     </p>
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-3 mb-1">
+                    <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mt-3 mb-1">
                       Payment Mode
                     </p>
-                    <p className="text-sm font-semibold text-emerald-400">
+                    <p className="text-sm font-semibold text-emerald-700">
                       Cash Payment (Pending Verification)
                     </p>
                   </div>
 
                   <button
                     onClick={() => window.open("/players/login", "_self")}
-                    className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black uppercase tracking-widest py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.3)] transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                    className="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                   >
                     RETURN TO PLAYER LOGIN
                   </button>
                 </motion.div>
               )}
             </AnimatePresence>
+            )}
           </div>
         </div>
       </div>

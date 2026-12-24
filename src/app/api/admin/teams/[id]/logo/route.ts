@@ -1,49 +1,58 @@
-import { NextResponse } from 'next/server'
-import { requireAdmin, unauthorizedResponse } from '@/lib/admin-auth'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db, teams } from "@/db";
+import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { isR2Configured, uploadToR2 } from "@/lib/r2";
+import { revalidatePublicData } from "@/lib/public-cache";
+import { publishAblyEvent } from "@/lib/ably-server";
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const formData = await request.formData()
-    const file = formData.get('logo') as File | null
+    const formData = await request.formData();
+    const file = formData.get("file") as File | null;
     if (!file) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+      return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    const ext = file.name.split('.').pop() || 'png'
-    const fileName = `${params.id}.${ext}`
-    const buffer = Buffer.from(await file.arrayBuffer())
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const contentType = file.type || "image/png";
+    const ext = file.name.split(".").pop() || "png";
 
-    // Upload to Supabase Storage (bucket: team-logos, must be public)
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from('team-logos')
-      .upload(fileName, buffer, {
-        contentType: file.type || 'image/png',
-        upsert: true,
-      })
+    let publicUrl: string;
+    if (isR2Configured()) {
+      publicUrl = await uploadToR2(
+        "team-logos",
+        `team-${params.id}-${Date.now()}.${ext}`,
+        buffer,
+        contentType
+      );
+    } else {
+      publicUrl = `data:${contentType};base64,${buffer.toString("base64")}`;
+    }
 
-    if (uploadError) throw uploadError
+    const [updated] = await db
+      .update(teams)
+      .set({ logo_url: publicUrl })
+      .where(eq(teams.id, params.id))
+      .returning();
 
-    // Get the public URL
-    const { data: urlData } = supabaseAdmin.storage
-      .from('team-logos')
-      .getPublicUrl(fileName)
+    if (!updated) {
+      return NextResponse.json({ error: "Team not found" }, { status: 404 });
+    }
 
-    const logo_url = urlData.publicUrl
-
-    // Update the team record with the new public URL
-    const { data, error } = await supabaseAdmin
-      .from('teams')
-      .update({ logo_url })
-      .eq('id', params.id)
-      .select()
-      .single()
-    if (error) throw error
-
-    return NextResponse.json(data)
+    revalidatePublicData();
+    await publishAblyEvent("evl_auction_sync", "full_sync", {
+      reason: "team_logo_updated",
+      teamId: params.id,
+    });
+    return NextResponse.json(updated);
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }

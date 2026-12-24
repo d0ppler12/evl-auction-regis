@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Rajdhani } from "next/font/google";
 import "./globals.css";
 
-const rajdhani = Rajdhani({ 
+const rajdhani = Rajdhani({
   subsets: ["latin"],
-  weight: ['300', '400', '500', '600', '700']
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-rajdhani",
 });
 
 export const metadata: Metadata = {
@@ -18,9 +19,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body
-        className={`${rajdhani.className} min-h-screen bg-slate-900 text-slate-50 antialiased`}
+        className={`${rajdhani.className} ${rajdhani.variable} min-h-screen bg-[#FFFBF5] text-slate-900 antialiased selection:bg-amber-300 selection:text-slate-950`}
       >
         {children}
       </body>

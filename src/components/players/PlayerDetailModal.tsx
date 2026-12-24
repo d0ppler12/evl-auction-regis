@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { X, Trophy, Activity, Target, Shield, Zap, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
+import { X, Trophy, Medal } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
+import { getPlayerHonors } from "@/lib/evl-honors";
 import type { PlayerPoolItem } from "./PlayerPoolCard";
 
 export type PlayerDetail = PlayerPoolItem & {
@@ -23,16 +24,16 @@ function statusBadge(status: string) {
   if (status === "sold")
     return {
       label: "SOLD",
-      cls: "bg-emerald-500/25 text-emerald-300 border-emerald-400/50",
+      cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
     };
   if (status === "in_auction")
     return {
       label: "AVAILABLE",
-      cls: "bg-blue-500/25 text-blue-200 border-blue-400/50",
+      cls: "bg-red-50 text-red-700 border-red-200",
     };
   return {
     label: "UNSOLD",
-    cls: "bg-red-500/25 text-red-300 border-red-400/50",
+    cls: "bg-amber-50 text-amber-800 border-amber-200",
   };
 }
 
@@ -49,6 +50,9 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
   }, [player, onClose]);
 
   const badge = player ? statusBadge(player.auction_status || "unsold") : null;
+  const honors = player
+    ? getPlayerHonors(player.season_history, player.previous_team?.name)
+    : [];
 
   return (
     <AnimatePresence>
@@ -60,7 +64,7 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
           exit={{ opacity: 0 }}
         >
           <motion.div
-            className="absolute inset-0 bg-[#020617]/90 backdrop-blur-xl"
+            className="absolute inset-0 bg-slate-900/50 backdrop-blur-md"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -70,7 +74,7 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
           <motion.div
             role="dialog"
             aria-modal="true"
-            className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-blue-500/30 bg-gradient-to-b from-[#0f1a2e] via-[#0b1121] to-[#060a14] shadow-[0_0_80px_rgba(37,99,235,0.2)]"
+            className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-amber-200 bg-white shadow-2xl"
             initial={{ opacity: 0, scale: 0.92, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
@@ -79,36 +83,34 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
           >
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 hover:border-blue-400/40 transition-all"
+              className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/90 border border-amber-200 text-slate-600 hover:text-slate-900 hover:bg-amber-50 transition-all shadow-sm"
               aria-label="Close"
             >
               <X className="w-6 h-6" />
             </button>
 
             {/* Hero */}
-            <div className="relative overflow-hidden rounded-t-3xl px-6 sm:px-10 pt-10 pb-8 border-b border-white/10">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-transparent to-indigo-900/30" />
-              <div className="absolute top-0 right-0 w-72 h-72 bg-blue-500/15 blur-[100px] rounded-full" />
+            <div className="relative overflow-hidden rounded-t-3xl px-6 sm:px-10 pt-10 pb-8 border-b border-amber-100 bg-gradient-to-br from-amber-50 via-white to-orange-50/70">
               {player.jersey_number != null && (
-                <span className="absolute right-8 top-6 text-[120px] sm:text-[160px] font-black text-white/[0.04] font-display leading-none select-none pointer-events-none">
+                <span className="absolute right-8 top-6 text-[120px] sm:text-[160px] font-black text-orange-900/[0.06] font-display leading-none select-none pointer-events-none">
                   {player.jersey_number}
                 </span>
               )}
 
               <div className="relative flex flex-col sm:flex-row gap-8 items-center sm:items-end">
                 <div className="relative shrink-0">
-                  <div className="absolute -inset-2 bg-blue-500/40 blur-2xl rounded-3xl opacity-60" />
-                  <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-2xl border-2 border-blue-400/50 overflow-hidden bg-[#1a2744] shadow-2xl">
+                  <div className="absolute -inset-2 bg-amber-300/35 blur-xl rounded-3xl" />
+                  <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-2xl border-2 border-amber-200 overflow-hidden bg-amber-50 shadow-lg">
                     {player.photo_url && player.photo_url !== "placeholder" ? (
-                    <Image
-                      src={player.photo_url}
-                      alt={player.full_name}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                    />
-                  ) : (
-                      <div className="w-full h-full flex items-center justify-center text-5xl font-black text-blue-400 font-display">
+                      <Image
+                        src={player.photo_url}
+                        alt={player.full_name}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-5xl font-black text-orange-600 font-display">
                         {player.full_name?.charAt(0)}
                       </div>
                     )}
@@ -116,42 +118,63 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                 </div>
 
                 <div className="flex-1 text-center sm:text-left pb-2">
-                  <span
-                    className={`inline-block mb-3 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg border ${badge?.cls}`}
-                  >
-                    {badge?.label}
-                  </span>
-                  <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight mb-2">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-3">
+                    <span
+                      className={`inline-block text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg border ${badge?.cls}`}
+                    >
+                      {badge?.label}
+                    </span>
+                    {honors.map((honor) => (
+                      <span
+                        key={honor.label}
+                        className={`inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-lg border shadow-sm ${
+                          honor.tone === "winner"
+                            ? "bg-gradient-to-r from-amber-100 to-yellow-100 border-amber-300 text-amber-900"
+                            : "bg-gradient-to-r from-slate-100 to-orange-50 border-orange-300 text-slate-800"
+                        }`}
+                      >
+                        {honor.tone === "winner" ? (
+                          <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                        ) : (
+                          <Medal className="w-3.5 h-3.5 text-orange-600" />
+                        )}
+                        {honor.label}
+                      </span>
+                    ))}
+                  </div>
+                  <h2 className="text-3xl sm:text-4xl font-black text-slate-900 uppercase tracking-tight mb-2">
                     {player.full_name}
                   </h2>
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-slate-300">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-slate-700">
                     {player.teams?.logo_url && (
-                      <div className="relative w-8 h-8 rounded overflow-hidden"><Image
-                        src={player.teams.logo_url}
-                        alt="Team logo"
-                        fill
-                        className="object-cover"
-                        sizes="32px"
-                      /></div>
+                      <div className="relative w-8 h-8 rounded overflow-hidden border border-slate-200">
+                        <Image
+                          src={player.teams.logo_url}
+                          alt="Team logo"
+                          fill
+                          className="object-cover"
+                          sizes="32px"
+                        />
+                      </div>
                     )}
-                    <span className="font-bold text-blue-300 uppercase tracking-wider text-sm">
+                    <span className="font-bold text-orange-600 uppercase tracking-wider text-sm">
                       {player.teams?.name || "No Team"}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-4 mt-6 justify-center sm:justify-start">
-                    <div className="px-5 py-3 rounded-xl bg-black/40 border border-blue-500/20">
+                    <div className="px-5 py-3 rounded-xl bg-white border border-amber-200 shadow-sm">
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
                         Base Price
                       </p>
-                      <p className="text-xl font-mono font-black text-blue-300">
+                      <p className="text-xl font-mono font-black text-slate-900">
                         {(player.base_price ?? 0).toLocaleString()} PTS
                       </p>
                     </div>
-                    <div className="px-5 py-3 rounded-xl bg-black/40 border border-amber-500/20">
+                    <div className="px-5 py-3 rounded-xl bg-amber-50/80 border border-orange-200 shadow-sm">
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
                         Current Bid
                       </p>
-                      <p className="text-xl font-mono font-black text-amber-300">
+                      <p className="text-xl font-mono font-black text-orange-600">
                         {player.currentBid != null
                           ? `${player.currentBid.toLocaleString()} PTS`
                           : "—"}
@@ -163,30 +186,28 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
             </div>
 
             {/* Details */}
-            <div className="px-6 sm:px-10 py-8 space-y-8">
+            <div className="px-6 sm:px-10 py-8 space-y-8 bg-[#FFFBF5]">
               <div>
-                <h3 className="text-xs font-black text-blue-400 uppercase tracking-[0.2em] mb-4">
+                <h3 className="text-xs font-black text-orange-700 uppercase tracking-[0.2em] mb-4">
                   Player Profile
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {[
                     { label: "Age", value: player.age ?? "—" },
-                    // { label: "Height", value: "—" },
                     {
                       label: "Wing / Building",
                       value: player.wing_building || "—",
                     },
                     { label: "Jersey Size", value: player.jersey_size || "—" },
-                    // { label: "Experience", value: player.volleyball_experience || player.previous_tournament_experience || "—" },
                   ].map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-xl bg-white/[0.03] border border-white/10 p-4 hover:border-blue-500/25 transition-colors"
+                      className="rounded-xl bg-white border border-amber-200/70 p-4 hover:border-orange-300 transition-colors shadow-sm"
                     >
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">
                         {item.label}
                       </p>
-                      <p className="text-sm font-bold text-white">
+                      <p className="text-sm font-bold text-slate-900">
                         {item.value}
                       </p>
                     </div>
@@ -194,26 +215,101 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                 </div>
               </div>
 
+              {(Array.isArray(player.season_history) &&
+              player.season_history.length > 0) ? (
+                <div className="space-y-2.5">
+                  <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest">
+                    Career History
+                  </p>
+                  {player.season_history.map((h) => (
+                    <div
+                      key={h.season}
+                      className="rounded-2xl bg-amber-50/60 border border-amber-200 p-4 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3">
+                        {h.team_logo_url && (
+                          <img
+                            src={h.team_logo_url}
+                            alt={h.team_name}
+                            className="w-10 h-10 object-contain rounded-lg bg-white border border-amber-200 p-1"
+                          />
+                        )}
+                        <div>
+                          <p className="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-0.5">
+                            {h.season}
+                          </p>
+                          <p className="text-slate-900 text-sm font-black uppercase">
+                            {h.team_name}
+                          </p>
+                        </div>
+                      </div>
+                      {h.sold_price != null && (
+                        <div className="text-right">
+                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                            Sold Price
+                          </p>
+                          <p className="text-lg font-mono font-black text-amber-600">
+                            ₹{Number(h.sold_price).toLocaleString()}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                player.previous_team && (
+                  <div className="rounded-2xl bg-amber-50/60 border border-amber-200 p-5 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      {player.previous_team.logo_url && (
+                        <img
+                          src={player.previous_team.logo_url}
+                          alt={player.previous_team.name}
+                          className="w-10 h-10 object-contain rounded-lg bg-white border border-amber-200 p-1"
+                        />
+                      )}
+                      <div>
+                        <p className="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-0.5">
+                          Previous Season (EVL 3.0)
+                        </p>
+                        <p className="text-slate-900 text-sm font-black uppercase">
+                          {player.previous_team.name}
+                        </p>
+                      </div>
+                    </div>
+                    {player.previous_sold_price != null && (
+                      <div className="text-right">
+                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                          Prev Price
+                        </p>
+                        <p className="text-lg font-mono font-black text-amber-600">
+                          ₹{player.previous_sold_price.toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )
+              )}
+
               {player.teams?.owner_name && (
-                <div className="rounded-2xl bg-gradient-to-r from-blue-600/10 to-transparent border border-blue-500/20 p-5">
-                  <p className="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-2">
+                <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-5">
+                  <p className="text-[10px] font-bold text-orange-700 uppercase tracking-widest mb-2">
                     Team
                   </p>
-                  <p className="text-slate-200 text-sm leading-relaxed italic">
+                  <p className="text-slate-800 text-sm leading-relaxed font-semibold">
                     &ldquo;{player.teams.name}&rdquo;
                   </p>
                 </div>
               )}
 
               <div>
-                <h3 className="text-xs font-black text-blue-400 uppercase tracking-[0.2em] mb-4">
+                <h3 className="text-xs font-black text-orange-700 uppercase tracking-[0.2em] mb-4">
                   Season Stats
                 </h3>
-                <div className="rounded-2xl bg-gradient-to-br from-blue-600/15 to-indigo-900/20 border border-blue-500/25 p-8 text-center max-w-xs">
-                  <p className="text-5xl font-black font-mono text-white mb-1">
+                <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-8 text-center max-w-xs shadow-sm">
+                  <p className="text-5xl font-black font-mono text-slate-900 mb-1">
                     {player.matchesPlayed ?? 0}
                   </p>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                  <p className="text-xs font-bold text-slate-600 uppercase tracking-widest">
                     Matches Played
                   </p>
                 </div>

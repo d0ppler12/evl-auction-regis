@@ -10,7 +10,7 @@ export default function YouTubeLiveScoreLayout({
         ONLY on this specific page, overriding the default bg-slate-900
       */}
       <style dangerouslySetInnerHTML={{ __html: `
-        body { background-color: transparent !important; }
+        html, body { background: transparent !important; background-color: transparent !important; background-image: none !important; }
       `}} />
       {children}
     </div>

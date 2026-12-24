@@ -1,407 +1,532 @@
-import { NextResponse } from 'next/server'
-import { requireAdmin, unauthorizedResponse } from '@/lib/admin-auth'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { NextRequest, NextResponse } from "next/server";
+import { asc, eq } from "drizzle-orm";
+import { db, auctionOrder, auctionState, bids, players, teams } from "@/db";
+import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { publishAblyEvent } from "@/lib/ably-server";
+import { revalidatePublicData } from "@/lib/public-cache";
+import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic";
+
+const PUBLIC_PLAYER_PROJECTION = {
+  id: players.id,
+  full_name: players.full_name,
+  photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
+  auction_status: players.auction_status,
+  base_price: players.base_price,
+  team_id: players.team_id,
+  sold_price: players.sold_price,
+  jersey_number: players.jersey_number,
+  wing_building: players.wing_building,
+  volleyball_experience: players.volleyball_experience,
+  previous_tournament_experience: players.previous_tournament_experience,
+  playing_position: players.playing_position,
+  age: players.age,
+  status: players.status,
+  created_at: players.created_at,
+};
 
 export async function GET() {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const [playersRes, teamsRes, stateRes] = await Promise.all([
-      supabaseAdmin.from('players').select('id, full_name, photo_url, auction_status, base_price, team_id, sold_price, jersey_number, wing_building, volleyball_experience, status, created_at'),
-      supabaseAdmin.from('teams').select('id, name, logo_url, color_theme, purse_remaining, total_purse, owner_name, group_name').order('name'),
-      supabaseAdmin.from('auction_state').select('*').eq('id', 1).maybeSingle(),
-    ])
-    if (playersRes.error) throw playersRes.error
-    if (teamsRes.error) throw teamsRes.error
-
-    let stateResData = stateRes.data
-    
-    if (!stateResData) {
-      const { data: insertedState, error: insertError } = await supabaseAdmin
-        .from('auction_state')
-        .upsert({ id: 1, current_bid: 0, is_active: false })
-        .select()
-        .maybeSingle()
-      
-      if (!insertError) {
-        stateResData = insertedState
-      }
-    }
-
-    const allPlayers = playersRes.data || []
-    const approvedUnsoldPlayers = allPlayers.filter(p => p.status === 'approved' && p.auction_status !== 'sold')
-
-    // Fetch existing auction_order table
-    const { data: orderData, error: orderError } = await supabaseAdmin
-      .from('auction_order')
-      .select('*')
-    if (orderError) throw orderError
-
-    const orderMap = new Map(orderData?.map(o => [o.player_id, o.sequence_number]) || [])
-
-    // Find any approved unsold player missing from auction_order
-    const missingPlayers = approvedUnsoldPlayers.filter(p => !orderMap.has(p.id))
-
-    if (missingPlayers.length > 0) {
-      let maxSeq = 0
-      if (orderData && orderData.length > 0) {
-        maxSeq = Math.max(...orderData.map(o => o.sequence_number))
-      }
-
-      // Shuffle missing players
-      const shuffledMissing = [...missingPlayers].sort(() => Math.random() - 0.5)
-      
-      const insertData = shuffledMissing.map((p, i) => ({
-        player_id: p.id,
-        sequence_number: maxSeq + i + 1,
-        is_completed: false
-      }))
-
-      const { error: insertErr } = await supabaseAdmin
-        .from('auction_order')
-        .insert(insertData)
-      
-      if (!insertErr) {
-        insertData.forEach(item => {
-          orderMap.set(item.player_id, item.sequence_number)
+    const [playerRows, teamRows, existingStates] = await Promise.all([
+      db.select(PUBLIC_PLAYER_PROJECTION).from(players),
+      db
+        .select({
+          id: teams.id,
+          name: teams.name,
+          logo_url: teams.logo_url,
+          color_theme: teams.color_theme,
+          purse_remaining: teams.purse_remaining,
+          total_purse: teams.total_purse,
+          owner_name: teams.owner_name,
+          group_name: teams.group_name,
         })
+        .from(teams)
+        .orderBy(asc(teams.name)),
+      db.select().from(auctionState).where(eq(auctionState.id, 1)),
+    ]);
+
+    let state = existingStates[0];
+    if (!state) {
+      const [inserted] = await db
+        .insert(auctionState)
+        .values({
+          id: 1,
+          current_bid: 0,
+          is_active: false,
+          updated_at: new Date().toISOString(),
+        })
+        .onConflictDoNothing({ target: auctionState.id })
+        .returning();
+      state =
+        inserted ??
+        (await db.select().from(auctionState).where(eq(auctionState.id, 1)))[0];
+    }
+
+    const existingOrder = await db
+      .select()
+      .from(auctionOrder)
+      .orderBy(asc(auctionOrder.sequence_number));
+
+    const orderMap = new Map<string, number>();
+    let maxSeq = 0;
+    for (const o of existingOrder) {
+      if (o.player_id) {
+        orderMap.set(o.player_id, o.sequence_number);
+        if (o.sequence_number > maxSeq) maxSeq = o.sequence_number;
       }
     }
 
-    // Sort players: approved & unsold players by sequence_number, then others
-    const sortedPlayers = [...allPlayers].sort((a, b) => {
-      const aApproved = a.status === 'approved' && a.auction_status !== 'sold'
-      const bApproved = b.status === 'approved' && b.auction_status !== 'sold'
+    const missingUnsold = playerRows.filter(
+      (p) =>
+        p.status === "approved" &&
+        (p.auction_status === "unsold" || !p.auction_status) &&
+        !orderMap.has(p.id)
+    );
 
-      if (aApproved && bApproved) {
-        const aSeq = orderMap.get(a.id) ?? 999999
-        const bSeq = orderMap.get(b.id) ?? 999999
-        return aSeq - bSeq
+    if (missingUnsold.length > 0) {
+      const shuffled = [...missingUnsold].sort(() => Math.random() - 0.5);
+      for (const p of shuffled) {
+        maxSeq += 1;
+        orderMap.set(p.id, maxSeq);
+        await db
+          .insert(auctionOrder)
+          .values({
+            player_id: p.id,
+            sequence_number: maxSeq,
+            is_completed: false,
+          })
+          .onConflictDoNothing({ target: auctionOrder.player_id });
       }
-      if (aApproved) return -1
-      if (bApproved) return 1
-      
-      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-    })
+    }
 
-    const state = stateResData
+    const sortedPlayers = [...playerRows].sort((a, b) => {
+      const seqA = orderMap.get(a.id);
+      const seqB = orderMap.get(b.id);
+      if (seqA !== undefined && seqB !== undefined) return seqA - seqB;
+      if (seqA !== undefined) return -1;
+      if (seqB !== undefined) return 1;
+      return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    });
+
+    const lightTeams = teamRows.map((t) => ({
+      ...t,
+      logo_url: toPublicLogoUrl(t.id, t.logo_url),
+    }));
+
     const currentPlayer = state?.current_player_id
-      ? sortedPlayers.find((p) => p.id === state.current_player_id)
-      : null
+      ? sortedPlayers.find((p) => p.id === state.current_player_id) ?? null
+      : null;
 
     return NextResponse.json({
       players: sortedPlayers,
-      teams: teamsRes.data,
+      teams: lightTeams,
       auctionState: state,
       currentPlayer,
-    })
+    });
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    console.error("Admin auction GET error:", e);
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(req: NextRequest) {
+  if (!isAdminAuthenticated()) return unauthorizedResponse();
+
   try {
-    requireAdmin()
-    const body = await request.json()
-    const { action } = body
+    const body = await req.json();
+    const { action } = body;
+    const now = new Date().toISOString();
 
-    if (action === 'set_player') {
-      const { data: player, error: pErr } = await supabaseAdmin
-        .from('players')
-        .update({ auction_status: null, team_id: null, sold_price: null })
-        .eq('id', body.player_id)
-        .select('base_price')
-        .maybeSingle()
-      
-      if (pErr) throw pErr
+    if (action === "set_player") {
+      const playerId = body.player_id;
 
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({
-          current_player_id: body.player_id,
-          current_bid: player?.base_price ?? 0,
+      // Return any previously live player that wasn't sold back to 'unsold'
+      await db
+        .update(players)
+        .set({ auction_status: "unsold" })
+        .where(eq(players.auction_status, "in_auction"));
+
+      const [player] = await db
+        .update(players)
+        .set({ auction_status: "in_auction" })
+        .where(eq(players.id, playerId))
+        .returning(PUBLIC_PLAYER_PROJECTION);
+
+      if (!player) {
+        return NextResponse.json({ error: "Player not found" }, { status: 404 });
+      }
+
+      const [updatedState] = await db
+        .update(auctionState)
+        .set({
+          current_player_id: player.id,
+          current_bid: player.base_price || 0,
           current_bid_team_id: null,
           is_active: true,
-          updated_at: new Date().toISOString(),
+          updated_at: now,
         })
-        .eq('id', 1)
-        .select()
-        .maybeSingle()
-      if (error) throw error
-      return NextResponse.json(data || {})
+        .where(eq(auctionState.id, 1))
+        .returning();
+
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "auction_updated", {
+        auctionState: updatedState,
+        updatedPlayer: {
+          id: player.id,
+          auction_status: player.auction_status,
+          team_id: player.team_id,
+          sold_price: player.sold_price,
+          base_price: player.base_price,
+        },
+      });
+
+      return NextResponse.json({
+        auctionState: updatedState,
+        currentPlayer: player,
+      });
     }
 
-    if (action === 'clear_block') {
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({
+    if (action === "clear_block") {
+      await db
+        .update(players)
+        .set({ auction_status: "unsold" })
+        .where(eq(players.auction_status, "in_auction"));
+
+      const [updatedState] = await db
+        .update(auctionState)
+        .set({
           current_player_id: null,
           current_bid: 0,
           current_bid_team_id: null,
           is_active: false,
-          updated_at: new Date().toISOString(),
+          updated_at: now,
         })
-        .eq('id', 1)
-        .select()
-        .maybeSingle()
-      if (error) throw error
-      return NextResponse.json(data || {})
+        .where(eq(auctionState.id, 1))
+        .returning();
+
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "auction_updated", {
+        auctionState: updatedState,
+        currentPlayer: null,
+      });
+
+      return NextResponse.json({ auctionState: updatedState });
     }
 
-    if (action === 'bid') {
-      const { data: state, error: stateErr } = await supabaseAdmin.from('auction_state').select('*').eq('id', 1).maybeSingle()
-      if (stateErr) throw stateErr
-      if (!state?.current_player_id) {
-        return NextResponse.json({ error: 'No player selected' }, { status: 400 })
-      }
-
-      const amount = body.amount ?? (state.current_bid || 0) + (body.increment || 0)
-      const teamId = body.team_id
-      if (!teamId) {
-        return NextResponse.json({ error: 'Team required' }, { status: 400 })
-      }
-
-      if (state.current_bid_team_id === teamId) {
-        return NextResponse.json({ error: 'This franchise already holds the highest bid' }, { status: 400 })
-      }
-
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({
-          current_bid: amount,
-          current_bid_team_id: teamId,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', 1)
+    if (action === "bid") {
+      const teamId = body.team_id;
+      const [state] = await db
         .select()
-        .maybeSingle()
-      if (error) throw error
+        .from(auctionState)
+        .where(eq(auctionState.id, 1));
 
-      await supabaseAdmin.from('bids').insert({
+      if (!state || !state.current_player_id) {
+        return NextResponse.json({ error: "No active player on block" }, { status: 400 });
+      }
+
+      const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+      if (!team) {
+        return NextResponse.json({ error: "Team not found" }, { status: 404 });
+      }
+
+      const newBid =
+        body.amount !== undefined && body.amount !== null && !Number.isNaN(Number(body.amount))
+          ? Number(body.amount)
+          : (state.current_bid || 0) + Number(body.increment || 0);
+
+      if ((team.purse_remaining || 0) < newBid) {
+        return NextResponse.json(
+          { error: `${team.name} has insufficient purse remaining` },
+          { status: 400 }
+        );
+      }
+
+      const [updatedState] = await db
+        .update(auctionState)
+        .set({
+          current_bid: newBid,
+          current_bid_team_id: teamId,
+          updated_at: now,
+        })
+        .where(eq(auctionState.id, 1))
+        .returning();
+
+      await db.insert(bids).values({
         player_id: state.current_player_id,
         team_id: teamId,
-        amount,
-      })
+        amount: newBid,
+      });
 
-      return NextResponse.json(data || {})
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "auction_updated", {
+        auctionState: updatedState,
+      });
+
+      return NextResponse.json({ auctionState: updatedState });
     }
 
-    if (action === 'sold') {
-      const { data: state, error: stateErr } = await supabaseAdmin.from('auction_state').select('*').eq('id', 1).maybeSingle()
-      if (stateErr) throw stateErr
-      if (!state?.current_player_id || !state.current_bid_team_id) {
-        return NextResponse.json({ error: 'No active bid' }, { status: 400 })
+    if (action === "sold") {
+      const [state] = await db
+        .select()
+        .from(auctionState)
+        .where(eq(auctionState.id, 1));
+
+      if (!state || !state.current_player_id || !state.current_bid_team_id) {
+        return NextResponse.json(
+          { error: "Cannot sell without an active player and winning team" },
+          { status: 400 }
+        );
       }
 
-      const { data: team, error: teamErr } = await supabaseAdmin
-        .from('teams')
-        .select('purse_remaining')
-        .eq('id', state.current_bid_team_id)
-        .maybeSingle()
-      if (teamErr) throw teamErr
+      const [team] = await db
+        .select()
+        .from(teams)
+        .where(eq(teams.id, state.current_bid_team_id));
 
-      const newPurse = (team?.purse_remaining || 0) - (state.current_bid || 0)
+      if (!team) {
+        return NextResponse.json({ error: "Winning team not found" }, { status: 404 });
+      }
 
-      await supabaseAdmin
-        .from('teams')
-        .update({ purse_remaining: newPurse })
-        .eq('id', state.current_bid_team_id)
+      const finalPrice = state.current_bid || 0;
+      const newPurse = Math.max(0, (team.purse_remaining || 0) - finalPrice);
 
-      await supabaseAdmin
-        .from('players')
-        .update({
-          auction_status: 'sold',
-          team_id: state.current_bid_team_id,
-          sold_price: state.current_bid,
+      const [updatedTeam] = await db
+        .update(teams)
+        .set({ purse_remaining: newPurse })
+        .where(eq(teams.id, team.id))
+        .returning();
+
+      const [updatedPlayer] = await db
+        .update(players)
+        .set({
+          auction_status: "sold",
+          team_id: team.id,
+          sold_price: finalPrice,
         })
-        .eq('id', state.current_player_id)
+        .where(eq(players.id, state.current_player_id))
+        .returning(PUBLIC_PLAYER_PROJECTION);
 
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({
+      await db
+        .update(auctionOrder)
+        .set({ is_completed: true })
+        .where(eq(auctionOrder.player_id, state.current_player_id));
+
+      const [updatedState] = await db
+        .update(auctionState)
+        .set({
           is_active: false,
-          updated_at: new Date().toISOString(),
+          updated_at: now,
         })
-        .eq('id', 1)
-        .select()
-        .maybeSingle()
-      if (error) throw error
-      return NextResponse.json(data || {})
+        .where(eq(auctionState.id, 1))
+        .returning();
+
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "auction_updated", {
+        auctionState: updatedState,
+        updatedTeam: {
+          id: updatedTeam.id,
+          purse_remaining: updatedTeam.purse_remaining,
+        },
+        updatedPlayer: {
+          id: updatedPlayer.id,
+          auction_status: updatedPlayer.auction_status,
+          team_id: updatedPlayer.team_id,
+          sold_price: updatedPlayer.sold_price,
+        },
+      });
+
+      return NextResponse.json({
+        auctionState: updatedState,
+        team: updatedTeam,
+        player: updatedPlayer,
+      });
     }
 
-    if (action === 'unsold') {
-      const { data: state, error: stateErr } = await supabaseAdmin.from('auction_state').select('*').eq('id', 1).maybeSingle()
-      if (stateErr) throw stateErr
-      if (!state?.current_player_id) {
-        return NextResponse.json({ error: 'No player selected' }, { status: 400 })
+    if (action === "unsold") {
+      const [state] = await db
+        .select()
+        .from(auctionState)
+        .where(eq(auctionState.id, 1));
+
+      let updatedPlayer = null;
+      if (state?.current_player_id) {
+        const [p] = await db
+          .update(players)
+          .set({
+            auction_status: "unsold",
+            team_id: null,
+            sold_price: null,
+          })
+          .where(eq(players.id, state.current_player_id))
+          .returning(PUBLIC_PLAYER_PROJECTION);
+        updatedPlayer = p ?? null;
+
+        await db
+          .update(auctionOrder)
+          .set({ is_completed: true })
+          .where(eq(auctionOrder.player_id, state.current_player_id));
       }
 
-      await supabaseAdmin
-        .from('players')
-        .update({ auction_status: 'unsold' })
-        .eq('id', state.current_player_id)
-
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({
+      const [updatedState] = await db
+        .update(auctionState)
+        .set({
           is_active: false,
-          updated_at: new Date().toISOString(),
+          current_bid_team_id: null,
+          updated_at: now,
         })
-        .eq('id', 1)
-        .select()
-        .maybeSingle()
-      if (error) throw error
-      return NextResponse.json(data || {})
+        .where(eq(auctionState.id, 1))
+        .returning();
+
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "auction_updated", {
+        auctionState: updatedState,
+        updatedPlayer: updatedPlayer
+          ? {
+              id: updatedPlayer.id,
+              auction_status: updatedPlayer.auction_status,
+              team_id: updatedPlayer.team_id,
+              sold_price: updatedPlayer.sold_price,
+            }
+          : null,
+      });
+
+      return NextResponse.json({ auctionState: updatedState, player: updatedPlayer });
     }
 
-    if (action === 'pause') {
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({ is_active: false, updated_at: new Date().toISOString() })
-        .eq('id', 1)
-        .select()
-      if (error) throw error
-      return NextResponse.json(data?.[0] ?? data)
+    if (action === "pause" || action === "resume") {
+      const [updatedState] = await db
+        .update(auctionState)
+        .set({
+          is_active: action === "resume",
+          updated_at: now,
+        })
+        .where(eq(auctionState.id, 1))
+        .returning();
+
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "auction_updated", {
+        auctionState: updatedState,
+      });
+
+      return NextResponse.json({ auctionState: updatedState });
     }
 
-    if (action === 'resume') {
-      const { data: state, error: stateErr } = await supabaseAdmin.from('auction_state').select('*').eq('id', 1).maybeSingle()
-      if (stateErr) throw stateErr
-      if (!state?.current_player_id) {
-        return NextResponse.json({ error: 'Select a player first' }, { status: 400 })
+    if (action === "reset_lot") {
+      const [state] = await db
+        .select()
+        .from(auctionState)
+        .where(eq(auctionState.id, 1));
+
+      let basePrice = 0;
+      if (state?.current_player_id) {
+        const [player] = await db
+          .select({ base_price: players.base_price })
+          .from(players)
+          .where(eq(players.id, state.current_player_id));
+        basePrice = player?.base_price || 0;
       }
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({ is_active: true, updated_at: new Date().toISOString() })
-        .eq('id', 1)
-        .select()
-      if (error) throw error
-      return NextResponse.json(data?.[0] ?? data)
-    }
 
-    if (action === 'reset_lot') {
-      const { data: state, error: stateErr } = await supabaseAdmin.from('auction_state').select('*').eq('id', 1).maybeSingle()
-      if (stateErr) throw stateErr
-      if (!state?.current_player_id) {
-        return NextResponse.json({ error: 'No player on block' }, { status: 400 })
-      }
-      const { data: player, error: playerErr } = await supabaseAdmin
-        .from('players')
-        .select('base_price')
-        .eq('id', state.current_player_id)
-        .maybeSingle()
-      if (playerErr) throw playerErr
-      const { data, error } = await supabaseAdmin
-        .from('auction_state')
-        .update({
-          current_bid: player?.base_price ?? 0,
+      const [updatedState] = await db
+        .update(auctionState)
+        .set({
+          current_bid: basePrice,
           current_bid_team_id: null,
           is_active: true,
-          updated_at: new Date().toISOString(),
+          updated_at: now,
         })
-        .eq('id', 1)
-        .select()
-      if (error) throw error
-      return NextResponse.json(data?.[0] ?? data)
+        .where(eq(auctionState.id, 1))
+        .returning();
+
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "auction_updated", {
+        auctionState: updatedState,
+      });
+
+      return NextResponse.json({ auctionState: updatedState });
     }
 
-    if (action === 'shuffle_pool') {
-      const { data: players } = await supabaseAdmin
-        .from('players')
-        .select('id')
-        .eq('status', 'approved')
-        .neq('auction_status', 'sold')
+    if (action === "shuffle_pool") {
+      const allPlayers = await db.select({
+        id: players.id,
+        status: players.status,
+        auction_status: players.auction_status,
+      }).from(players);
 
-      if (players && players.length > 0) {
-        const playerIds = players.map(p => p.id)
-        
-        await supabaseAdmin
-          .from('auction_order')
-          .delete()
-          .in('player_id', playerIds)
+      const unsoldApproved = allPlayers.filter(
+        (p) => p.status === "approved" && (p.auction_status === "unsold" || !p.auction_status)
+      );
 
-        const shuffled = [...playerIds].sort(() => Math.random() - 0.5)
-
-        const insertData = shuffled.map((id, index) => ({
-          player_id: id,
-          sequence_number: index + 1,
-          is_completed: false
-        }))
-
-        const { error } = await supabaseAdmin
-          .from('auction_order')
-          .insert(insertData)
-        if (error) throw error
-      }
-      return NextResponse.json({ success: true })
-    }
-
-    if (action === 'release_player') {
-      const playerId = body.player_id
-      const teamId = body.team_id
-
-      if (!playerId || !teamId) {
-        return NextResponse.json({ error: 'Player ID and Team ID required' }, { status: 400 })
+      for (let i = unsoldApproved.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [unsoldApproved[i], unsoldApproved[j]] = [unsoldApproved[j], unsoldApproved[i]];
       }
 
-      // Get player's sold price
-      const { data: player, error: playerErr } = await supabaseAdmin
-        .from('players')
-        .select('sold_price, team_id')
-        .eq('id', playerId)
-        .maybeSingle()
-        
-      if (playerErr || !player) throw playerErr || new Error('Player not found')
-      if (player.team_id !== teamId) return NextResponse.json({ error: 'Player not in this team' }, { status: 400 })
+      for (let idx = 0; idx < unsoldApproved.length; idx++) {
+        const seq = idx + 1;
+        await db
+          .insert(auctionOrder)
+          .values({
+            player_id: unsoldApproved[idx].id,
+            sequence_number: seq,
+            is_completed: false,
+          })
+          .onConflictDoUpdate({
+            target: auctionOrder.player_id,
+            set: { sequence_number: seq, is_completed: false },
+          });
+      }
 
-      const soldPrice = player.sold_price || 0
-
-      // Get team's purse remaining
-      const { data: team, error: teamErr } = await supabaseAdmin
-        .from('teams')
-        .select('purse_remaining')
-        .eq('id', teamId)
-        .maybeSingle()
-        
-      if (teamErr || !team) throw teamErr || new Error('Team not found')
-
-      // 1. Update Team Purse
-      await supabaseAdmin
-        .from('teams')
-        .update({ purse_remaining: (team.purse_remaining || 0) + soldPrice })
-        .eq('id', teamId)
-
-      // 2. Reset Player
-      await supabaseAdmin
-        .from('players')
-        .update({
-          team_id: null,
-          auction_status: 'unsold',
-          sold_price: null
-        })
-        .eq('id', playerId)
-
-      // 3. Delete Player from bids history
-      await supabaseAdmin
-        .from('bids')
-        .delete()
-        .eq('player_id', playerId)
-
-      // 4. Delete Player from auction_order to allow reshuffling
-      await supabaseAdmin
-        .from('auction_order')
-        .delete()
-        .eq('player_id', playerId)
-
-      return NextResponse.json({ success: true })
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "shuffle_pool" });
+      return NextResponse.json({ success: true, count: unsoldApproved.length });
     }
 
-    return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
+    if (action === "release_player") {
+      const playerId = body.player_id || body.playerId;
+      if (!playerId) {
+        return NextResponse.json({ error: "player_id required" }, { status: 400 });
+      }
+
+      const [player] = await db
+        .select({ team_id: players.team_id, sold_price: players.sold_price })
+        .from(players)
+        .where(eq(players.id, playerId));
+
+      if (!player) {
+        return NextResponse.json({ error: "Player not found" }, { status: 404 });
+      }
+
+      if (player.team_id) {
+        const [team] = await db.select().from(teams).where(eq(teams.id, player.team_id));
+        if (team) {
+          await db
+            .update(teams)
+            .set({ purse_remaining: (team.purse_remaining || 0) + (player.sold_price || 0) })
+            .where(eq(teams.id, team.id));
+        }
+      }
+
+      await db
+        .update(players)
+        .set({ team_id: null, sold_price: null, auction_status: "unsold" })
+        .where(eq(players.id, playerId));
+
+      await db
+        .update(auctionOrder)
+        .set({ is_completed: false })
+        .where(eq(auctionOrder.player_id, playerId));
+
+      revalidatePublicData();
+      await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "release_player" });
+      return NextResponse.json({ success: true });
+    }
+
+    return NextResponse.json({ error: "Invalid auction action" }, { status: 400 });
   } catch (e: any) {
-    if (e.message === 'UNAUTHORIZED') return unauthorizedResponse()
-    return NextResponse.json({ error: e.message }, { status: 500 })
+    console.error("Admin auction POST error:", e);
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
