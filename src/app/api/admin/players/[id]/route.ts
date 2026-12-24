@@ -35,7 +35,6 @@ export async function PUT(
         jersey_number: data.jersey_number,
         jersey_name: data.jersey_name,
         wing_building: data.wing_building,
-        age: data.age,
         volleyball_experience: data.volleyball_experience,
         previous_tournament_experience: data.previous_tournament_experience,
         playing_position: data.playing_position,

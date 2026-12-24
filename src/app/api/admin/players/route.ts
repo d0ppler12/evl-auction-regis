@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
       columns: {
         photo_url: false,
         password: false,
+        age: false,
       },
       extras: {
         public_photo_url: sqlPublicPhotoExpr(players.id, players.photo_url).as(

@@ -20,7 +20,6 @@ export type PlayerPoolItem = {
   previous_team?: { id: string; name: string; logo_url?: string } | null;
   season_history?: PlayerSeasonEntry[] | null;
   currentBid?: number | null;
-  matchesPlayed?: number;
 };
 
 function statusConfig(status: string) {
@@ -151,11 +150,6 @@ export function PlayerPoolCard({ player, onClick }: PlayerPoolCardProps) {
               {player.currentBid != null ? `${player.currentBid.toLocaleString()} pts` : "—"}
             </p>
           </div>
-        </div>
-
-        <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-slate-500">
-          <span>Matches</span>
-          <span className="text-slate-800 font-mono">{player.matchesPlayed ?? 0}</span>
         </div>
       </div>
     </article>
