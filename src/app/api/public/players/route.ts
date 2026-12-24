@@ -123,7 +123,9 @@ export async function GET() {
       await loadPlayersPage(),
       {
         headers: {
-          "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=120",
+          // Short and without stale-while-revalidate, so a new registration shows on the next visit.
+          // Neon is still protected by the data cache above.
+          "Cache-Control": "public, max-age=0, s-maxage=10",
         },
       }
     );

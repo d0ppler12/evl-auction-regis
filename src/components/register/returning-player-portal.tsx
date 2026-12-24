@@ -17,6 +17,7 @@ import {
   Shirt,
   Trophy,
 } from "lucide-react";
+import { invalidateCached, PLAYERS_URL } from "@/lib/client-cache";
 import { getPlayerHonors } from "@/lib/evl-honors";
 import { formatDate, formatTime } from "@/lib/format-datetime";
 import { JERSEY_SIZE_OPTIONS, JerseySizeChart } from "./jersey-size-chart";
@@ -79,6 +80,7 @@ export function ReturningPlayerPortal({
         setErrorMsg(data.error || "Unable to confirm participation.");
         return;
       }
+      invalidateCached(PLAYERS_URL);
       setPlayer(data.player);
       syncDraft(data.player);
       setStage("jersey_prompt");
@@ -109,6 +111,7 @@ export function ReturningPlayerPortal({
         setErrorMsg(data.error || "Failed to update jersey details.");
         return;
       }
+      invalidateCached(PLAYERS_URL);
       setPlayer(data.player);
       syncDraft(data.player);
       setStage("complete");

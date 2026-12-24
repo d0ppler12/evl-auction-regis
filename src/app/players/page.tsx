@@ -12,7 +12,7 @@ import {
   PlayerDetailModal,
   type PlayerDetail,
 } from "@/components/players/PlayerDetailModal";
-import { fetchCached, getCachedData } from "@/lib/client-cache";
+import { fetchCached, getCachedData, PLAYERS_URL } from "@/lib/client-cache";
 
 type RawPlayer = PlayerDetail & {
   team_id?: string | null;
@@ -29,7 +29,7 @@ type PlayersApiResponse = {
 };
 
 export default function PlayersPage() {
-  const initialCached = getCachedData<PlayersApiResponse>("/api/public/players");
+  const initialCached = getCachedData<PlayersApiResponse>(PLAYERS_URL);
   const initialSettings = getCachedData<{ current_season_label?: string }>(
     "/api/public/settings"
   );
@@ -69,7 +69,7 @@ export default function PlayersPage() {
       })
       .catch(() => {});
 
-    fetchCached<PlayersApiResponse>("/api/public/players", {
+    fetchCached<PlayersApiResponse>(PLAYERS_URL, {
       staleTimeMs: 30_000,
     })
       .then((data) => {
