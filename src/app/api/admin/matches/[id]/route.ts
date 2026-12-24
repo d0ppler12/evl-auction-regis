@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { recalculateStandings } from "@/lib/standings";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 
 export async function PUT(
@@ -51,6 +52,7 @@ export async function PUT(
       await recalculateStandings();
     }
 
+    revalidatePublicData();
     return NextResponse.json(updated);
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
@@ -70,6 +72,7 @@ export async function DELETE(
       id: params.id,
       deleted: true,
     });
+    revalidatePublicData();
     return NextResponse.json({ success: true });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });

@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Search, Shuffle } from "lucide-react";
+import { toPhotoThumbUrl } from "@/lib/photo-thumb";
 
 type Player = {
   id: string;
@@ -96,7 +97,7 @@ export function AuctionQueuePanel({
                 <div className="flex gap-3 items-center">
                   <div className="w-12 h-12 rounded-lg border border-amber-200 bg-amber-50 overflow-hidden shrink-0 flex items-center justify-center">
                     {p.photo_url && p.photo_url !== "placeholder" ? (
-                      <img src={p.photo_url} alt="" className="w-full h-full object-cover" />
+                      <img src={toPhotoThumbUrl(p.photo_url)} alt="" loading="lazy" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-lg font-black text-orange-600">{p.full_name?.charAt(0)}</span>
                     )}

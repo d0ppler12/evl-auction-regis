@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 
 export async function POST(
@@ -45,6 +46,7 @@ export async function POST(
       return NextResponse.json({ error: "Team not found" }, { status: 404 });
     }
 
+    revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", {
       reason: "team_logo_updated",
       teamId: params.id,

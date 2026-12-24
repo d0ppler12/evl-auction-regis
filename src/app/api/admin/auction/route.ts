@@ -3,14 +3,15 @@ import { asc, eq } from "drizzle-orm";
 import { db, auctionOrder, auctionState, bids, players, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { publishAblyEvent } from "@/lib/ably-server";
-import { toPublicLogoUrl, toPublicPhotoUrl } from "@/lib/media-url";
+import { revalidatePublicData } from "@/lib/public-cache";
+import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
 
 const PUBLIC_PLAYER_PROJECTION = {
   id: players.id,
   full_name: players.full_name,
-  photo_url: players.photo_url,
+  photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
   auction_status: players.auction_status,
   base_price: players.base_price,
   team_id: players.team_id,
@@ -110,22 +111,17 @@ export async function GET() {
       return String(a.created_at || "").localeCompare(String(b.created_at || ""));
     });
 
-    const lightPlayers = sortedPlayers.map((p) => ({
-      ...p,
-      photo_url: toPublicPhotoUrl(p.id, p.photo_url),
-    }));
-
     const lightTeams = teamRows.map((t) => ({
       ...t,
       logo_url: toPublicLogoUrl(t.id, t.logo_url),
     }));
 
     const currentPlayer = state?.current_player_id
-      ? lightPlayers.find((p) => p.id === state.current_player_id) ?? null
+      ? sortedPlayers.find((p) => p.id === state.current_player_id) ?? null
       : null;
 
     return NextResponse.json({
-      players: lightPlayers,
+      players: sortedPlayers,
       teams: lightTeams,
       auctionState: state,
       currentPlayer,
@@ -175,6 +171,7 @@ export async function POST(req: NextRequest) {
         .where(eq(auctionState.id, 1))
         .returning();
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
         updatedPlayer: {
@@ -188,10 +185,7 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         auctionState: updatedState,
-        currentPlayer: {
-          ...player,
-          photo_url: toPublicPhotoUrl(player.id, player.photo_url),
-        },
+        currentPlayer: player,
       });
     }
 
@@ -213,6 +207,7 @@ export async function POST(req: NextRequest) {
         .where(eq(auctionState.id, 1))
         .returning();
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
         currentPlayer: null,
@@ -265,6 +260,7 @@ export async function POST(req: NextRequest) {
         amount: newBid,
       });
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
       });
@@ -327,6 +323,7 @@ export async function POST(req: NextRequest) {
         .where(eq(auctionState.id, 1))
         .returning();
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
         updatedTeam: {
@@ -383,6 +380,7 @@ export async function POST(req: NextRequest) {
         .where(eq(auctionState.id, 1))
         .returning();
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
         updatedPlayer: updatedPlayer
@@ -408,6 +406,7 @@ export async function POST(req: NextRequest) {
         .where(eq(auctionState.id, 1))
         .returning();
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
       });
@@ -441,6 +440,7 @@ export async function POST(req: NextRequest) {
         .where(eq(auctionState.id, 1))
         .returning();
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
       });
@@ -479,6 +479,7 @@ export async function POST(req: NextRequest) {
           });
       }
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "shuffle_pool" });
       return NextResponse.json({ success: true, count: unsoldApproved.length });
     }
@@ -490,7 +491,7 @@ export async function POST(req: NextRequest) {
       }
 
       const [player] = await db
-        .select()
+        .select({ team_id: players.team_id, sold_price: players.sold_price })
         .from(players)
         .where(eq(players.id, playerId));
 
@@ -518,6 +519,7 @@ export async function POST(req: NextRequest) {
         .set({ is_completed: false })
         .where(eq(auctionOrder.player_id, playerId));
 
+      revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "release_player" });
       return NextResponse.json({ success: true });
     }

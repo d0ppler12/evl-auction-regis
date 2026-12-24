@@ -8,7 +8,8 @@ interface AuctionSyncHandlers {
   setTeams: Dispatch<SetStateAction<any[]>>;
   setPlayers: Dispatch<SetStateAction<any[]>>;
   setCurrentPlayer: Dispatch<SetStateAction<any>>;
-  onFullSync: () => void | Promise<void>;
+  /** Receives the event timestamp, shared by every client reacting to the same event. */
+  onFullSync: (eventTimestamp: number) => void | Promise<void>;
   onConnectionChange?: (connected: boolean) => void;
 }
 
@@ -97,7 +98,7 @@ export function subscribeAuctionSync({
           );
         }
         if (shouldFullSync) {
-          onFullSync();
+          onFullSync(msg?.timestamp ?? Date.now());
         }
       });
     } else if (ns) {
@@ -126,8 +127,8 @@ export function subscribeAuctionSync({
     );
   };
 
-  const handleFullSync = () => {
-    onFullSync();
+  const handleFullSync = (msg: any) => {
+    onFullSync(msg?.timestamp ?? Date.now());
   };
 
   channel.subscribe("auction_updated", handleAuctionUpdated);

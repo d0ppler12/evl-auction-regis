@@ -1,5 +1,14 @@
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 import { db, players } from "@/db";
+import { sqlPublicPhotoExpr } from "@/lib/media-url";
+
+const { photo_url: _photo, password: _password, ...lightColumns } = getTableColumns(players);
+
+/** Every player column except the password, with inline photos replaced by their short URL. */
+const LIGHT_PLAYER_PROJECTION = {
+  ...lightColumns,
+  photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
+};
 
 export const PLAYER_FIELDS = [
   "full_name",
@@ -64,7 +73,10 @@ export async function updatePlayerById(
 ) {
   const sanitized = pickPlayerFields(updates);
   if (Object.keys(sanitized).length === 0) {
-    const [existing] = await db.select().from(players).where(eq(players.id, id));
+    const [existing] = await db
+      .select(LIGHT_PLAYER_PROJECTION)
+      .from(players)
+      .where(eq(players.id, id));
     if (!existing) throw new Error("Player not found");
     return existing;
   }
@@ -73,7 +85,7 @@ export async function updatePlayerById(
     .update(players)
     .set(sanitized as Partial<typeof players.$inferInsert>)
     .where(eq(players.id, id))
-    .returning();
+    .returning(LIGHT_PLAYER_PROJECTION);
 
   if (!updated) {
     throw new Error("Player not found");

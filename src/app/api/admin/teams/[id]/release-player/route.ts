@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, auctionOrder, auctionState, players, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 
 export async function POST(
@@ -20,7 +21,7 @@ export async function POST(
     }
 
     const [player] = await db
-      .select()
+      .select({ team_id: players.team_id, sold_price: players.sold_price })
       .from(players)
       .where(eq(players.id, playerId));
 
@@ -77,6 +78,7 @@ export async function POST(
         .where(eq(auctionState.id, 1));
     }
 
+    revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", {
       reason: "player_released",
       playerId,

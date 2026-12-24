@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { asc, isNotNull } from "drizzle-orm";
 import { db, players, teams } from "@/db";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
+import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  try {
+const loadTeams = cachePublicData(
+  "teams",
+  async () => {
     const [teamRows, assignedPlayers] = await Promise.all([
       db.select().from(teams).orderBy(asc(teams.name)),
       db
@@ -44,13 +46,17 @@ export async function GET() {
       else playersByTeam.set(p.team_id, [p]);
     }
 
-    const mapped = teamRows.map((t) => ({
+    return teamRows.map((t) => ({
       ...t,
       logo_url: toPublicLogoUrl(t.id, t.logo_url),
       players: playersByTeam.get(t.id) ?? [],
     }));
+  }
+);
 
-    return NextResponse.json(mapped, {
+export async function GET() {
+  try {
+    return NextResponse.json(await loadTeams(), {
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
       },

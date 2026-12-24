@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
 import { db, teams, teamStandings } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { toPublicLogoUrl } from "@/lib/media-url";
 
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest) {
         .onConflictDoNothing({ target: teamStandings.team_id });
     }
 
+    revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "team_created" });
     return NextResponse.json(created, { status: 201 });
   } catch (e: any) {

@@ -1,14 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { toPublicLogoUrl } from "@/lib/media-url";
+import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
-  try {
-    const bustCache = req.nextUrl.searchParams.has("t");
-
+const loadFixtures = cachePublicData(
+  "fixtures",
+  async () => {
     const data = await db.query.matches.findMany({
       orderBy: [asc(matches.match_date), asc(matches.match_time)],
       columns: {
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    const mapped = data.map((m) => ({
+    return data.map((m) => ({
       ...m,
       team_a: m.team_a
         ? { ...m.team_a, logo_url: toPublicLogoUrl(m.team_a.id, m.team_a.logo_url) }
@@ -46,12 +46,14 @@ export async function GET(req: NextRequest) {
         ? { ...m.team_b, logo_url: toPublicLogoUrl(m.team_b.id, m.team_b.logo_url) }
         : null,
     }));
+  }
+);
 
-    return NextResponse.json(mapped, {
+export async function GET() {
+  try {
+    return NextResponse.json(await loadFixtures(), {
       headers: {
-        "Cache-Control": bustCache
-          ? "no-store"
-          : "public, max-age=0, s-maxage=15, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=0, s-maxage=15, stale-while-revalidate=60",
       },
     });
   } catch (err: any) {

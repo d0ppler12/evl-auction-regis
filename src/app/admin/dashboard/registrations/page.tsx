@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ClipboardList, Search, CheckCircle, XCircle, Edit, Shield, User } from "lucide-react";
+import { toPhotoThumbUrl } from "@/lib/photo-thumb";
 
 export default function RegistrationsManagement() {
   const [players, setPlayers] = useState<any[]>([]);
@@ -178,7 +179,8 @@ export default function RegistrationsManagement() {
                       <div className="w-10 h-10 bg-amber-50 rounded-full flex items-center justify-center overflow-hidden border border-amber-200 shrink-0">
                         {player.photo_url && player.photo_url !== "placeholder" ? (
                           <img
-                            src={player.photo_url}
+                            src={toPhotoThumbUrl(player.photo_url)}
+                            loading="lazy"
                             alt={player.full_name}
                             className="w-full h-full object-cover"
                           />

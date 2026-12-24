@@ -12,6 +12,8 @@ type FetchCachedOptions<T> = {
   mapErrorStatus?: (status: number) => T | undefined;
 };
 
+export const SESSION_URL = "/api/players/session";
+
 const STORAGE_PREFIX = "evl_c1:";
 const MAX_STORAGE_BYTES = 250_000;
 

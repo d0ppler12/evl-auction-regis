@@ -13,6 +13,7 @@ import {
   teamStandings,
 } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { toPublicLogoUrl } from "@/lib/media-url";
 
@@ -109,6 +110,7 @@ export async function PUT(req: NextRequest) {
       .where(eq(leagueSettings.id, 1))
       .returning();
 
+    revalidatePublicData();
     return NextResponse.json(updated);
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
@@ -349,6 +351,7 @@ export async function POST(req: NextRequest) {
       .where(eq(leagueSettings.id, 1))
       .returning();
 
+    revalidatePublicData();
     await Promise.all([
       publishAblyEvent("evl_auction_sync", "full_sync", {
         reason: "season_rollover",

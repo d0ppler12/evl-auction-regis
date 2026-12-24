@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
       })
       .returning();
 
+    revalidatePublicData();
     await publishAblyEvent("evl_fixtures_sync", "match_updated", { id: created.id });
     return NextResponse.json(created, { status: 201 });
   } catch (e: any) {

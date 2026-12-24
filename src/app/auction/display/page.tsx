@@ -43,10 +43,10 @@ export default function AuctionDisplayPage() {
   };
 
   useEffect(() => {
-    async function init(bustCache = false) {
+    async function init(eventTimestamp?: number) {
       try {
         const res = await fetch(
-          bustCache ? `/api/public/auction?t=${Date.now()}` : "/api/public/auction"
+          eventTimestamp ? `/api/public/auction?t=${eventTimestamp}` : "/api/public/auction"
         );
         const data = res.ok ? await res.json() : {};
         const t = data.teams || [];
@@ -124,7 +124,7 @@ export default function AuctionDisplayPage() {
       setTeams,
       setPlayers: setAllPlayers,
       setCurrentPlayer,
-      onFullSync: () => init(true),
+      onFullSync: init,
       onConnectionChange: setConnected,
     });
   }, []);

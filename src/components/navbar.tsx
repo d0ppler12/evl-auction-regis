@@ -11,24 +11,24 @@ import {
   getCachedData,
   invalidateCached,
   prefetchRouteData,
+  SESSION_URL,
 } from "@/lib/client-cache";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [playerSession, setPlayerSession] = useState<any>(
-    () => getCachedData<{ player: any }>("/api/players/me")?.player ?? null
+  const [signedIn, setSignedIn] = useState(
+    () => getCachedData<{ signedIn: boolean }>(SESSION_URL)?.signedIn ?? false
   );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
-    fetchCached<{ player: any }>("/api/players/me", {
+    fetchCached<{ signedIn: boolean }>(SESSION_URL, {
       staleTimeMs: 60_000,
       persist: false,
-      mapErrorStatus: (status) => (status === 401 ? { player: null } : undefined),
     })
       .then((data) => {
-        if (active) setPlayerSession(data?.player ?? null);
+        if (active) setSignedIn(Boolean(data?.signedIn));
       })
       .catch(() => {
         // ignore
@@ -100,7 +100,7 @@ export default function Navbar() {
             LIVE
           </Link>
 
-          {playerSession ? (
+          {signedIn ? (
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 href="/players/profile"
@@ -114,8 +114,8 @@ export default function Navbar() {
                     method: "POST",
                   });
                   if (res.ok) {
-                    invalidateCached("/api/players/me");
-                    setPlayerSession(null);
+                    invalidateCached(SESSION_URL);
+                    setSignedIn(false);
                     window.location.reload();
                   }
                 }}
@@ -185,7 +185,7 @@ export default function Navbar() {
                 );
               })}
 
-              {playerSession ? (
+              {signedIn ? (
                 <div className="border-t border-amber-100 pt-3 space-y-2">
                   <Link
                     href="/players/profile"
@@ -200,8 +200,8 @@ export default function Navbar() {
                         method: "POST",
                       });
                       if (res.ok) {
-                        invalidateCached("/api/players/me");
-                        setPlayerSession(null);
+                        invalidateCached(SESSION_URL);
+                        setSignedIn(false);
                         setIsMobileMenuOpen(false);
                         window.location.reload();
                       }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 
 export async function PUT(
@@ -36,6 +37,7 @@ export async function PUT(
     }
 
     const { logo_url, ...lightTeam } = updated;
+    revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "team_updated", {
       team:
         logo_url && logo_url.startsWith("data:")
@@ -56,6 +58,7 @@ export async function DELETE(
 
   try {
     await db.delete(teams).where(eq(teams.id, params.id));
+    revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", {
       reason: "team_deleted",
       teamId: params.id,

@@ -54,32 +54,39 @@ const RotatingSponsors = () => {
 export default function YouTubeLiveScorePage() {
   const [liveMatch, setLiveMatch] = useState<Match | null>(null);
 
-  const fetchLiveMatch = () => {
-    fetch(`/api/public/fixtures?t=${Date.now()}`, { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        const live = (data || []).find((m: Match) => m.status === "live");
-        setLiveMatch(live || null);
+  const hasLiveMatch = Boolean(liveMatch);
+
+  const fetchLiveMatch = (freshAsOf?: number) => {
+    fetch(freshAsOf ? `/api/live?t=${freshAsOf}` : "/api/live")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Request failed (${res.status})`);
+        return res.json();
       })
+      .then((live: Match | null) => setLiveMatch(live))
       .catch((err) => console.error("Error fetching live match:", err));
   };
+
+  // Backup for missed realtime events. While idle, use the cached answer so an overlay
+  // left open in OBS doesn't keep the database awake.
+  useEffect(() => {
+    const pollInterval = window.setInterval(
+      () => fetchLiveMatch(hasLiveMatch ? Date.now() : undefined),
+      hasLiveMatch ? 10_000 : 30_000
+    );
+    return () => window.clearInterval(pollInterval);
+  }, [hasLiveMatch]);
 
   useEffect(() => {
     fetchLiveMatch();
 
-    const pollInterval = window.setInterval(() => {
-      fetchLiveMatch();
-    }, 10000);
-
     const client = getAblyClient();
     const channel = client.channels.get("evl_fixtures_sync");
-    const onMatchUpdate = () => {
-      fetchLiveMatch();
+    const onMatchUpdate = (msg: any) => {
+      fetchLiveMatch(msg?.timestamp ?? Date.now());
     };
     channel.subscribe("match_updated", onMatchUpdate);
 
     return () => {
-      window.clearInterval(pollInterval);
       channel.unsubscribe("match_updated", onMatchUpdate);
     };
   }, []);
