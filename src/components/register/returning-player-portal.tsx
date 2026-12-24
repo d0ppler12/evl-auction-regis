@@ -181,13 +181,18 @@ export function ReturningPlayerPortal({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onResetToLogin}
-              className="self-start sm:self-center text-xs font-bold text-orange-600 hover:text-orange-800 underline"
-            >
-              Switch Email
-            </button>
+            <div className="flex sm:flex-col sm:items-end gap-4 sm:gap-2 shrink-0 text-xs font-bold text-orange-600">
+              <Link href="/players/profile" className="hover:text-orange-800 underline">
+                My Profile
+              </Link>
+              <button
+                type="button"
+                onClick={onResetToLogin}
+                className="hover:text-orange-800 underline"
+              >
+                Switch Email
+              </button>
+            </div>
           </div>
 
           {/* EVL 3.0 Honors */}

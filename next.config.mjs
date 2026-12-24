@@ -13,6 +13,10 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    // Players log in on the registration page; keep old login links working.
+    return [{ source: "/players/login", destination: "/register", permanent: false }];
+  },
   async headers() {
     return [
       {
