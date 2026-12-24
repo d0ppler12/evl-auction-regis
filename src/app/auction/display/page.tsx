@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { subscribeAuctionSync } from "@/lib/auction-realtime";
+import { watchAuction } from "@/lib/auction-live";
 import { motion, AnimatePresence } from "framer-motion";
 import { Tv, Gavel, Clock } from "lucide-react";
 
@@ -11,7 +11,6 @@ export default function AuctionDisplayPage() {
   const [teams, setTeams] = useState<any[]>([]);
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
   const [isSold, setIsSold] = useState(false);
-  const [prevState, setPrevState] = useState<any>(null);
   const [connected, setConnected] = useState(true);
   const [timer, setTimer] = useState(30);
 
@@ -59,7 +58,6 @@ export default function AuctionDisplayPage() {
 
         if (s) {
           setAuctionState(s);
-          setPrevState(s);
           if (s.current_player_id) {
             const player = p.find((x: any) => x.id === s.current_player_id);
             if (player) setCurrentPlayer(player);
@@ -107,25 +105,21 @@ export default function AuctionDisplayPage() {
         console.error("Auction display init error:", err);
       }
     }
-    init();
 
-    return subscribeAuctionSync({
-      setAuctionState: (updater: any) => {
-        setAuctionState((prev: any) => {
-          const ns = typeof updater === "function" ? updater(prev) : updater;
-          if (prev?.is_active && ns && !ns.is_active && ns.current_bid_team_id) {
-            setIsSold(true);
-            setTimeout(() => setIsSold(false), 4000);
-          }
-          setPrevState(ns);
-          return ns;
-        });
-      },
+    return watchAuction({
+      setAuctionState,
       setTeams,
       setPlayers: setAllPlayers,
       setCurrentPlayer,
       onFullSync: init,
+      onResult: (result) => {
+        if (result !== "sold") return;
+        setIsSold(true);
+        setTimeout(() => setIsSold(false), 4000);
+      },
       onConnectionChange: setConnected,
+      livePollMs: 2_000,
+      pollWhenHidden: true,
     });
   }, []);
 

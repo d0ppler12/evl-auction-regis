@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from 'react';
-import { subscribeAuctionSync } from '@/lib/auction-realtime';
+import { watchAuction } from '@/lib/auction-live';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function YouTubeOverlay() {
@@ -10,7 +10,6 @@ export default function YouTubeOverlay() {
   const [teams, setTeams] = useState<any[]>([]);
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
   const [animationOverlay, setAnimationOverlay] = useState<'sold' | 'unsold' | null>(null);
-  const [prevState, setPrevState] = useState<any>(null);
   
   useEffect(() => {
     async function init(eventTimestamp?: number) {
@@ -29,7 +28,6 @@ export default function YouTubeOverlay() {
 
         if (s) {
           setAuctionState(s);
-          setPrevState(s);
           if (s.current_player_id) {
             const pl = p.find((x: any) => x.id === s.current_player_id);
             if (pl) setCurrentPlayer(pl);
@@ -43,27 +41,19 @@ export default function YouTubeOverlay() {
         console.error('YouTube overlay init error:', err);
       }
     }
-    init();
 
-    return subscribeAuctionSync({
-      setAuctionState: (updater: any) => {
-        setAuctionState((prev: any) => {
-          const ns = typeof updater === 'function' ? updater(prev) : updater;
-          if (prev?.is_active && ns && !ns.is_active && ns.current_bid_team_id) {
-            setAnimationOverlay('sold');
-            setTimeout(() => setAnimationOverlay(null), 1000);
-          } else if (prev?.is_active && ns && !ns.is_active && !ns.current_bid_team_id) {
-            setAnimationOverlay('unsold');
-            setTimeout(() => setAnimationOverlay(null), 1000);
-          }
-          setPrevState(ns);
-          return ns;
-        });
-      },
+    return watchAuction({
+      setAuctionState,
       setTeams,
       setPlayers: setAllPlayers,
       setCurrentPlayer,
       onFullSync: init,
+      onResult: (result) => {
+        setAnimationOverlay(result);
+        setTimeout(() => setAnimationOverlay(null), 1000);
+      },
+      livePollMs: 2_000,
+      pollWhenHidden: true,
     });
   }, []);
 
