@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, ArrowRight, ShieldAlert } from "lucide-react";
-import { invalidateCached } from "@/lib/client-cache";
+import { invalidateCached, SESSION_URL } from "@/lib/client-cache";
 
 export default function PlayerLoginPage() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function PlayerLoginPage() {
       setIsSubmitting(false);
 
       if (res.ok && data.exists) {
-        invalidateCached("/api/players/me");
+        invalidateCached(SESSION_URL);
         router.push("/players/profile");
         router.refresh();
       } else if (res.ok && !data.exists) {

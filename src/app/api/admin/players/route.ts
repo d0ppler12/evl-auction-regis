@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, players } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { pickPlayerFields } from "@/lib/player-db";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
 
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest) {
       .values(row as typeof players.$inferInsert)
       .returning();
 
+    revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "player_created" });
     return NextResponse.json(created, { status: 201 });
   } catch (e: any) {

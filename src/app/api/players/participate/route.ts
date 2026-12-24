@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { db, leagueSettings, players } from "@/db";
 import { verifyToken } from "@/lib/auth-utils";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { getPlayerProfileById } from "@/lib/player-profile";
 
 export const dynamic = "force-dynamic";
@@ -78,6 +79,7 @@ export async function POST(req: NextRequest) {
         })
         .where(eq(players.id, playerId));
 
+      revalidatePublicData();
       const profile = await getPlayerProfileById(playerId);
       if (!profile) {
         return NextResponse.json({ error: "Player not found" }, { status: 404 });
@@ -134,6 +136,7 @@ export async function POST(req: NextRequest) {
         })
         .where(eq(players.id, playerId));
 
+      revalidatePublicData();
       const profile = await getPlayerProfileById(playerId);
       if (!profile) {
         return NextResponse.json({ error: "Player not found" }, { status: 404 });

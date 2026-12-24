@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Navbar from "@/components/navbar";
 import {
   Trophy,
@@ -12,6 +12,7 @@ import {
   Flame,
 } from "lucide-react";
 import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
+import { getScorePollDelay, usePolling } from "@/lib/use-polling";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -90,40 +91,53 @@ export default function Home() {
       : true
   );
 
-  useEffect(() => {
-    let active = true;
+  // /api/live is fresher than the live match inside /api/public/home, so it wins once loaded.
+  const hasFetchedLiveRef = useRef(false);
+  const activeRef = useRef(true);
 
-    const fetchLiveMatch = async () => {
-      try {
-        const res = await fetch("/api/live");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!active) return;
-        const live =
-          data?.liveMatch ?? (data && typeof data === "object" && "id" in data ? data : null);
-        setLiveMatch(live);
-      } catch (e) {
-        console.error("Failed to fetch live match", e);
-      }
-    };
+  const fetchLiveMatch = useCallback(async () => {
+    try {
+      const res = await fetch("/api/live");
+      if (!res.ok) return;
+      const live = await res.json();
+      if (!activeRef.current) return;
+      hasFetchedLiveRef.current = true;
+      setLiveMatch(live);
+    } catch (e) {
+      console.error("Failed to fetch live match", e);
+    }
+  }, []);
 
-    const interval = setInterval(fetchLiveMatch, 10000);
-
+  const loadHome = useCallback(() => {
     fetchCached<HomeApiResponse>("/api/public/home", { staleTimeMs: 20_000 })
       .then((data) => {
-        if (!active || !data) return;
+        if (!activeRef.current || !data) return;
         if (Array.isArray(data.teams)) setTeams(data.teams);
         if (Array.isArray(data.standings)) setStandings(data.standings);
         if (Array.isArray(data.matches)) {
           const sorted = sortMatchesChronologically(data.matches);
           setMatches(sorted);
-          const live = sorted.find((m) => m.status === "live") ?? null;
-          setLiveMatch(live);
+          if (!hasFetchedLiveRef.current) {
+            setLiveMatch(sorted.find((m) => m.status === "live") ?? null);
+          }
         }
       })
       .catch((e) => {
         console.error("Failed to fetch home data", e);
       });
+  }, []);
+
+  const pollDelay = getScorePollDelay(matches, Boolean(liveMatch));
+  usePolling(() => {
+    fetchLiveMatch();
+    // Outside a live match, also pick up finished or newly added fixtures.
+    if (!liveMatch) loadHome();
+  }, pollDelay);
+
+  useEffect(() => {
+    let active = true;
+    activeRef.current = true;
+    loadHome();
 
     fetchCached<{
       current_season_label?: string;
@@ -140,9 +154,9 @@ export default function Home() {
 
     return () => {
       active = false;
-      clearInterval(interval);
+      activeRef.current = false;
     };
-  }, []);
+  }, [loadHome]);
 
   const filteredMatches = matches.filter((m) => m.status === scheduleTab);
   const filteredMatches1 = matches.filter((m) => m.status === "live");

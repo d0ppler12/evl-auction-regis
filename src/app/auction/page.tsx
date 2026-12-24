@@ -16,10 +16,10 @@ export default function AuctionPage() {
   const [bidHistory, setBidHistory] = useState<any[]>([]);
 
   useEffect(() => {
-    async function init(bustCache = false) {
+    async function init(eventTimestamp?: number) {
       try {
         const res = await fetch(
-          bustCache ? `/api/public/auction?t=${Date.now()}` : "/api/public/auction"
+          eventTimestamp ? `/api/public/auction?t=${eventTimestamp}` : "/api/public/auction"
         );
         if (!res.ok) return;
         const data = await res.json();
@@ -53,7 +53,7 @@ export default function AuctionPage() {
       setTeams,
       setPlayers: setAllPlayers,
       setCurrentPlayer,
-      onFullSync: () => init(true),
+      onFullSync: init,
     });
   }, []);
 

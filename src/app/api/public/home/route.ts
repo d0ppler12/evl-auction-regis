@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { asc, desc, eq } from "drizzle-orm";
-import { db, matches, players, teams, teamStandings } from "@/db";
-import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
+import { asc, desc } from "drizzle-orm";
+import { db, matches, teamStandings } from "@/db";
+import { toPublicLogoUrl } from "@/lib/media-url";
+import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  try {
-    const [teamRows, standingRows, matchRows, topSoldRows] = await Promise.all([
+const loadHome = cachePublicData(
+  "home",
+  async () => {
+    const [teamRows, standingRows, matchRows] = await Promise.all([
       db.query.teams.findMany({
         columns: {
           id: true,
@@ -15,15 +17,6 @@ export async function GET() {
           logo_url: true,
           color_theme: true,
           owner_name: true,
-        },
-        with: {
-          players: {
-            columns: {
-              id: true,
-              full_name: true,
-              sold_price: true,
-            },
-          },
         },
       }),
       db.query.teamStandings.findMany({
@@ -36,24 +29,21 @@ export async function GET() {
       }),
       db.query.matches.findMany({
         orderBy: [asc(matches.match_date)],
+        columns: {
+          id: true,
+          match_date: true,
+          match_time: true,
+          venue: true,
+          status: true,
+          current_set: true,
+          points_team_a: true,
+          points_team_b: true,
+        },
         with: {
           team_a: { columns: { id: true, name: true, logo_url: true } },
           team_b: { columns: { id: true, name: true, logo_url: true } },
         },
       }),
-      db
-        .select({
-          id: players.id,
-          full_name: players.full_name,
-          sold_price: players.sold_price,
-          photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
-          playing_position: players.playing_position,
-          team_id: players.team_id,
-        })
-        .from(players)
-        .where(eq(players.auction_status, "sold"))
-        .orderBy(desc(players.sold_price))
-        .limit(1),
     ]);
 
     const mappedTeams = teamRows.map((t) => ({
@@ -84,15 +74,18 @@ export async function GET() {
         : null,
     }));
 
-    const topPlayer = topSoldRows[0] ?? null;
+    return {
+      teams: mappedTeams,
+      standings: mappedStandings,
+      matches: mappedMatches,
+    };
+  }
+);
 
+export async function GET() {
+  try {
     return NextResponse.json(
-      {
-        teams: mappedTeams,
-        standings: mappedStandings,
-        matches: mappedMatches,
-        topPlayer,
-      },
+      await loadHome(),
       {
         headers: {
           "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",

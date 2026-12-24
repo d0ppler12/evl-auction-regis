@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Calendar, Clock, Trophy, PlayCircle } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
+import { getScorePollDelay, usePolling } from "@/lib/use-polling";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -85,38 +86,33 @@ export default function FixturesPage() {
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [showAllCompleted, setShowAllCompleted] = useState(false);
 
-  useEffect(() => {
-    let active = true;
+  const activeRef = useRef(true);
 
-    const loadFixtures = (force = false) => {
-      fetchCached<Match[]>("/api/public/fixtures", {
-        staleTimeMs: 15_000,
-        force,
+  const loadFixtures = useCallback((staleTimeMs: number) => {
+    fetchCached<Match[]>("/api/public/fixtures", { staleTimeMs })
+      .then((data) => {
+        if (activeRef.current && Array.isArray(data)) {
+          setMatches(sortFixturesList(data));
+        }
       })
-        .then((data) => {
-          if (active && Array.isArray(data)) {
-            setMatches(sortFixturesList(data));
-          }
-        })
-        .catch((err) => {
-          console.error("Failed to fetch fixtures:", err);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    };
-
-    loadFixtures(false);
-
-    const pollInterval = window.setInterval(() => {
-      loadFixtures(true);
-    }, 10_000);
-
-    return () => {
-      active = false;
-      window.clearInterval(pollInterval);
-    };
+      .catch((err) => {
+        console.error("Failed to fetch fixtures:", err);
+      })
+      .finally(() => {
+        if (activeRef.current) setLoading(false);
+      });
   }, []);
+
+  useEffect(() => {
+    activeRef.current = true;
+    loadFixtures(15_000);
+    return () => {
+      activeRef.current = false;
+    };
+  }, [loadFixtures]);
+
+  const hasLiveMatch = matches.some((m) => m.status === "live");
+  usePolling(() => loadFixtures(5_000), getScorePollDelay(matches, hasLiveMatch));
 
   const {
     liveMatch,

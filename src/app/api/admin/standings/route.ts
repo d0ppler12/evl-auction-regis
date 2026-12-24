@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, teamStandings } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { recalculateStandings } from "@/lib/standings";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export async function POST() {
 
   try {
     await recalculateStandings();
+    revalidatePublicData();
     return NextResponse.json({ success: true });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
@@ -87,6 +89,7 @@ export async function PUT(req: NextRequest) {
         });
     }
 
+    revalidatePublicData();
     return NextResponse.json({ success: true });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });

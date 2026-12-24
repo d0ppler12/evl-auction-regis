@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { toPublicLogoUrl } from "@/lib/media-url";
+import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET() {
-  try {
+const loadStandings = cachePublicData(
+  "standings",
+  async () => {
     const data = await db.query.teamStandings.findMany({
       with: {
         team: {
@@ -38,12 +40,16 @@ export async function GET() {
       return diffB - diffA;
     });
 
-    const ranked = formatted.map((row, idx) => ({
+    return formatted.map((row, idx) => ({
       ...row,
       rank: idx + 1,
     }));
+  }
+);
 
-    return NextResponse.json(ranked, {
+export async function GET() {
+  try {
+    return NextResponse.json(await loadStandings(), {
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=120",
       },

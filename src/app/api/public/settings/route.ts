@@ -1,24 +1,30 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, leagueSettings } from "@/db";
+import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  try {
+const loadSettings = cachePublicData(
+  "settings",
+  async () => {
     const [row] = await db
       .select()
       .from(leagueSettings)
       .where(eq(leagueSettings.id, 1));
 
-    const settings = row ?? {
+    return row ?? {
       id: 1,
       current_season_label: "EVL 4.0",
       registration_open: true,
       auction_title: "EVL 4.0 MEGA AUCTION",
     };
+  }
+);
 
-    return NextResponse.json(settings, {
+export async function GET() {
+  try {
+    return NextResponse.json(await loadSettings(), {
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
       },

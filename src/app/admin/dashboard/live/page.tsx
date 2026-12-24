@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Radio, Plus, Minus, Send, CheckCircle2 } from "lucide-react";
+import { usePolling } from "@/lib/use-polling";
 import { adminFetch } from "@/lib/admin-fetch";
 
 export default function LiveMatchController() {
@@ -30,9 +31,8 @@ export default function LiveMatchController() {
 
   useEffect(() => {
     loadMatches();
-    const interval = setInterval(loadMatches, 10000);
-    return () => clearInterval(interval);
   }, []);
+  usePolling(loadMatches, 10_000);
 
   const activeMatch = matches.find((m) => m.id === liveMatchId);
 

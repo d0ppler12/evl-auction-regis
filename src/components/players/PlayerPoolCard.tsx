@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Trophy, Medal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getPlayerHonors, type PlayerSeasonEntry } from "@/lib/evl-honors";
+import { toPhotoThumbUrl } from "@/lib/photo-thumb";
 
 export type PlayerPoolItem = {
   id: string;
@@ -91,7 +92,7 @@ export function PlayerPoolCard({ player, onClick }: PlayerPoolCardProps) {
           <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-amber-200/60 to-orange-100/50 blur-md opacity-70 group-hover:opacity-100 transition-opacity" />
           <div className="relative w-full h-full rounded-2xl border-2 border-amber-200 overflow-hidden bg-amber-50 flex items-center justify-center group-hover:border-orange-400 transition-colors shadow-sm">
             {player.photo_url && player.photo_url !== "placeholder" ? (
-              <Image src={player.photo_url} alt={player.full_name} fill className="object-cover" sizes="112px" />
+              <Image src={toPhotoThumbUrl(player.photo_url)} alt={player.full_name} fill className="object-cover" sizes="112px" />
             ) : (
               <span className="text-3xl font-black text-orange-600 font-display">
                 {player.full_name?.charAt(0) || "?"}

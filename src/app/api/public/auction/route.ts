@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const bustCache = req.nextUrl.searchParams.has("t");
+    // `?t=` carries a realtime event's timestamp, so the CDN can answer everyone
+    // reacting to the same event with one database read.
+    const isEventRefresh = req.nextUrl.searchParams.has("t");
 
     const [teamRows, playerRows, stateRows] = await Promise.all([
       db
@@ -59,8 +61,8 @@ export async function GET(req: NextRequest) {
       },
       {
         headers: {
-          "Cache-Control": bustCache
-            ? "no-store"
+          "Cache-Control": isEventRefresh
+            ? "public, max-age=0, s-maxage=30"
             : "public, max-age=0, s-maxage=2, stale-while-revalidate=10",
         },
       }

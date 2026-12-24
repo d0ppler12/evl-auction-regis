@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { db, auctionState, matches, players, teams } from "@/db";
 import { toPublicLogoUrl, sqlPublicPhotoExpr } from "@/lib/media-url";
+import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  try {
+const loadPlayersPage = cachePublicData(
+  "players",
+  async () => {
     const [playerRows, teamRows, auctionRows, completedMatches] =
       await Promise.all([
         db.query.players.findMany({
@@ -106,13 +108,19 @@ export async function GET() {
         teamMatchCounts[m.team_b_id] = (teamMatchCounts[m.team_b_id] || 0) + 1;
     }
 
+    return {
+      players: mappedPlayers,
+      teams: teamRows,
+      auctionState: auctionRows[0] ?? null,
+      teamMatchCounts,
+    };
+  }
+);
+
+export async function GET() {
+  try {
     return NextResponse.json(
-      {
-        players: mappedPlayers,
-        teams: teamRows,
-        auctionState: auctionRows[0] ?? null,
-        teamMatchCounts,
-      },
+      await loadPlayersPage(),
       {
         headers: {
           "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=120",

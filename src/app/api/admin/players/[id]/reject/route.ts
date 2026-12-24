@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { updatePlayerById } from "@/lib/player-db";
+import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 
 export async function PATCH(
@@ -11,6 +12,7 @@ export async function PATCH(
 
   try {
     const data = await updatePlayerById(params.id, { status: "rejected" });
+    revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "player_rejected" });
     return NextResponse.json(data);
   } catch (e: any) {
