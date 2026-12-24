@@ -45,7 +45,7 @@ export default function PlayerLoginPage() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFBF5] text-slate-900 overflow-hidden selection:bg-amber-300">
       {/* Left Visual Banner Section */}
-      <div className="w-full lg:w-1/2 relative min-h-[280px] lg:min-h-screen flex flex-col justify-center p-8 lg:p-16 overflow-hidden bg-gradient-to-br from-amber-300 via-orange-400 to-red-600">
+      <div className="w-full lg:w-1/2 relative lg:min-h-screen flex flex-col justify-center px-5 py-5 lg:p-16 overflow-hidden bg-gradient-to-br from-amber-300 via-orange-400 to-red-600">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -61,9 +61,9 @@ export default function PlayerLoginPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <div className="flex items-center gap-4 mb-6">
+            <div className="flex items-center gap-3 lg:gap-4 mb-3 lg:mb-6">
               <Link href="/">
-                <div className="w-12 h-12 bg-white/95 rounded-2xl p-1.5 flex items-center justify-center cursor-pointer hover:scale-105 transition-all shadow-md">
+                <div className="w-10 h-10 lg:w-12 lg:h-12 bg-white/95 rounded-2xl p-1.5 flex items-center justify-center cursor-pointer hover:scale-105 transition-all shadow-md">
                   <img
                     src="/evl-logo.png"
                     alt="EVL Logo"
@@ -76,13 +76,13 @@ export default function PlayerLoginPage() {
               </span>
             </div>
 
-            <h1 className="text-4xl lg:text-6xl font-black text-slate-950 leading-[1.05] tracking-tighter mb-4 italic uppercase">
-              PLAYER&apos;S
-              <br />
+            <h1 className="text-3xl lg:text-6xl font-black text-slate-950 leading-[1.05] tracking-tighter lg:mb-4 italic uppercase">
+              PLAYER&apos;S{" "}
+              <br className="hidden lg:block" />
               <span className="text-white drop-shadow-sm">ARENA</span>
             </h1>
 
-            <p className="text-base lg:text-lg text-slate-950/85 font-semibold mb-8 max-w-sm">
+            <p className="hidden lg:block text-lg text-slate-950/85 font-semibold mb-8 max-w-sm">
               Your EVL journey starts here. Track your profile, auction
               standing, and tournament activity in one place.
             </p>
@@ -91,9 +91,9 @@ export default function PlayerLoginPage() {
       </div>
 
       {/* Right Login Form Section */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 bg-[#FFFBF5] min-h-screen overflow-y-auto">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 bg-[#FFFBF5] lg:min-h-screen overflow-y-auto">
         <div className="w-full max-w-md">
-          <div className="bg-white border border-amber-200/80 rounded-3xl p-8 lg:p-10 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.16)] relative overflow-hidden">
+          <div className="bg-white border border-amber-200/80 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.16)] relative overflow-hidden">
             <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
             <div className="relative z-10 space-y-6">

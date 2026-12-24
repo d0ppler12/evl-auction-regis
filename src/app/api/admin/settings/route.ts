@@ -266,7 +266,8 @@ export async function POST(req: NextRequest) {
         .update(players)
         .set({
           confirmed_season: null,
-          status: "pending",
+          // Keep rejections, so a rejected player goes back to review if they register again.
+          status: p.status === "rejected" ? "rejected" : "pending",
           team_id: null,
           sold_price: null,
           auction_status: "unsold",

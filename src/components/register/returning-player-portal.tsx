@@ -17,6 +17,7 @@ import {
   Shirt,
   Trophy,
 } from "lucide-react";
+import { invalidateCached, PLAYERS_URL } from "@/lib/client-cache";
 import { getPlayerHonors } from "@/lib/evl-honors";
 import { formatDate, formatTime } from "@/lib/format-datetime";
 import { JERSEY_SIZE_OPTIONS, JerseySizeChart } from "./jersey-size-chart";
@@ -28,6 +29,11 @@ interface ReturningPlayerPortalProps {
   seasonLabel: string;
   inputClass: string;
   onResetToLogin: () => void;
+}
+
+/** Older records can hold sizes that are no longer offered; leave those for the player to pick. */
+function knownJerseySize(size?: string | null) {
+  return JERSEY_SIZE_OPTIONS.some((opt) => opt.value === size) ? String(size) : "";
 }
 
 export function ReturningPlayerPortal({
@@ -44,7 +50,7 @@ export function ReturningPlayerPortal({
   const [showAllMatches, setShowAllMatches] = useState(false);
 
   const [jerseyName, setJerseyName] = useState(initialPlayer?.jersey_name || "");
-  const [jerseySize, setJerseySize] = useState(initialPlayer?.jersey_size || "");
+  const [jerseySize, setJerseySize] = useState(knownJerseySize(initialPlayer?.jersey_size));
   const [jerseyNumber, setJerseyNumber] = useState(
     initialPlayer?.jersey_number !== null && initialPlayer?.jersey_number !== undefined
       ? String(initialPlayer.jersey_number)
@@ -56,7 +62,7 @@ export function ReturningPlayerPortal({
 
   const syncDraft = (p: any) => {
     setJerseyName(p?.jersey_name || "");
-    setJerseySize(p?.jersey_size || "");
+    setJerseySize(knownJerseySize(p?.jersey_size));
     setJerseyNumber(
       p?.jersey_number !== null && p?.jersey_number !== undefined
         ? String(p.jersey_number)
@@ -79,6 +85,7 @@ export function ReturningPlayerPortal({
         setErrorMsg(data.error || "Unable to confirm participation.");
         return;
       }
+      invalidateCached(PLAYERS_URL);
       setPlayer(data.player);
       syncDraft(data.player);
       setStage("jersey_prompt");
@@ -109,6 +116,7 @@ export function ReturningPlayerPortal({
         setErrorMsg(data.error || "Failed to update jersey details.");
         return;
       }
+      invalidateCached(PLAYERS_URL);
       setPlayer(data.player);
       syncDraft(data.player);
       setStage("complete");
@@ -149,7 +157,11 @@ export function ReturningPlayerPortal({
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl overflow-hidden bg-amber-50 border border-amber-200 shrink-0 shadow-sm">
                 <img
-                  src={player.photo_url || "/evl-logo.png"}
+                  src={
+                    player.photo_url && player.photo_url !== "placeholder"
+                      ? player.photo_url
+                      : "/evl-logo.png"
+                  }
                   alt={player.full_name}
                   className="w-full h-full object-cover"
                 />
@@ -549,8 +561,18 @@ export function ReturningPlayerPortal({
               REGISTRATION COMPLETE
             </h3>
             <p className="text-slate-600 text-sm max-w-xs mx-auto">
-              You are officially confirmed for{" "}
-              <strong className="text-slate-900">{seasonLabel}</strong>!
+              {player.status === "approved" ? (
+                <>
+                  You are officially confirmed for{" "}
+                  <strong className="text-slate-900">{seasonLabel}</strong>!
+                </>
+              ) : (
+                <>
+                  Your entry for{" "}
+                  <strong className="text-slate-900">{seasonLabel}</strong> is saved and
+                  waiting for admin approval.
+                </>
+              )}
             </p>
           </div>
 
