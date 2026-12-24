@@ -39,13 +39,12 @@ export async function POST(req: NextRequest) {
       photo,
       instagram_id,
       email,
-      password,
       gender,
     } = body;
 
-    if (!full_name || !email || !phone_number || !password) {
+    if (!full_name || !email || !phone_number) {
       return NextResponse.json(
-        { error: "Full name, email, phone number, and password are required." },
+        { error: "Full name, email, and phone number are required." },
         { status: 400 }
       );
     }
@@ -147,7 +146,6 @@ export async function POST(req: NextRequest) {
         auction_status: "unsold",
         confirmed_season: activeSeasonLabel,
         email: cleanEmail,
-        password: String(password),
         gender: gender || null,
       })
       .returning();
