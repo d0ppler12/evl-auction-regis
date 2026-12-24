@@ -60,7 +60,6 @@ export default function RegisterPage() {
   }, []);
   const [formData, setFormData] = useState({
     fullName: "",
-    age: "",
     phoneNumber: "",
     wing: "",
     flatNumber: "",
@@ -177,7 +176,6 @@ export default function RegisterPage() {
   const validateStep1 = () => {
     if (
       !formData.fullName ||
-      !formData.age ||
       !formData.phoneNumber ||
       !formData.wing ||
       !formData.flatNumber ||
@@ -201,12 +199,6 @@ export default function RegisterPage() {
     const phoneDigits = normalizePhone(formData.phoneNumber);
     if (phoneDigits.length !== 10) {
       alert("Please enter a valid 10-digit mobile number.");
-      return false;
-    }
-
-    const ageNum = parseInt(formData.age);
-    if (isNaN(ageNum) || ageNum < 10 || ageNum > 90) {
-      alert("Please enter a valid age between 10 and 90.");
       return false;
     }
 
@@ -246,7 +238,6 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: formData.fullName,
-          age: formData.age,
           phone_number: formData.phoneNumber,
           wing_building: `${formData.wing}-${formData.flatNumber}`,
           jersey_name: formData.jerseyName,
@@ -574,21 +565,6 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                        Age <span className="text-rose-500 ml-0.5">*</span>
-                      </label>
-                      <input
-                        required
-                        name="age"
-                        value={formData.age}
-                        onChange={handleInputChange}
-                        type="number"
-                        placeholder="15 and above"
-                        className={`${inputClass} px-4`}
-                      />
-                    </div>
-
-                    <div className="lg:col-span-2">
                       <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
                         Volleyball Experience <span className="text-rose-500 ml-0.5">*</span>
                       </label>

@@ -6,7 +6,6 @@ import { adminFetch } from "@/lib/admin-fetch";
 
 const emptyForm = {
   full_name: "",
-  age: "",
   phone_number: "",
   wing_building: "",
   jersey_name: "",
@@ -43,7 +42,6 @@ export default function PlayerManagement() {
     try {
       const payload = {
         ...form,
-        age: parseInt(form.age) || 0,
         jersey_number: form.jersey_number ? parseInt(form.jersey_number) : null,
         base_price: parseInt(form.base_price) ?? 0,
       };
@@ -103,13 +101,6 @@ export default function PlayerManagement() {
               placeholder="Phone"
               value={form.phone_number}
               onChange={(e) => setForm({ ...form, phone_number: e.target.value })}
-              className={fieldClass}
-            />
-            <input
-              type="number"
-              placeholder="Age"
-              value={form.age}
-              onChange={(e) => setForm({ ...form, age: e.target.value })}
               className={fieldClass}
             />
             <input

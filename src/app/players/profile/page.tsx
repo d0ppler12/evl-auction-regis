@@ -8,7 +8,6 @@ import {
   User,
   ShieldCheck,
   Shirt,
-  Award,
   Activity,
   History,
   Calendar,
@@ -365,14 +364,6 @@ export default function PlayerProfilePage() {
                 <div className="space-y-4 text-sm">
                   <div className="flex justify-between py-2.5 border-b border-slate-100">
                     <span className="text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                      Age
-                    </span>
-                    <span className="text-slate-900 font-semibold">
-                      {player.age || "—"} Years
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2.5 border-b border-slate-100">
-                    <span className="text-slate-500 font-bold uppercase tracking-wider text-[10px]">
                       Location Wing/Flat
                     </span>
                     <span className="text-slate-900 font-semibold">
@@ -651,31 +642,6 @@ export default function PlayerProfilePage() {
                         })}
                       </div>
                     )}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {(player.volleyball_experience ||
-              player.previous_tournament_experience) && (
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.4 }}
-                className="p-6 rounded-3xl bg-white border border-amber-200/80 space-y-2 text-sm text-slate-700 shadow-sm"
-              >
-                <h4 className="text-[10px] font-black uppercase text-slate-500 tracking-widest flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-amber-500" /> Career &amp;
-                  Tournament Experience
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  <div>
-                    <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">
-                      Playing Experience
-                    </span>
-                    <p className="text-slate-800 text-xs leading-relaxed font-medium">
-                      {player.volleyball_experience || "No profile logs"}
-                    </p>
                   </div>
                 </div>
               </motion.div>

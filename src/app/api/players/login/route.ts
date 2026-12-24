@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     }
 
     const token = signToken({ id: player.id, email: player.email });
-    const { password: _omitted, ...safePlayer } = player;
+    const { password: _password, age: _age, ...safePlayer } = player;
 
     const response = NextResponse.json({
       success: true,

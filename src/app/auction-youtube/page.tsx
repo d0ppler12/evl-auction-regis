@@ -142,8 +142,6 @@ export default function YouTubeOverlay() {
                     <span className="text-amber-500">PLAYER</span>
                     <span className="w-1 h-1 bg-gray-600 rounded-full" />
                     <span>#{currentPlayer.jersey_number || '--'}</span>
-                    <span className="w-1 h-1 bg-gray-600 rounded-full" />
-                    <span>Age {currentPlayer.age || '--'}</span>
                   </div>
                 </div>
 
