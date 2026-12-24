@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { db, leagueSettings, players } from "@/db";
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
 import { toPublicPhotoUrl } from "@/lib/media-url";
+import { normalizePhone } from "@/lib/phone";
 
 export async function POST(req: NextRequest) {
   try {
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cleanPhone = String(phone_number).replace(/\D/g, "");
+    const cleanPhone = normalizePhone(phone_number);
     if (cleanPhone.length !== 10) {
       return NextResponse.json(
         { error: "Please provide a valid 10-digit phone number." },
@@ -70,11 +71,17 @@ export async function POST(req: NextRequest) {
     const existing = await db
       .select({ id: players.id, email: players.email, phone_number: players.phone_number })
       .from(players)
-      .where(or(eq(players.email, cleanEmail), eq(players.phone_number, cleanPhone)));
+      // Older records can hold capital letters in emails and prefixes in phone numbers.
+      .where(
+        or(
+          sql`lower(trim(${players.email})) = ${cleanEmail}`,
+          sql`right(regexp_replace(${players.phone_number}, '[^0-9]', '', 'g'), 10) = ${cleanPhone}`
+        )
+      );
 
     if (existing.length > 0) {
       return NextResponse.json(
-        { error: "A player with this email or phone number is already registered." },
+        { error: "This email or phone number is already registered. Go back to Login and enter your registered email to continue." },
         { status: 400 }
       );
     }

@@ -20,6 +20,8 @@ import {
   ArrowRight,
   Loader2,
 } from "lucide-react";
+import { invalidateCached, SESSION_URL } from "@/lib/client-cache";
+import { normalizePhone } from "@/lib/phone";
 import { ReturningPlayerPortal } from "@/components/register/returning-player-portal";
 import {
   JERSEY_SIZE_OPTIONS,
@@ -100,6 +102,7 @@ export default function RegisterPage() {
       }
 
       if (data.exists && data.player) {
+        invalidateCached(SESSION_URL);
         setReturningPlayer(data.player);
         setFlow("returning_player");
       } else {
@@ -136,6 +139,8 @@ export default function RegisterPage() {
     const reader = new FileReader();
     reader.onloadend = () => {
       const img = new Image();
+      img.onerror = () =>
+        alert("This photo could not be opened. Please choose a JPG or PNG image.");
       img.onload = () => {
         const canvas = document.createElement("canvas");
         const MAX_WIDTH = 800;
@@ -200,7 +205,7 @@ export default function RegisterPage() {
       return false;
     }
 
-    const phoneDigits = formData.phoneNumber.replace(/\D/g, "");
+    const phoneDigits = normalizePhone(formData.phoneNumber);
     if (phoneDigits.length !== 10) {
       alert("Please enter a valid 10-digit mobile number.");
       return false;
@@ -904,13 +909,13 @@ export default function RegisterPage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-2/3 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                      className="w-2/3 px-3 text-sm sm:text-base bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                     >
                       {isSubmitting ? (
                         <span className="animate-pulse">Submitting Profile...</span>
                       ) : (
                         <>
-                          Submit Registration <CheckCircle2 className="w-5 h-5" />
+                          Submit Registration <CheckCircle2 className="w-5 h-5 shrink-0" />
                         </>
                       )}
                     </button>

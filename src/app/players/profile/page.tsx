@@ -88,6 +88,32 @@ export default function PlayerProfilePage() {
   const isSold = player.auction_status === "sold";
   const inAuction = player.auction_status === "in_auction";
   const isUnsold = player.auction_status === "unsold" || !player.auction_status;
+  const isRegistered = Boolean(player.confirmed_season);
+  const isApproved = player.status === "approved";
+  const entry = !isRegistered
+    ? {
+        badge: "Not Registered",
+        title: "Not Registered This Season",
+        text: "Confirm your entry to join this season's auction pool.",
+      }
+    : isApproved
+      ? {
+          badge: "Approved",
+          title: "Ready for Auction Pool",
+          text: "You are now eligible for the EVL auction and team selection process!",
+        }
+      : player.status === "rejected"
+        ? {
+            badge: "Not Approved",
+            title: "Entry Not Approved",
+            text: "Please contact the EVL coordinators about your registration.",
+          }
+        : {
+            badge: "Pending Approval",
+            title: "Waiting for Approval",
+            text: "Your registration is saved. You join the auction pool once an admin approves it.",
+          };
+  const isEntryActive = isRegistered && isApproved;
   const honors = getPlayerHonors(player.season_history, player.previous_team?.name);
   const honor = honors[0] || null;
 
@@ -125,8 +151,19 @@ export default function PlayerProfilePage() {
                 }`}
               />
               <div className="absolute top-4 right-4 z-20 flex gap-2">
-                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1 rounded-full">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Approved
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider border px-2.5 py-1 rounded-full ${
+                    isEntryActive
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                      : "bg-amber-50 border-amber-200 text-amber-800"
+                  }`}
+                >
+                  {isEntryActive ? (
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  ) : (
+                    <Clock className="w-3.5 h-3.5" />
+                  )}
+                  {entry.badge}
                 </span>
               </div>
 
@@ -186,7 +223,7 @@ export default function PlayerProfilePage() {
                     Jersey Size
                   </span>
                   <span className="text-base font-black text-slate-900 font-mono">
-                    {player.jersey_size || "M"}
+                    {player.jersey_size || "—"}
                   </span>
                 </div>
               </div>
@@ -282,24 +319,32 @@ export default function PlayerProfilePage() {
                   <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row justify-between items-center gap-4">
                     <div>
                       <span className="inline-flex items-center text-[10px] font-black tracking-wider bg-amber-100 border border-amber-200 text-amber-900 px-2.5 py-0.5 rounded mb-1">
-                        Active Pool
+                        {isEntryActive ? "Active Pool" : entry.badge}
                       </span>
                       <h4 className="text-xl font-black text-slate-900 italic uppercase mt-1">
-                        Ready for Auction Pool
+                        {entry.title}
                       </h4>
                       <p className="text-xs text-slate-600 mt-1">
-                        You are now eligible for the EVL auction and
-                        team selection process!
+                        {entry.text}
                       </p>
                     </div>
-                    <div className="text-right">
-                      <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
-                        Opening Bid
-                      </span>
-                      <span className="text-2xl font-black text-orange-600 font-mono">
-                        {player.base_price ?? 0} PTS
-                      </span>
-                    </div>
+                    {isRegistered ? (
+                      <div className="text-right">
+                        <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">
+                          Opening Bid
+                        </span>
+                        <span className="text-2xl font-black text-orange-600 font-mono">
+                          {player.base_price ?? 0} PTS
+                        </span>
+                      </div>
+                    ) : (
+                      <Link
+                        href={`/register?email=${encodeURIComponent(player.email || "")}`}
+                        className="shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md"
+                      >
+                        Register Now
+                      </Link>
+                    )}
                   </div>
                 </div>
               )}
@@ -385,7 +430,7 @@ export default function PlayerProfilePage() {
                       Jersey Number
                     </span>
                     <span className="text-slate-900 font-semibold font-mono">
-                      #{player.jersey_number || "—"}
+                      #{player.jersey_number ?? "—"}
                     </span>
                   </div>
                 </div>
