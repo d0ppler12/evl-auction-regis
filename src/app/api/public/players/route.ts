@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { db, auctionState, matches, players, teams } from "@/db";
+import { db, auctionState, players, teams } from "@/db";
 import { toPublicLogoUrl, sqlPublicPhotoExpr } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const loadPlayersPage = cachePublicData(
   "players",
   async () => {
-    const [playerRows, teamRows, auctionRows, completedMatches] =
+    const [playerRows, teamRows, auctionRows] =
       await Promise.all([
         db.query.players.findMany({
           // A non-null confirmed_season means the player is taking part this season.
@@ -21,7 +21,6 @@ const loadPlayersPage = cachePublicData(
           columns: {
             id: true,
             full_name: true,
-            age: true,
             wing_building: true,
             jersey_name: true,
             jersey_size: true,
@@ -75,13 +74,6 @@ const loadPlayersPage = cachePublicData(
           })
           .from(auctionState)
           .where(eq(auctionState.id, 1)),
-        db
-          .select({
-            team_a_id: matches.team_a_id,
-            team_b_id: matches.team_b_id,
-          })
-          .from(matches)
-          .where(eq(matches.status, "completed")),
       ]);
 
     const mappedPlayers = playerRows.map(
@@ -100,19 +92,10 @@ const loadPlayersPage = cachePublicData(
       })
     );
 
-    const teamMatchCounts: Record<string, number> = {};
-    for (const m of completedMatches) {
-      if (m.team_a_id)
-        teamMatchCounts[m.team_a_id] = (teamMatchCounts[m.team_a_id] || 0) + 1;
-      if (m.team_b_id)
-        teamMatchCounts[m.team_b_id] = (teamMatchCounts[m.team_b_id] || 0) + 1;
-    }
-
     return {
       players: mappedPlayers,
       teams: teamRows,
       auctionState: auctionRows[0] ?? null,
-      teamMatchCounts,
     };
   }
 );

@@ -97,7 +97,6 @@ export default function AuctionDisplayPage() {
             id: "1",
             jersey_number: 10,
             volleyball_experience: "Pro",
-            age: 24,
             wing_building: "A Wing",
           });
           setAuctionState({ current_bid: 15000, is_active: true });

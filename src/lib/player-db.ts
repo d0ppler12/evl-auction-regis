@@ -2,9 +2,9 @@ import { eq, getTableColumns } from "drizzle-orm";
 import { db, players } from "@/db";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
 
-const { photo_url: _photo, password: _password, ...lightColumns } = getTableColumns(players);
+const { photo_url: _photo, password: _password, age: _age, ...lightColumns } = getTableColumns(players);
 
-/** Every player column except the password, with inline photos replaced by their short URL. */
+/** Every player column except the password and age, with inline photos replaced by their short URL. */
 const LIGHT_PLAYER_PROJECTION = {
   ...lightColumns,
   photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
@@ -12,7 +12,6 @@ const LIGHT_PLAYER_PROJECTION = {
 
 export const PLAYER_FIELDS = [
   "full_name",
-  "age",
   "phone_number",
   "wing_building",
   "jersey_name",
@@ -38,7 +37,6 @@ export const PLAYER_FIELDS = [
 ] as const;
 
 const INT_FIELDS = new Set([
-  "age",
   "jersey_number",
   "base_price",
   "sold_price",

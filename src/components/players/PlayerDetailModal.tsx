@@ -8,7 +8,6 @@ import { getPlayerHonors } from "@/lib/evl-honors";
 import type { PlayerPoolItem } from "./PlayerPoolCard";
 
 export type PlayerDetail = PlayerPoolItem & {
-  age?: number | null;
   wing_building?: string;
   jersey_size?: string;
   volleyball_experience?: string;
@@ -191,9 +190,8 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                 <h3 className="text-xs font-black text-orange-700 uppercase tracking-[0.2em] mb-4">
                   Player Profile
                 </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: "Age", value: player.age ?? "—" },
                     {
                       label: "Wing / Building",
                       value: player.wing_building || "—",
@@ -300,20 +298,6 @@ export function PlayerDetailModal({ player, onClose }: PlayerDetailModalProps) {
                   </p>
                 </div>
               )}
-
-              <div>
-                <h3 className="text-xs font-black text-orange-700 uppercase tracking-[0.2em] mb-4">
-                  Season Stats
-                </h3>
-                <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-8 text-center max-w-xs shadow-sm">
-                  <p className="text-5xl font-black font-mono text-slate-900 mb-1">
-                    {player.matchesPlayed ?? 0}
-                  </p>
-                  <p className="text-xs font-bold text-slate-600 uppercase tracking-widest">
-                    Matches Played
-                  </p>
-                </div>
-              </div>
             </div>
           </motion.div>
         </motion.div>

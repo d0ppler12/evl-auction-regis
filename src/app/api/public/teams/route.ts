@@ -15,7 +15,6 @@ const loadTeams = cachePublicData(
         .select({
           id: players.id,
           full_name: players.full_name,
-          age: players.age,
           wing_building: players.wing_building,
           jersey_name: players.jersey_name,
           jersey_size: players.jersey_size,

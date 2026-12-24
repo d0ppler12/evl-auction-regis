@@ -26,7 +26,6 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       full_name,
-      age,
       phone_number,
       wing_building,
       jersey_name,
@@ -120,7 +119,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const parsedAge = age !== undefined && age !== "" && age !== null ? Number(age) : null;
     const parsedJersey =
       jersey_number !== undefined && jersey_number !== "" && jersey_number !== null
         ? Number(jersey_number)
@@ -130,7 +128,6 @@ export async function POST(req: NextRequest) {
       .insert(players)
       .values({
         full_name: String(full_name).trim(),
-        age: parsedAge !== null && !Number.isNaN(parsedAge) ? parsedAge : null,
         phone_number: cleanPhone,
         wing_building: wing_building ? String(wing_building).trim() : null,
         jersey_name: jersey_name ? String(jersey_name).trim() : null,
@@ -150,7 +147,7 @@ export async function POST(req: NextRequest) {
       })
       .returning();
 
-    const { password: _omitted, ...safePlayer } = inserted;
+    const { password: _password, age: _age, ...safePlayer } = inserted;
     return NextResponse.json(
       {
         message: "Registration successful!",

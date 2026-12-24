@@ -25,7 +25,6 @@ type PlayersApiResponse = {
     current_player_id?: string;
     current_bid?: number;
   } | null;
-  teamMatchCounts?: Record<string, number>;
 };
 
 export default function PlayersPage() {
@@ -44,9 +43,6 @@ export default function PlayersPage() {
     current_player_id?: string;
     current_bid?: number;
   } | null>(() => initialCached?.auctionState ?? null);
-  const [teamMatchCounts, setTeamMatchCounts] = useState<Record<string, number>>(
-    () => initialCached?.teamMatchCounts ?? {}
-  );
   const [loading, setLoading] = useState(() => !initialCached);
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all");
@@ -77,7 +73,6 @@ export default function PlayersPage() {
         if (data.players) setPlayers(data.players);
         if (data.teams) setTeams(data.teams);
         if (data.auctionState !== undefined) setAuctionState(data.auctionState);
-        if (data.teamMatchCounts) setTeamMatchCounts(data.teamMatchCounts);
       })
       .catch((err) => {
         console.error("Failed to fetch players data:", err);
@@ -103,14 +98,12 @@ export default function PlayersPage() {
       ) {
         currentBid = auctionState.current_bid;
       }
-      const teamId = p.team_id ?? p.teams?.id;
       return {
         ...p,
         currentBid,
-        matchesPlayed: teamId ? teamMatchCounts[teamId] || 0 : 0,
       };
     });
-  }, [players, auctionState, teamMatchCounts]);
+  }, [players, auctionState]);
 
   const filteredPlayers = useMemo(() => {
     return enrichedPlayers.filter((p) => {
