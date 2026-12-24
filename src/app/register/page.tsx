@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
@@ -13,7 +14,6 @@ import {
   ChevronRight,
   Image as ImageIcon,
   Mail,
-  Lock,
   Award,
   Users,
   ArrowLeft,
@@ -31,6 +31,7 @@ import {
 type RegisterFlow = "email_gate" | "returning_player" | "new_signup";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [flow, setFlow] = useState<RegisterFlow>("email_gate");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
@@ -82,6 +83,7 @@ export default function RegisterPage() {
     }
 
     setLoginLoading(true);
+    let openingProfile = false;
     try {
       const res = await fetch("/api/players/email-login", {
         method: "POST",
@@ -99,10 +101,24 @@ export default function RegisterPage() {
         setRegistrationOpen(data.registrationOpen);
       }
 
+      const canRegister = data.registrationOpen !== false;
       if (data.exists && data.player) {
         invalidateCached(SESSION_URL);
+        // The profile's "Edit Jersey" link sends already registered players back here.
+        const editingJersey =
+          new URLSearchParams(window.location.search).get("edit") === "jersey";
+        const isRegistered = data.player.confirmed_season === data.seasonLabel;
+        if (!canRegister || (isRegistered && !editingJersey)) {
+          openingProfile = true;
+          router.push("/players/profile");
+          return;
+        }
         setReturningPlayer(data.player);
         setFlow("returning_player");
+      } else if (!canRegister) {
+        setLoginError(
+          `No player found with that email address, and registrations for ${data.seasonLabel} are closed.`
+        );
       } else {
         setFormData((prev) => ({ ...prev, email: data.email || cleaned }));
         setStep(1);
@@ -111,7 +127,8 @@ export default function RegisterPage() {
     } catch {
       setLoginError("Network error. Please try again.");
     } finally {
-      setLoginLoading(false);
+      // Keep the button busy until the profile page takes over.
+      if (!openingProfile) setLoginLoading(false);
     }
   };
 
@@ -324,38 +341,7 @@ export default function RegisterPage() {
           <div className="bg-white border border-amber-200/80 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.16)] relative overflow-hidden">
             <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
-            {!registrationOpen ? (
-              <div className="py-12 text-center space-y-5 relative z-10">
-                <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-600">
-                  <Lock className="w-8 h-8" />
-                </div>
-                <div className="space-y-2">
-                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest">
-                    {seasonLabel}
-                  </span>
-                  <h2 className="text-3xl font-black text-slate-900 tracking-tight uppercase">
-                    Registrations Closed
-                  </h2>
-                  <p className="text-sm text-slate-600 max-w-md mx-auto">
-                    Player entries for {seasonLabel} are currently closed. Check the player pool or match schedule while we prepare for the live auction!
-                  </p>
-                </div>
-                <div className="flex flex-wrap justify-center gap-3 pt-2">
-                  <Link
-                    href="/players"
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md"
-                  >
-                    View Player Pool
-                  </Link>
-                  <Link
-                    href="/fixtures"
-                    className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
-                  >
-                    View Fixtures
-                  </Link>
-                </div>
-              </div>
-            ) : flow === "email_gate" ? (
+            {!registrationOpen || flow === "email_gate" ? (
               <motion.form
                 key="email-gate"
                 onSubmit={handleEmailLogin}
@@ -365,14 +351,15 @@ export default function RegisterPage() {
               >
                 <div className="border-b border-slate-100 pb-5">
                   <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest mb-2">
-                    {seasonLabel} Registration
+                    {registrationOpen ? `${seasonLabel} Registration` : "Registrations Closed"}
                   </span>
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
-                    Player Login
+                    {registrationOpen ? "Login or Register" : "Player Login"}
                   </h3>
                   <p className="text-sm text-slate-600">
-                    Enter your email and click Login. Returning players confirm{" "}
-                    {seasonLabel} directly; new emails automatically open the signup form.
+                    {registrationOpen
+                      ? `Enter your email to continue. If you have already registered for ${seasonLabel}, your profile opens. If not, you can register next.`
+                      : `Registrations for ${seasonLabel} are closed. If you have played or registered before, enter your email to open your profile.`}
                   </p>
                 </div>
 
@@ -421,30 +408,55 @@ export default function RegisterPage() {
                     </>
                   ) : (
                     <>
-                      Login <ArrowRight className="w-5 h-5" />
+                      {registrationOpen ? "Continue" : "Login"} <ArrowRight className="w-5 h-5" />
                     </>
                   )}
                 </button>
 
-                <div className="pt-3 border-t border-slate-100 text-center space-y-2.5">
-                  <p className="text-xs font-semibold text-slate-500">
-                    Playing in EVL for the first time?
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cleaned = loginEmail.trim().toLowerCase();
-                      if (cleaned) {
-                        setFormData((prev) => ({ ...prev, email: cleaned }));
-                      }
-                      setLoginError("");
-                      setStep(1);
-                      setFlow("new_signup");
-                    }}
-                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs"
+                {registrationOpen ? (
+                  <div className="pt-3 border-t border-slate-100 text-center space-y-2.5">
+                    <p className="text-xs font-semibold text-slate-500">
+                      Playing in EVL for the first time?
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cleaned = loginEmail.trim().toLowerCase();
+                        if (cleaned) {
+                          setFormData((prev) => ({ ...prev, email: cleaned }));
+                        }
+                        setLoginError("");
+                        setStep(1);
+                        setFlow("new_signup");
+                      }}
+                      className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs"
+                    >
+                      New Player? Register Now <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="pt-4 border-t border-slate-100 flex flex-wrap justify-center gap-3">
+                    <Link
+                      href="/players"
+                      className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
+                    >
+                      View Player Pool
+                    </Link>
+                    <Link
+                      href="/fixtures"
+                      className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
+                    >
+                      View Fixtures
+                    </Link>
+                  </div>
+                )}
+                <div className="text-center">
+                  <Link
+                    href="/"
+                    className="text-xs text-slate-500 hover:text-slate-900 transition-colors font-semibold"
                   >
-                    New Player? Register Now <ArrowRight className="w-4 h-4" />
-                  </button>
+                    ← Back to Home
+                  </Link>
                 </div>
               </motion.form>
             ) : flow === "returning_player" && returningPlayer ? (
@@ -910,10 +922,10 @@ export default function RegisterPage() {
                   </div>
 
                   <button
-                    onClick={() => window.open("/players/login", "_self")}
+                    onClick={() => window.open(`/register?email=${encodeURIComponent(formData.email.trim())}`, "_self")}
                     className="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                   >
-                    RETURN TO PLAYER LOGIN
+                    LOGIN TO YOUR PROFILE
                   </button>
                 </motion.div>
               )}

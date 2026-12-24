@@ -134,16 +134,10 @@ export default function Navbar() {
           ) : (
             <div className="hidden sm:flex items-center gap-2">
               <Link
-                href="/players/login"
-                className="px-4 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-xs font-black text-slate-900 uppercase tracking-wider transition-all"
-              >
-                LOGIN
-              </Link>
-              <Link
                 href="/register"
                 className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md shadow-amber-500/25 transition-all hover:scale-[1.02]"
               >
-                REGISTER
+                LOGIN / REGISTER
               </Link>
             </div>
           )}
@@ -220,20 +214,13 @@ export default function Navbar() {
                   </button>
                 </div>
               ) : (
-                <div className="border-t border-amber-100 pt-3 grid grid-cols-2 gap-2">
-                  <Link
-                    href="/players/login"
-                    className="block py-2.5 px-3 rounded-xl bg-white text-slate-900 text-center font-extrabold border border-amber-300 hover:bg-amber-50 transition-colors"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    LOGIN
-                  </Link>
+                <div className="border-t border-amber-100 pt-3">
                   <Link
                     href="/register"
                     className="block py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-center font-black transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
-                    REGISTER
+                    LOGIN / REGISTER
                   </Link>
                 </div>
               )}
