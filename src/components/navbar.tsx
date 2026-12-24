@@ -44,7 +44,13 @@ export default function Navbar() {
     { href: "/players", label: "PLAYERS" },
     { href: "/points-table", label: "POINTS TABLE" },
     { href: "/fixtures", label: "FIXTURES" },
+    // The page holds a whole season of matches, so load it only when it's opened.
+    { href: "/past-seasons", label: "PAST SEASONS", prefetch: false },
   ];
+
+  const isActiveLink = (href: string) =>
+    pathname === href ||
+    (href === "/past-seasons" && Boolean(pathname?.startsWith("/past-seasons/")));
 
   return (
     <nav className="sticky top-0 z-50 transition-all duration-300 border-b border-amber-200/80 bg-white/95 backdrop-blur-md shadow-[0_6px_24px_-10px_rgba(234,88,12,0.12)]">
@@ -69,17 +75,18 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-2 lg:gap-4 text-sm font-extrabold tracking-wide">
+        <div className="hidden lg:flex items-center gap-0.5 xl:gap-4 text-sm font-extrabold tracking-wide">
           {navLinks.map((link) => {
-            const isActive = pathname === link.href;
+            const isActive = isActiveLink(link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={link.prefetch}
                 onMouseEnter={() => prefetchRouteData(link.href)}
                 onFocus={() => prefetchRouteData(link.href)}
                 onTouchStart={() => prefetchRouteData(link.href)}
-                className={`px-3.5 py-1.5 rounded-lg transition-all ${
+                className={`px-2.5 xl:px-3.5 py-1.5 rounded-lg whitespace-nowrap transition-all ${
                   isActive
                     ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black shadow-sm shadow-amber-500/20"
                     : "text-slate-700 hover:text-orange-600 hover:bg-amber-50/80"
@@ -145,7 +152,7 @@ export default function Navbar() {
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle Menu"
-            className="p-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 md:hidden text-slate-900 ml-1"
+            className="p-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 lg:hidden text-slate-900 ml-1"
           >
             {isMobileMenuOpen ? (
               <X className="w-6 h-6" />
@@ -163,15 +170,16 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-amber-200/70 bg-white/95 backdrop-blur-md overflow-hidden"
+            className="lg:hidden border-t border-amber-200/70 bg-white/95 backdrop-blur-md overflow-hidden"
           >
             <div className="px-4 pt-4 pb-6 space-y-2 font-bold text-slate-700 text-sm">
               {navLinks.map((link) => {
-                const isActive = pathname === link.href;
+                const isActive = isActiveLink(link.href);
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
+                    prefetch={link.prefetch}
                     onTouchStart={() => prefetchRouteData(link.href)}
                     className={`block py-2.5 px-3 rounded-xl transition-colors ${
                       isActive
