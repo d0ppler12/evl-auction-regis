@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { db, auctionState, matches, players, teams } from "@/db";
 import { toPublicLogoUrl, sqlPublicPhotoExpr } from "@/lib/media-url";
 
@@ -10,7 +10,11 @@ export async function GET() {
     const [playerRows, teamRows, auctionRows, completedMatches] =
       await Promise.all([
         db.query.players.findMany({
-          where: eq(players.status, "approved"),
+          // A non-null confirmed_season means the player is taking part this season.
+          where: and(
+            eq(players.status, "approved"),
+            isNotNull(players.confirmed_season)
+          ),
           orderBy: [asc(players.full_name)],
           columns: {
             id: true,
