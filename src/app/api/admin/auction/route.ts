@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db, auctionOrder, auctionState, bids, players, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { publishAblyEvent } from "@/lib/ably-server";
@@ -491,37 +491,61 @@ export async function POST(req: NextRequest) {
       }
 
       const [player] = await db
-        .select({ team_id: players.team_id, sold_price: players.sold_price })
+        .select({ team_id: players.team_id, auction_status: players.auction_status })
         .from(players)
         .where(eq(players.id, playerId));
 
       if (!player) {
         return NextResponse.json({ error: "Player not found" }, { status: 404 });
       }
-
-      if (player.team_id) {
-        const [team] = await db.select().from(teams).where(eq(teams.id, player.team_id));
-        if (team) {
-          await db
-            .update(teams)
-            .set({ purse_remaining: (team.purse_remaining || 0) + (player.sold_price || 0) })
-            .where(eq(teams.id, team.id));
-        }
+      if (!player.team_id && player.auction_status !== "sold") {
+        return NextResponse.json({ error: "This sale was already undone" }, { status: 409 });
       }
 
-      await db
-        .update(players)
-        .set({ team_id: null, sold_price: null, auction_status: "unsold" })
-        .where(eq(players.id, playerId));
-
-      await db
-        .update(auctionOrder)
-        .set({ is_completed: false })
-        .where(eq(auctionOrder.player_id, playerId));
+      // One transaction, so the refund and the player's status can't get out of step. Locking
+      // the player first means a repeated click finds no team and refunds nothing.
+      const [, [updatedTeam], [updatedPlayer], , , [updatedState]] = await db.batch([
+        db.select({ id: players.id }).from(players).where(eq(players.id, playerId)).for("update"),
+        db
+          .update(teams)
+          .set({
+            purse_remaining: sql`coalesce(${teams.purse_remaining}, 0) + coalesce((select sold_price from players where id = ${playerId}), 0)`,
+          })
+          .where(sql`${teams.id} = (select team_id from players where id = ${playerId})`)
+          .returning({ id: teams.id, purse_remaining: teams.purse_remaining }),
+        db
+          .update(players)
+          .set({ team_id: null, sold_price: null, auction_status: "unsold" })
+          .where(eq(players.id, playerId))
+          .returning(PUBLIC_PLAYER_PROJECTION),
+        db
+          .update(auctionOrder)
+          .set({ is_completed: false })
+          .where(eq(auctionOrder.player_id, playerId)),
+        // Just sold and still on the block: take the player off it.
+        db
+          .update(auctionState)
+          .set({
+            current_player_id: null,
+            current_bid: 0,
+            current_bid_team_id: null,
+            is_active: false,
+          })
+          .where(and(eq(auctionState.id, 1), eq(auctionState.current_player_id, playerId))),
+        db
+          .update(auctionState)
+          .set({ updated_at: now })
+          .where(eq(auctionState.id, 1))
+          .returning(),
+      ]);
 
       revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "release_player" });
-      return NextResponse.json({ success: true });
+      return NextResponse.json({
+        auctionState: updatedState,
+        team: updatedTeam,
+        player: updatedPlayer,
+      });
     }
 
     return NextResponse.json({ error: "Invalid auction action" }, { status: 400 });

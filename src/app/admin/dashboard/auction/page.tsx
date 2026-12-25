@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { ImageDown } from "lucide-react";
+import { ImageDown, Undo2 } from "lucide-react";
 import { subscribeAuctionSync } from "@/lib/auction-realtime";
 import { adminFetch } from "@/lib/admin-fetch";
 import { AuctionQueuePanel } from "@/components/auction/AuctionQueuePanel";
@@ -149,6 +149,23 @@ export default function AuctionControlRoom() {
     }, 1000);
   };
 
+  const handleUndoSale = async (playerId: string) => {
+    const player = players.find((p) => p.id === playerId);
+    if (!player) return;
+    const teamName = teams.find((t) => t.id === player.team_id)?.name ?? "the team";
+    const price = formatPoints(player.sold_price);
+    if (
+      !confirm(
+        `Undo the sale of ${player.full_name} to ${teamName} for ${price}?\n\n` +
+          `${teamName} gets ${price} back and ${player.full_name} returns to the player queue.`
+      )
+    )
+      return;
+    const ok = await auctionAction({ action: "release_player", player_id: playerId });
+    if (ok) setCurrentPlayer((prev: any) => (prev?.id === playerId ? null : prev));
+    else await refresh();
+  };
+
   const handleShufflePool = async () => {
     if (!confirm("Shuffle the remaining player queue?")) return;
     await auctionAction({ action: "shuffle_pool" });
@@ -192,13 +209,22 @@ export default function AuctionControlRoom() {
               Last sold: <span className="font-black text-slate-900">{lastSold.full_name}</span> to{" "}
               {lastSoldTeam.name} for {formatPoints(lastSold.sold_price)}
             </p>
-            <button
-              type="button"
-              onClick={() => setShowSoldCard(true)}
-              className="evl-gold-btn flex items-center gap-2 px-4 py-2 rounded-xl"
-            >
-              <ImageDown className="w-5 h-5" /> Get Sold card
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSoldCard(true)}
+                className="evl-gold-btn flex items-center gap-2 px-4 py-2 rounded-xl"
+              >
+                <ImageDown className="w-5 h-5" /> Get Sold card
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUndoSale(lastSold.id)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold border border-red-200 bg-white text-red-700 hover:bg-red-50 transition-colors"
+              >
+                <Undo2 className="w-5 h-5" /> Undo sale
+              </button>
+            </div>
           </>
         ) : (
           <p className="text-slate-600">After each sale, its Sold card to share appears here.</p>
@@ -220,11 +246,13 @@ export default function AuctionControlRoom() {
         <div className="md:col-span-1 xl:col-span-3 order-2 md:order-1 xl:order-1">
           <AuctionQueuePanel
             players={players}
+            teams={teams}
             livePlayerId={livePlayerId}
             search={queueSearch}
             onSearchChange={setQueueSearch}
             onSetLive={handleSetPlayer}
             onShuffle={handleShufflePool}
+            onUndoSale={handleUndoSale}
           />
         </div>
 
