@@ -21,7 +21,6 @@ const PUBLIC_PLAYER_PROJECTION = {
   volleyball_experience: players.volleyball_experience,
   previous_tournament_experience: players.previous_tournament_experience,
   playing_position: players.playing_position,
-  age: players.age,
   status: players.status,
   created_at: players.created_at,
 };

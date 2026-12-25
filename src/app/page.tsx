@@ -724,9 +724,33 @@ export default function Home() {
                         match.team_a?.name?.[0] || "T"
                       )}
                     </div>
-                    <span className="text-[10px] text-orange-700 font-black tracking-widest px-2.5 py-1 rounded bg-orange-50 border border-orange-200 shrink-0">
-                      VS
-                    </span>
+                    {match.status === "completed" ? (
+                      <span className="flex items-center gap-1.5 text-lg font-black font-mono tabular-nums shrink-0">
+                        <span
+                          className={
+                            match.sets_team_a > match.sets_team_b
+                              ? "text-emerald-600"
+                              : "text-slate-400"
+                          }
+                        >
+                          {match.sets_team_a ?? 0}
+                        </span>
+                        <span className="text-slate-300">-</span>
+                        <span
+                          className={
+                            match.sets_team_b > match.sets_team_a
+                              ? "text-emerald-600"
+                              : "text-slate-400"
+                          }
+                        >
+                          {match.sets_team_b ?? 0}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-orange-700 font-black tracking-widest px-2.5 py-1 rounded bg-orange-50 border border-orange-200 shrink-0">
+                        VS
+                      </span>
+                    )}
                     <div className="w-10 h-10 bg-amber-50 rounded-xl border border-amber-200 flex items-center justify-center text-slate-900 text-xs font-bold overflow-hidden shadow-sm group-hover:scale-105 transition-transform shrink-0">
                       {match.team_b?.logo_url ? (
                         <img

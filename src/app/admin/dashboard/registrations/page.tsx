@@ -65,7 +65,6 @@ export default function RegistrationsManagement() {
     if (!selectedPlayer) return;
     const editable = [
       "full_name",
-      "age",
       "phone_number",
       "wing_building",
       "jersey_name",
@@ -216,10 +215,6 @@ export default function RegistrationsManagement() {
 
                   <div className="grid grid-cols-2 gap-x-2 gap-y-3 text-xs text-slate-700 mt-4 border-t border-slate-100 pt-3">
                     <div>
-                      <span className="text-slate-400 block text-[10px] font-bold">AGE</span>{" "}
-                      {player.age || "—"}
-                    </div>
-                    <div>
                       <span className="text-slate-400 block text-[10px] font-bold">BUILDING</span>{" "}
                       {player.wing_building || "—"}
                     </div>
@@ -284,29 +279,16 @@ export default function RegistrationsManagement() {
                     className={inputClass}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-                      Age
-                    </label>
-                    <input
-                      type="number"
-                      value={editData.age || ""}
-                      onChange={(e) => setEditData({ ...editData, age: parseInt(e.target.value) })}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-                      Phone
-                    </label>
-                    <input
-                      type="text"
-                      value={editData.phone_number || ""}
-                      onChange={(e) => setEditData({ ...editData, phone_number: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                    Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={editData.phone_number || ""}
+                    onChange={(e) => setEditData({ ...editData, phone_number: e.target.value })}
+                    className={inputClass}
+                  />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">

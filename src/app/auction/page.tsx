@@ -197,23 +197,13 @@ export default function AuctionPage() {
                     {currentPlayer.full_name}
                   </h1>
 
-                  <div className="grid grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-amber-600 text-xs font-bold uppercase tracking-widest mb-1">
-                        Jersey No.
-                      </p>
-                      <p className="text-3xl font-black text-slate-900">
-                        {currentPlayer.jersey_number || "--"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-amber-600 text-xs font-bold uppercase tracking-widest mb-1">
-                        Age
-                      </p>
-                      <p className="text-3xl font-black text-slate-900">
-                        {currentPlayer.age || "--"}
-                      </p>
-                    </div>
+                  <div>
+                    <p className="text-amber-600 text-xs font-bold uppercase tracking-widest mb-1">
+                      Jersey No.
+                    </p>
+                    <p className="text-3xl font-black text-slate-900">
+                      {currentPlayer.jersey_number || "--"}
+                    </p>
                   </div>
                 </div>
 

@@ -13,6 +13,7 @@ type FetchCachedOptions<T> = {
 };
 
 export const SESSION_URL = "/api/players/session";
+export const PLAYERS_URL = "/api/public/players";
 
 const STORAGE_PREFIX = "evl_c1:";
 const MAX_STORAGE_BYTES = 250_000;
@@ -146,7 +147,7 @@ const ROUTE_API_PREFETCH_MAP: Record<string, Array<{ url: string; staleMs: numbe
   ],
   "/teams": [{ url: "/api/public/teams", staleMs: 30_000 }],
   "/players": [
-    { url: "/api/public/players", staleMs: 30_000 },
+    { url: PLAYERS_URL, staleMs: 30_000 },
     { url: "/api/public/settings", staleMs: 120_000 },
   ],
   "/points-table": [{ url: "/api/public/standings", staleMs: 30_000 }],

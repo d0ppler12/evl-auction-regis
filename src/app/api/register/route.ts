@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { db, leagueSettings, players } from "@/db";
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
 import { toPublicPhotoUrl } from "@/lib/media-url";
+import { normalizePhone } from "@/lib/phone";
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,7 +26,6 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       full_name,
-      age,
       phone_number,
       wing_building,
       jersey_name,
@@ -38,13 +38,12 @@ export async function POST(req: NextRequest) {
       photo,
       instagram_id,
       email,
-      password,
       gender,
     } = body;
 
-    if (!full_name || !email || !phone_number || !password) {
+    if (!full_name || !email || !phone_number) {
       return NextResponse.json(
-        { error: "Full name, email, phone number, and password are required." },
+        { error: "Full name, email, and phone number are required." },
         { status: 400 }
       );
     }
@@ -57,7 +56,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cleanPhone = String(phone_number).replace(/\D/g, "");
+    const cleanPhone = normalizePhone(phone_number);
     if (cleanPhone.length !== 10) {
       return NextResponse.json(
         { error: "Please provide a valid 10-digit phone number." },
@@ -70,11 +69,17 @@ export async function POST(req: NextRequest) {
     const existing = await db
       .select({ id: players.id, email: players.email, phone_number: players.phone_number })
       .from(players)
-      .where(or(eq(players.email, cleanEmail), eq(players.phone_number, cleanPhone)));
+      // Older records can hold capital letters in emails and prefixes in phone numbers.
+      .where(
+        or(
+          sql`lower(trim(${players.email})) = ${cleanEmail}`,
+          sql`right(regexp_replace(${players.phone_number}, '[^0-9]', '', 'g'), 10) = ${cleanPhone}`
+        )
+      );
 
     if (existing.length > 0) {
       return NextResponse.json(
-        { error: "A player with this email or phone number is already registered." },
+        { error: "This email or phone number is already registered. Go back to Login and enter your registered email to continue." },
         { status: 400 }
       );
     }
@@ -114,7 +119,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const parsedAge = age !== undefined && age !== "" && age !== null ? Number(age) : null;
     const parsedJersey =
       jersey_number !== undefined && jersey_number !== "" && jersey_number !== null
         ? Number(jersey_number)
@@ -124,7 +128,6 @@ export async function POST(req: NextRequest) {
       .insert(players)
       .values({
         full_name: String(full_name).trim(),
-        age: parsedAge !== null && !Number.isNaN(parsedAge) ? parsedAge : null,
         phone_number: cleanPhone,
         wing_building: wing_building ? String(wing_building).trim() : null,
         jersey_name: jersey_name ? String(jersey_name).trim() : null,
@@ -140,12 +143,11 @@ export async function POST(req: NextRequest) {
         auction_status: "unsold",
         confirmed_season: activeSeasonLabel,
         email: cleanEmail,
-        password: String(password),
         gender: gender || null,
       })
       .returning();
 
-    const { password: _omitted, ...safePlayer } = inserted;
+    const { password: _password, age: _age, ...safePlayer } = inserted;
     return NextResponse.json(
       {
         message: "Registration successful!",

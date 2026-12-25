@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
@@ -13,13 +14,14 @@ import {
   ChevronRight,
   Image as ImageIcon,
   Mail,
-  Lock,
   Award,
   Users,
   ArrowLeft,
   ArrowRight,
   Loader2,
 } from "lucide-react";
+import { invalidateCached, SESSION_URL } from "@/lib/client-cache";
+import { normalizePhone } from "@/lib/phone";
 import { ReturningPlayerPortal } from "@/components/register/returning-player-portal";
 import {
   JERSEY_SIZE_OPTIONS,
@@ -29,6 +31,7 @@ import {
 type RegisterFlow = "email_gate" | "returning_player" | "new_signup";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [flow, setFlow] = useState<RegisterFlow>("email_gate");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
@@ -58,7 +61,6 @@ export default function RegisterPage() {
   }, []);
   const [formData, setFormData] = useState({
     fullName: "",
-    age: "",
     phoneNumber: "",
     wing: "",
     flatNumber: "",
@@ -68,7 +70,6 @@ export default function RegisterPage() {
     experience: "",
     photo: "",
     email: "",
-    password: "",
     gender: "",
   });
 
@@ -82,6 +83,7 @@ export default function RegisterPage() {
     }
 
     setLoginLoading(true);
+    let openingProfile = false;
     try {
       const res = await fetch("/api/players/email-login", {
         method: "POST",
@@ -99,9 +101,24 @@ export default function RegisterPage() {
         setRegistrationOpen(data.registrationOpen);
       }
 
+      const canRegister = data.registrationOpen !== false;
       if (data.exists && data.player) {
+        invalidateCached(SESSION_URL);
+        // The profile's "Edit Jersey" link sends already registered players back here.
+        const editingJersey =
+          new URLSearchParams(window.location.search).get("edit") === "jersey";
+        const isRegistered = data.player.confirmed_season === data.seasonLabel;
+        if (!canRegister || (isRegistered && !editingJersey)) {
+          openingProfile = true;
+          router.push("/players/profile");
+          return;
+        }
         setReturningPlayer(data.player);
         setFlow("returning_player");
+      } else if (!canRegister) {
+        setLoginError(
+          `No player found with that email address, and registrations for ${data.seasonLabel} are closed.`
+        );
       } else {
         setFormData((prev) => ({ ...prev, email: data.email || cleaned }));
         setStep(1);
@@ -110,7 +127,8 @@ export default function RegisterPage() {
     } catch {
       setLoginError("Network error. Please try again.");
     } finally {
-      setLoginLoading(false);
+      // Keep the button busy until the profile page takes over.
+      if (!openingProfile) setLoginLoading(false);
     }
   };
 
@@ -136,6 +154,8 @@ export default function RegisterPage() {
     const reader = new FileReader();
     reader.onloadend = () => {
       const img = new Image();
+      img.onerror = () =>
+        alert("This photo could not be opened. Please choose a JPG or PNG image.");
       img.onload = () => {
         const canvas = document.createElement("canvas");
         const MAX_WIDTH = 800;
@@ -173,13 +193,11 @@ export default function RegisterPage() {
   const validateStep1 = () => {
     if (
       !formData.fullName ||
-      !formData.age ||
       !formData.phoneNumber ||
       !formData.wing ||
       !formData.flatNumber ||
       !formData.photo ||
       !formData.email ||
-      !formData.password ||
       !formData.gender ||
       !formData.experience
     ) {
@@ -195,20 +213,9 @@ export default function RegisterPage() {
       return false;
     }
 
-    if (formData.password.length < 6) {
-      alert("Password must be at least 6 characters long.");
-      return false;
-    }
-
-    const phoneDigits = formData.phoneNumber.replace(/\D/g, "");
+    const phoneDigits = normalizePhone(formData.phoneNumber);
     if (phoneDigits.length !== 10) {
       alert("Please enter a valid 10-digit mobile number.");
-      return false;
-    }
-
-    const ageNum = parseInt(formData.age);
-    if (isNaN(ageNum) || ageNum < 10 || ageNum > 90) {
-      alert("Please enter a valid age between 10 and 90.");
       return false;
     }
 
@@ -248,7 +255,6 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: formData.fullName,
-          age: formData.age,
           phone_number: formData.phoneNumber,
           wing_building: `${formData.wing}-${formData.flatNumber}`,
           jersey_name: formData.jerseyName,
@@ -258,7 +264,6 @@ export default function RegisterPage() {
           volleyball_experience: formData.experience,
           photo: formData.photo,
           email: formData.email,
-          password: formData.password,
           gender: formData.gender,
         }),
       });
@@ -278,7 +283,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFBF5] text-slate-900 overflow-hidden selection:bg-amber-300">
       {/* Left Visual Section */}
-      <div className="w-full lg:w-1/2 relative min-h-[340px] lg:min-h-screen flex flex-col justify-center p-8 lg:p-16 overflow-hidden bg-gradient-to-br from-amber-300 via-orange-400 to-red-600">
+      <div className="w-full lg:w-1/2 relative lg:min-h-screen flex flex-col justify-center px-5 py-5 lg:p-16 overflow-hidden bg-gradient-to-br from-amber-300 via-orange-400 to-red-600">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -288,14 +293,14 @@ export default function RegisterPage() {
         />
 
         {/* Content */}
-        <div className="relative z-20 flex flex-col h-full justify-center max-w-xl mt-6 lg:mt-0">
+        <div className="relative z-20 flex flex-col h-full justify-center max-w-xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 bg-white/95 rounded-2xl p-1.5 flex items-center justify-center shadow-md">
+            <div className="flex items-center gap-3 lg:gap-4 mb-3 lg:mb-8">
+              <div className="w-10 h-10 lg:w-12 lg:h-12 bg-white/95 rounded-2xl p-1.5 flex items-center justify-center shadow-md">
                 <img
                   src="/evl-logo.png"
                   alt="EVL Logo"
@@ -307,20 +312,20 @@ export default function RegisterPage() {
               </span>
             </div>
 
-            <h1 className="text-5xl lg:text-7xl font-black text-slate-950 leading-[1.05] tracking-tighter mb-6 italic">
-              YOUR GAME
-              <br />
+            <h1 className="text-3xl lg:text-7xl font-black text-slate-950 leading-[1.05] tracking-tighter lg:mb-6 italic">
+              YOUR GAME{" "}
+              <br className="hidden lg:block" />
               <span className="text-white drop-shadow-sm">BEGINS HERE.</span>
             </h1>
 
-            <p className="text-lg lg:text-xl text-slate-950/85 font-semibold mb-12 max-w-md">
+            <p className="hidden lg:block text-xl text-slate-950/85 font-semibold mb-12 max-w-md">
               From the court to the EVL spotlight — register now and enter the
               auction pool.
             </p>
 
-            <div className="border-t border-slate-950/15 pt-8">
-              <div className="inline-block bg-white/90 backdrop-blur-sm rounded-2xl px-6 py-4 shadow-sm">
-                <div className="text-3xl font-black text-slate-900 mb-0.5">₹700</div>
+            <div className="mt-3 lg:mt-0 lg:border-t border-slate-950/15 lg:pt-8">
+              <div className="inline-flex items-center gap-2 lg:inline-block bg-white/90 backdrop-blur-sm rounded-xl lg:rounded-2xl px-3 py-1.5 lg:px-6 lg:py-4 shadow-sm">
+                <div className="text-lg lg:text-3xl font-black text-slate-900 lg:mb-0.5">₹700</div>
                 <div className="text-xs text-slate-600 font-bold uppercase tracking-wider">
                   Player Entry Fee
                 </div>
@@ -331,43 +336,12 @@ export default function RegisterPage() {
       </div>
 
       {/* Right Form Section */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 overflow-y-auto min-h-screen bg-[#FFFBF5]">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 lg:p-12 z-20 overflow-y-auto lg:min-h-screen bg-[#FFFBF5]">
         <div className="w-full max-w-xl">
           <div className="bg-white border border-amber-200/80 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(234,88,12,0.16)] relative overflow-hidden">
             <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 absolute top-0 left-0" />
 
-            {!registrationOpen ? (
-              <div className="py-12 text-center space-y-5 relative z-10">
-                <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-600">
-                  <Lock className="w-8 h-8" />
-                </div>
-                <div className="space-y-2">
-                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest">
-                    {seasonLabel}
-                  </span>
-                  <h2 className="text-3xl font-black text-slate-900 tracking-tight uppercase">
-                    Registrations Closed
-                  </h2>
-                  <p className="text-sm text-slate-600 max-w-md mx-auto">
-                    Player entries for {seasonLabel} are currently closed. Check the player pool or match schedule while we prepare for the live auction!
-                  </p>
-                </div>
-                <div className="flex flex-wrap justify-center gap-3 pt-2">
-                  <Link
-                    href="/players"
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md"
-                  >
-                    View Player Pool
-                  </Link>
-                  <Link
-                    href="/fixtures"
-                    className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
-                  >
-                    View Fixtures
-                  </Link>
-                </div>
-              </div>
-            ) : flow === "email_gate" ? (
+            {!registrationOpen || flow === "email_gate" ? (
               <motion.form
                 key="email-gate"
                 onSubmit={handleEmailLogin}
@@ -377,14 +351,15 @@ export default function RegisterPage() {
               >
                 <div className="border-b border-slate-100 pb-5">
                   <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-widest mb-2">
-                    {seasonLabel} Registration
+                    {registrationOpen ? `${seasonLabel} Registration` : "Registrations Closed"}
                   </span>
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
-                    Player Login
+                    {registrationOpen ? "Login or Register" : "Player Login"}
                   </h3>
                   <p className="text-sm text-slate-600">
-                    Enter your email and click Login. Returning players confirm{" "}
-                    {seasonLabel} directly; new emails automatically open the signup form.
+                    {registrationOpen
+                      ? `Enter your email to continue. If you have already registered for ${seasonLabel}, your profile opens. If not, you can register next.`
+                      : `Registrations for ${seasonLabel} are closed. If you have played or registered before, enter your email to open your profile.`}
                   </p>
                 </div>
 
@@ -433,30 +408,55 @@ export default function RegisterPage() {
                     </>
                   ) : (
                     <>
-                      Login <ArrowRight className="w-5 h-5" />
+                      {registrationOpen ? "Continue" : "Login"} <ArrowRight className="w-5 h-5" />
                     </>
                   )}
                 </button>
 
-                <div className="pt-3 border-t border-slate-100 text-center space-y-2.5">
-                  <p className="text-xs font-semibold text-slate-500">
-                    Playing in EVL for the first time?
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cleaned = loginEmail.trim().toLowerCase();
-                      if (cleaned) {
-                        setFormData((prev) => ({ ...prev, email: cleaned }));
-                      }
-                      setLoginError("");
-                      setStep(1);
-                      setFlow("new_signup");
-                    }}
-                    className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs"
+                {registrationOpen ? (
+                  <div className="pt-3 border-t border-slate-100 text-center space-y-2.5">
+                    <p className="text-xs font-semibold text-slate-500">
+                      Playing in EVL for the first time?
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cleaned = loginEmail.trim().toLowerCase();
+                        if (cleaned) {
+                          setFormData((prev) => ({ ...prev, email: cleaned }));
+                        }
+                        setLoginError("");
+                        setStep(1);
+                        setFlow("new_signup");
+                      }}
+                      className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs"
+                    >
+                      New Player? Register Now <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="pt-4 border-t border-slate-100 flex flex-wrap justify-center gap-3">
+                    <Link
+                      href="/players"
+                      className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
+                    >
+                      View Player Pool
+                    </Link>
+                    <Link
+                      href="/fixtures"
+                      className="px-5 py-2.5 rounded-xl bg-white border border-amber-200 hover:border-orange-400 text-slate-800 text-xs font-black uppercase tracking-wider"
+                    >
+                      View Fixtures
+                    </Link>
+                  </div>
+                )}
+                <div className="text-center">
+                  <Link
+                    href="/"
+                    className="text-xs text-slate-500 hover:text-slate-900 transition-colors font-semibold"
                   >
-                    New Player? Register Now <ArrowRight className="w-4 h-4" />
-                  </button>
+                    ← Back to Home
+                  </Link>
                 </div>
               </motion.form>
             ) : flow === "returning_player" && returningPlayer ? (
@@ -532,7 +532,7 @@ export default function RegisterPage() {
                       </div>
                     </div>
 
-                    <div>
+                    <div className="lg:col-span-2">
                       <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
                         Email Address <span className="text-rose-500 ml-0.5">*</span>
                       </label>
@@ -547,26 +547,6 @@ export default function RegisterPage() {
                           onChange={handleInputChange}
                           type="email"
                           placeholder="you@domain.com"
-                          className={`${inputClass} pl-12 pr-4`}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                        Password <span className="text-rose-500 ml-0.5">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <Lock className="w-5 h-5 text-slate-400" />
-                        </div>
-                        <input
-                          required
-                          name="password"
-                          value={formData.password}
-                          onChange={handleInputChange}
-                          type="password"
-                          placeholder="Min 6 characters"
                           className={`${inputClass} pl-12 pr-4`}
                         />
                       </div>
@@ -597,21 +577,6 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                        Age <span className="text-rose-500 ml-0.5">*</span>
-                      </label>
-                      <input
-                        required
-                        name="age"
-                        value={formData.age}
-                        onChange={handleInputChange}
-                        type="number"
-                        placeholder="15 and above"
-                        className={`${inputClass} px-4`}
-                      />
-                    </div>
-
-                    <div className="lg:col-span-2">
                       <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
                         Volleyball Experience <span className="text-rose-500 ml-0.5">*</span>
                       </label>
@@ -904,13 +869,13 @@ export default function RegisterPage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-2/3 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
+                      className="w-2/3 px-3 text-sm sm:text-base bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                     >
                       {isSubmitting ? (
                         <span className="animate-pulse">Submitting Profile...</span>
                       ) : (
                         <>
-                          Submit Registration <CheckCircle2 className="w-5 h-5" />
+                          Submit Registration <CheckCircle2 className="w-5 h-5 shrink-0" />
                         </>
                       )}
                     </button>
@@ -957,10 +922,10 @@ export default function RegisterPage() {
                   </div>
 
                   <button
-                    onClick={() => window.open("/players/login", "_self")}
+                    onClick={() => window.open(`/register?email=${encodeURIComponent(formData.email.trim())}`, "_self")}
                     className="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] active:scale-[0.98] flex items-center justify-center gap-2"
                   >
-                    RETURN TO PLAYER LOGIN
+                    LOGIN TO YOUR PROFILE
                   </button>
                 </motion.div>
               )}
