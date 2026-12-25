@@ -50,12 +50,38 @@ export default function AuctionControlRoom() {
     });
   }, [refresh]);
 
+  // Show an action's outcome straight from its response instead of waiting for a realtime event.
+  const applyActionResult = ({ auctionState: state, currentPlayer, player, team }: any) => {
+    if (!state) return;
+    const updatedPlayer = currentPlayer ?? player;
+
+    setAuctionState(state);
+    setPlayers((prev) =>
+      prev.map((p) => {
+        if (p.id === updatedPlayer?.id) return { ...p, ...updatedPlayer };
+        if (p.auction_status === "in_auction" && p.id !== state.current_player_id) {
+          return { ...p, auction_status: "unsold" };
+        }
+        return p;
+      })
+    );
+    if (team) {
+      setTeams((prev) =>
+        prev.map((t) =>
+          t.id === team.id ? { ...t, purse_remaining: team.purse_remaining } : t
+        )
+      );
+    }
+    if (currentPlayer) setCurrentPlayer(currentPlayer);
+  };
+
   const auctionAction = async (body: Record<string, unknown>) => {
     try {
-      await adminFetch("/api/admin/auction", {
+      const result = await adminFetch<any>("/api/admin/auction", {
         method: "POST",
         body: JSON.stringify(body),
       });
+      applyActionResult(result);
       return true;
     } catch (err: any) {
       alert(err?.message || "Auction action failed");

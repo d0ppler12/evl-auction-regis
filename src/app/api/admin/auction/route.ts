@@ -173,6 +173,7 @@ export async function POST(req: NextRequest) {
       revalidatePublicData();
       await publishAblyEvent("evl_auction_sync", "auction_updated", {
         auctionState: updatedState,
+        currentPlayer: player,
         updatedPlayer: {
           id: player.id,
           auction_status: player.auction_status,

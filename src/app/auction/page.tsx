@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
-import { subscribeAuctionSync } from "@/lib/auction-realtime";
+import { watchAuction } from "@/lib/auction-live";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function AuctionPage() {
@@ -46,36 +46,23 @@ export default function AuctionPage() {
         console.error("Auction init error:", err);
       }
     }
-    init();
 
-    return subscribeAuctionSync({
+    return watchAuction({
       setAuctionState,
       setTeams,
       setPlayers: setAllPlayers,
       setCurrentPlayer,
       onFullSync: init,
+      onResult: (result) => {
+        setAnimationOverlay(result);
+        setTimeout(() => setAnimationOverlay(null), 1000);
+      },
     });
   }, []);
 
   useEffect(() => {
     if (!auctionState) return;
     const prev = prevStateRef.current;
-
-    if (
-      prev?.is_active &&
-      !auctionState.is_active &&
-      auctionState.current_bid_team_id
-    ) {
-      setAnimationOverlay("sold");
-      setTimeout(() => setAnimationOverlay(null), 1000);
-    } else if (
-      prev?.is_active &&
-      !auctionState.is_active &&
-      !auctionState.current_bid_team_id
-    ) {
-      setAnimationOverlay("unsold");
-      setTimeout(() => setAnimationOverlay(null), 1000);
-    }
 
     if (auctionState.current_player_id !== prev?.current_player_id) {
       setBidHistory([]);
