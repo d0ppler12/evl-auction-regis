@@ -202,11 +202,11 @@ export default function SettingsManagement() {
 
           <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
             <div className="min-w-0">
-              <p className="text-sm font-black text-slate-900">Full Squads on Teams Page</p>
+              <p className="text-sm font-black text-slate-900">Auction Completed</p>
               <p className="text-xs text-slate-600">
                 {squadsPublished
-                  ? "Everyone can see the completed squads at /teams"
-                  : "Only franchise and owner names show. Turn on when the auction is over"}
+                  ? "Full squads show at /teams, and the home page links to teams and fixtures"
+                  : "Turn on when the auction is over, to show full squads at /teams and a fixtures button on the home page"}
               </p>
             </div>
             <button
@@ -219,7 +219,7 @@ export default function SettingsManagement() {
                   : "bg-slate-200 text-slate-700"
               }`}
             >
-              {squadsPublished ? "SHOWN" : "HIDDEN"}
+              {squadsPublished ? "YES" : "NO"}
             </button>
           </div>
 

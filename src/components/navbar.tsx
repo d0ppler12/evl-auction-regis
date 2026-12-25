@@ -3,40 +3,20 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  fetchCached,
-  getCachedData,
   invalidateCached,
   prefetchRouteData,
   SESSION_URL,
 } from "@/lib/client-cache";
+import { useSignedIn } from "@/lib/use-signed-in";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [signedIn, setSignedIn] = useState(
-    () => getCachedData<{ signedIn: boolean }>(SESSION_URL)?.signedIn ?? false
-  );
+  const [signedIn, setSignedIn] = useSignedIn();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    fetchCached<{ signedIn: boolean }>(SESSION_URL, {
-      staleTimeMs: 60_000,
-      persist: false,
-    })
-      .then((data) => {
-        if (active) setSignedIn(Boolean(data?.signedIn));
-      })
-      .catch(() => {
-        // ignore
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const navLinks = [
     { href: "/", label: "HOME" },

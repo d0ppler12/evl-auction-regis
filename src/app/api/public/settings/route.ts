@@ -13,6 +13,7 @@ const loadSettings = cachePublicData(
         id: leagueSettings.id,
         current_season_label: leagueSettings.current_season_label,
         registration_open: leagueSettings.registration_open,
+        squads_published: leagueSettings.squads_published,
         auction_title: leagueSettings.auction_title,
         updated_at: leagueSettings.updated_at,
       })
@@ -23,6 +24,7 @@ const loadSettings = cachePublicData(
       id: 1,
       current_season_label: "EVL 4.0",
       registration_open: true,
+      squads_published: false,
       auction_title: "EVL 4.0 MEGA AUCTION",
     };
   }
@@ -42,6 +44,7 @@ export async function GET() {
         id: 1,
         current_season_label: "EVL 4.0",
         registration_open: true,
+        squads_published: false,
         auction_title: "EVL 4.0 MEGA AUCTION",
       },
       { status: 200 }
