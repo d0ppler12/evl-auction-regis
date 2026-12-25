@@ -1,5 +1,7 @@
 "use client";
 
+import { AUCTION_SUMMARY_URL } from "./auction-summary";
+
 type CacheEntry<T = unknown> = {
   data: T;
   updatedAt: number;
@@ -150,6 +152,7 @@ const ROUTE_API_PREFETCH_MAP: Record<string, Array<{ url: string; staleMs: numbe
     { url: PLAYERS_URL, staleMs: 30_000 },
     { url: "/api/public/settings", staleMs: 120_000 },
   ],
+  "/auction/summary": [{ url: AUCTION_SUMMARY_URL, staleMs: 15_000 }],
   "/points-table": [{ url: "/api/public/standings", staleMs: 30_000 }],
   "/fixtures": [{ url: "/api/public/fixtures", staleMs: 15_000 }],
 };

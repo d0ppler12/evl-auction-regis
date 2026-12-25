@@ -42,6 +42,7 @@ export default function Navbar() {
     { href: "/", label: "HOME" },
     { href: "/teams", label: "TEAMS" },
     { href: "/players", label: "PLAYERS" },
+    { href: "/auction/summary", label: "AUCTION" },
     { href: "/points-table", label: "POINTS TABLE" },
     { href: "/fixtures", label: "FIXTURES" },
     // The page holds a whole season of matches, so load it only when it's opened.
@@ -66,7 +67,7 @@ export default function Navbar() {
               priority
             />
           </div>
-          <span className="text-xl font-black italic tracking-tight text-slate-900 hidden sm:block uppercase">
+          <span className="text-xl font-black italic tracking-tight text-slate-900 hidden sm:block lg:hidden xl:block uppercase">
             ETERNIA{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 font-black">
               VOLLEYBALL

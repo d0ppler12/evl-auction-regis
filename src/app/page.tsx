@@ -10,6 +10,7 @@ import {
   Radio,
   ChevronRight,
   Flame,
+  Gavel,
 } from "lucide-react";
 import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
@@ -258,6 +259,13 @@ export default function Home() {
                     VIEW MATCHES <ChevronRight className="w-4 h-4" />
                   </Link>
                 )}
+                <Link
+                  href="/auction/summary"
+                  onMouseEnter={() => prefetchRouteData("/auction/summary")}
+                  className="px-7 py-3.5 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 hover:border-orange-400 text-slate-900 text-sm sm:text-base font-extrabold uppercase tracking-wider shadow-sm transition-all flex items-center gap-2 hover:-translate-y-0.5"
+                >
+                  <Gavel className="w-4 h-4 text-orange-600" /> AUCTION SUMMARY
+                </Link>
                 <button
                   onClick={() =>
                     window.open("https://www.youtube.com/@EterniaVolleyball", "_blank")
