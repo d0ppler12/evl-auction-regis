@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
+import { useSignedIn } from "@/lib/use-signed-in";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -91,6 +92,10 @@ export default function Home() {
       ? initialSettings.registration_open
       : true
   );
+
+  const [signedIn] = useSignedIn();
+  const registerHref = signedIn ? "/players/profile" : "/register";
+  const registerLabel = signedIn ? "OPEN MY PROFILE" : "REGISTER AS PLAYER";
 
   // /api/live is fresher than the live match inside /api/public/home, so it wins once loaded.
   const hasFetchedLiveRef = useRef(false);
@@ -246,10 +251,10 @@ export default function Home() {
               <div className="flex flex-wrap gap-3 justify-center lg:justify-start pt-1">
                 {registrationOpen ? (
                   <Link
-                    href="/register"
+                    href={registerHref}
                     className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-sm sm:text-base font-black uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all hover:-translate-y-0.5 inline-flex items-center gap-2"
                   >
-                    REGISTER AS PLAYER <ChevronRight className="w-4 h-4" />
+                    {registerLabel} <ChevronRight className="w-4 h-4" />
                   </Link>
                 ) : (
                   <Link
@@ -765,15 +770,17 @@ export default function Home() {
                 {registrationOpen ? `${seasonLabel} OPEN` : "SEASON ARENA"}
               </h3>
               <p className="text-amber-100 text-xs font-black tracking-widest mb-8 uppercase">
-                {registrationOpen
-                  ? "ENTER PLAYER AUCTION POOL NOW"
-                  : "EXPLORE TEAMS & MATCH SCHEDULE"}
+                {!registrationOpen
+                  ? "EXPLORE TEAMS & MATCH SCHEDULE"
+                  : signedIn
+                    ? "SEE YOUR DETAILS & AUCTION STATUS"
+                    : "ENTER PLAYER AUCTION POOL NOW"}
               </p>
               <Link
-                href={registrationOpen ? "/register" : "/fixtures"}
+                href={registrationOpen ? registerHref : "/fixtures"}
                 className="w-full py-4 bg-white hover:bg-amber-50 text-slate-950 font-black uppercase tracking-widest rounded-xl shadow-lg transition-all hover:scale-[1.02] active:scale-95 text-sm"
               >
-                {registrationOpen ? "REGISTER AS PLAYER" : "VIEW MATCHES"}
+                {registrationOpen ? registerLabel : "VIEW MATCHES"}
               </Link>
             </div>
           </section>
