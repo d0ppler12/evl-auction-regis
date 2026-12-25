@@ -528,33 +528,6 @@ export default function AuctionPage() {
         )}
       </AnimatePresence>
 
-      {/* Sponsor Strip */}
-      <div className="w-full bg-white border-t border-amber-200 py-3 px-6 flex flex-col md:flex-row justify-center items-center gap-4 md:gap-10 z-10 shrink-0 shadow-sm">
-        <span className="text-xs md:text-sm text-slate-500 font-bold uppercase tracking-[0.3em] mb-1 md:mb-0">
-          Sponsored by:
-        </span>
-
-        <div className="flex items-center gap-8 md:gap-14 bg-amber-50/60 px-8 py-2.5 rounded-full border border-amber-100">
-          <img
-            src="/wendys_logo.png"
-            alt="Wendy's"
-            className="h-[36px] md:h-[64px] w-auto object-contain"
-          />
-          <div className="h-8 w-px bg-amber-200" />
-          <img
-            src="/enser_logo.png"
-            alt="Enser"
-            className="h-[32px] md:h-[60px] w-auto object-contain"
-          />
-          <div className="h-8 w-px bg-amber-200" />
-          <img
-            src="/namhra_logo.png"
-            alt="Namhra"
-            className="h-[32px] md:h-[60px] w-auto object-contain"
-          />
-        </div>
-      </div>
-
       {/* Bottom Ticker */}
       <footer className="z-20 h-11 bg-slate-900 border-t-2 border-amber-400 flex items-center overflow-hidden shrink-0 sticky bottom-0 w-full">
         <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-slate-900 to-transparent z-10" />

@@ -581,30 +581,7 @@ export default function LaunchLandingPage() {
         </div>
 
         <footer className="bg-[#FFF8E7] px-4 sm:px-6 pb-4 pt-1 border-t border-[#0B1F3A]/8">
-          <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
-            {/* Sponsor Chips */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <span className="text-[11px] font-bold text-[#0B1F3A]/75 uppercase tracking-[0.12em] mr-1">
-                Partners
-              </span>
-              {[
-                { src: "/wendys_logo.png", alt: "Wendy's" },
-                { src: "/enser_logo.png", alt: "Enser" },
-                { src: "/namhra_logo.png", alt: "Namhra Hospitality" },
-              ].map((sponsor) => (
-                <div
-                  key={sponsor.alt}
-                  className="bg-white rounded-full px-3.5 py-1 border border-[#0B1F3A]/10 shadow-[0_6px_16px_-6px_rgba(11,31,58,0.1)] flex items-center justify-center"
-                >
-                  <img
-                    src={sponsor.src}
-                    alt={sponsor.alt}
-                    className="h-5 w-auto object-contain"
-                  />
-                </div>
-              ))}
-            </div>
-
+          <div className="max-w-4xl mx-auto flex items-center justify-center">
             {/* Social Links + Launch Date */}
             <div className="flex items-center gap-3">
               <p className="text-[11px] font-bold text-[#0B1F3A]/80 uppercase tracking-[0.12em]">

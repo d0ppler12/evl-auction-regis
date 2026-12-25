@@ -847,7 +847,6 @@ export default function RegisterPage() {
                           Complete your ₹700 registration fee in cash through
                           the EVL coordinators below:
                           <br />
-                          Nikhil Naik <br />
                           Parth Thakker <br />
                           Tanish Gupta
                         </p>
