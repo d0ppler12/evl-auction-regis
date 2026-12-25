@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, seasonArchives } from "@/db";
+import { parseMatchTime } from "@/lib/format-datetime";
 import { cachePastSeasons } from "@/lib/public-cache";
 
 export type PastSeasonTeam = {
@@ -67,25 +68,12 @@ function toIndianDate(value: string | null) {
   return date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
-/** Reads times typed as "01:00 PM", "9.15 PM" or "05:30", where no suffix means evening. */
-function parseTime(value: string | null) {
-  const match = value?.trim().match(/^(\d{1,2})[:.](\d{2})\s*(am|pm)?$/i);
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const suffix = match[3]?.toLowerCase() ?? (hours === 0 ? "am" : "pm");
-  const hour12 = hours % 12 || 12;
-  return {
-    minutes: ((hours % 12) + (suffix === "pm" ? 12 : 0)) * 60 + Number(match[2]),
-    label: `${hour12}:${match[2]} ${suffix.toUpperCase()}`,
-  };
-}
-
 function toSections(snapshot: SnapshotMatch[]): PastSeasonSection[] {
   const sorted = snapshot
     .map((match) => ({
       match,
       date: toIndianDate(match.match_date),
-      time: parseTime(match.match_time),
+      time: parseMatchTime(match.match_time),
     }))
     .sort(
       (a, b) =>
