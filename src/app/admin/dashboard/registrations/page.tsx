@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-fetch";
-import { ClipboardList, Search, CheckCircle, XCircle, Edit, Shield, User } from "lucide-react";
+import { ClipboardList, Search, CheckCircle, XCircle, Edit, Shield, User, Download } from "lucide-react";
 import { toPhotoThumbUrl } from "@/lib/photo-thumb";
+import { downloadJerseyList, selectJerseyPlayers } from "@/lib/jersey-export";
 
 export default function RegistrationsManagement() {
   const [players, setPlayers] = useState<any[]>([]);
@@ -13,6 +14,7 @@ export default function RegistrationsManagement() {
   const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
   const [selectedPlayer, setSelectedPlayer] = useState<any>(null);
   const [editData, setEditData] = useState<any>({});
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     fetchPlayers();
@@ -91,6 +93,24 @@ export default function RegistrationsManagement() {
     }
   };
 
+  const handleDownload = async () => {
+    setExporting(true);
+    try {
+      // Reload first, so an order never goes out with sizes changed since the page opened.
+      const latest = await adminFetch<any[]>("/api/admin/players");
+      setPlayers(latest);
+      const jerseyPlayers = selectJerseyPlayers(latest, seasonLabel);
+      if (jerseyPlayers.length === 0) {
+        alert(`No ${seasonLabel} registrations to download yet.`);
+      } else {
+        await downloadJerseyList(jerseyPlayers, seasonLabel);
+      }
+    } catch (e: any) {
+      alert(e.message);
+    }
+    setExporting(false);
+  };
+
   const filteredPlayers = players.filter((p) => {
     const q = searchTerm.toLowerCase();
     const matchesSearch =
@@ -125,8 +145,8 @@ export default function RegistrationsManagement() {
           REGISTRATION REVIEW
         </h1>
 
-        <div className="flex gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
+        <div className="flex flex-wrap gap-3 w-full md:w-auto">
+          <div className="relative flex-1 min-w-[12rem] md:w-64">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -147,6 +167,13 @@ export default function RegistrationsManagement() {
             <option value="rejected">Rejected</option>
             <option value="all">All Statuses</option>
           </select>
+          <button
+            onClick={handleDownload}
+            disabled={exporting || loading}
+            className="w-full sm:w-auto bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-sm font-black py-2 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm disabled:opacity-60"
+          >
+            <Download className="w-4 h-4" /> {exporting ? "Preparing..." : "Download jersey list"}
+          </button>
         </div>
       </div>
 
