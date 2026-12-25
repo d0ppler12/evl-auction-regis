@@ -95,8 +95,11 @@ export function subscribeAuctionSync({
       });
 
       queueMicrotask(() => {
-        if (resolvedCurrent !== undefined) {
-          setCurrentPlayer(resolvedCurrent);
+        // React may not have run the updater above yet, so a new player on the block
+        // also comes with the event itself.
+        const current = resolvedCurrent ?? data.currentPlayer ?? resolvedCurrent;
+        if (current !== undefined) {
+          setCurrentPlayer(current);
         } else if (up) {
           setCurrentPlayer((prevCP: any) =>
             prevCP && prevCP.id === up.id ? mergePlayerFields(prevCP, up) : prevCP

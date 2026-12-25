@@ -27,7 +27,6 @@ async function queryLiveAuction() {
           jersey_number: players.jersey_number,
           jersey_name: players.jersey_name,
           wing_building: players.wing_building,
-          age: players.age,
           volleyball_experience: players.volleyball_experience,
           previous_tournament_experience: players.previous_tournament_experience,
           playing_position: players.playing_position,

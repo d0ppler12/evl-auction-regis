@@ -8,6 +8,9 @@ import {
 } from "./auction-realtime";
 
 const LIVE_POLL_MS = 3_000;
+// With Ably set up a bigger audience is expected, so go easier on Vercel if it drops.
+const LIVE_POLL_WITH_ABLY_MS = 6_000;
+const ABLY_BACKUP_POLL_MS = 30_000;
 const IDLE_POLL_MS = 15_000;
 const MAX_BACKOFF_MS = 60_000;
 const RESULT_HOLD_MS = 1_500;
@@ -60,14 +63,20 @@ function getResult(prev: LiveAuction, next: LiveAuction): AuctionResult | null {
 /**
  * Keeps an auction page up to date without a refresh. Loads everything once through
  * `onFullSync`, then checks a small endpoint: often during bidding, rarely otherwise.
- * If Ably is configured and connected, its events take over and the checks stop.
+ * While Ably is connected its events do the work, and checks only catch missed ones.
  */
 export function watchAuction({
-  livePollMs = LIVE_POLL_MS,
+  livePollMs,
   pollWhenHidden = false,
   ...handlers
 }: WatchAuctionOptions): () => void {
-  const { setAuctionState, setTeams, setPlayers, setCurrentPlayer, onFullSync } = handlers;
+  const { setTeams, setPlayers, setCurrentPlayer, onFullSync } = handlers;
+  // Remember the newest state shown, so a slightly older answer never replaces it.
+  let shownAt = 0;
+  const setAuctionState: typeof handlers.setAuctionState = (state: any) => {
+    shownAt = Math.max(shownAt, Date.parse(state?.updated_at) || 0);
+    handlers.setAuctionState(state);
+  };
 
   let stopped = false;
   let checking = false;
@@ -77,6 +86,9 @@ export function watchAuction({
   let knownTeamIds = "";
   let unsubscribeAbly: (() => void) | null = null;
   let ablyConnected = false;
+  // Ably events announce results themselves; don't repeat one from an older snapshot.
+  let resultsFromAbly = false;
+  let missedEvent = false;
 
   const apply = (next: LiveAuction) => {
     const player = next.currentPlayer;
@@ -100,7 +112,7 @@ export function watchAuction({
 
   const check = async () => {
     window.clearTimeout(timer);
-    if (stopped || checking || ablyConnected) return;
+    if (stopped || checking) return;
     if (document.hidden && !pollWhenHidden) return; // resumes on visibilitychange
 
     checking = true;
@@ -110,14 +122,14 @@ export function watchAuction({
       });
       if (!res.ok) throw new Error(`Request failed (${res.status})`);
       const next: LiveAuction = await res.json();
-      if (stopped || ablyConnected) return;
+      if (stopped) return;
       failures = 0;
       handlers.onConnectionChange?.(true);
 
-      const isOlder =
-        Date.parse(next.auctionState?.updated_at) < Date.parse(last?.auctionState?.updated_at);
+      const updatedAt = Date.parse(next.auctionState?.updated_at) || 0;
+      missedEvent = ablyConnected && updatedAt > shownAt;
 
-      if (!isOlder) {
+      if (updatedAt >= shownAt) {
         const teamIds = next.teams.map((t) => t.id).join();
         if (teamIds !== knownTeamIds) {
           if (last) await onFullSync(Date.now());
@@ -125,7 +137,7 @@ export function watchAuction({
         }
 
         if (JSON.stringify(next) !== JSON.stringify(last)) {
-          const result = last && getResult(last, next);
+          const result = last && !resultsFromAbly ? getResult(last, next) : null;
           if (result) handlers.onResult?.(result);
           if (result && last && next.currentPlayer?.id !== last.currentPlayer.id) {
             // Already off the block: show the outcome briefly before moving on.
@@ -139,9 +151,11 @@ export function watchAuction({
             await new Promise((resolve) => setTimeout(resolve, RESULT_HOLD_MS));
             if (stopped) return;
           }
-          apply(next);
+          // An Ably event may have brought something newer while we waited.
+          if (updatedAt >= shownAt) apply(next);
           last = next;
         }
+        resultsFromAbly = ablyConnected;
       }
 
       if (next.realtime && !unsubscribeAbly) startAbly();
@@ -151,8 +165,15 @@ export function watchAuction({
       console.error("Auction update error:", err);
     } finally {
       checking = false;
-      if (!stopped && !ablyConnected) {
-        const delay = last?.live ? livePollMs : IDLE_POLL_MS;
+      if (!stopped) {
+        const fallbackMs = last?.realtime ? LIVE_POLL_WITH_ABLY_MS : LIVE_POLL_MS;
+        // After a missed event, keep checking often until Ably is delivering again.
+        const delay =
+          ablyConnected && !missedEvent
+            ? ABLY_BACKUP_POLL_MS
+            : last?.live
+              ? livePollMs ?? fallbackMs
+              : IDLE_POLL_MS;
         timer = window.setTimeout(check, Math.min(delay * 2 ** failures, MAX_BACKOFF_MS));
       }
     }
@@ -161,19 +182,19 @@ export function watchAuction({
   const startAbly = () => {
     const stopEvents = subscribeAuctionSync({
       ...handlers,
+      setAuctionState,
       onConnectionChange: undefined,
     });
     const { connection } = getAblyClient();
-    const onChange = async (change: { current: string }) => {
+    const onChange = (change: { current: string }) => {
       const connected = change.current === "connected";
       if (connected === ablyConnected) return;
-      if (connected) await onFullSync(Date.now()); // catch up on anything missed
       ablyConnected = connected;
-      handlers.onConnectionChange?.(connected);
-      if (!connected) void check();
+      if (connected) resultsFromAbly = true;
+      void check(); // catch up on anything missed in between
     };
     connection.on(onChange);
-    void onChange({ current: connection.state });
+    onChange({ current: connection.state });
     unsubscribeAbly = () => {
       stopEvents();
       connection.off(onChange);
