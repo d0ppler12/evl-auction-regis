@@ -60,6 +60,12 @@ function getResult(prev: LiveAuction, next: LiveAuction): AuctionResult | null {
   return status === "sold" || status === "unsold" ? status : null;
 }
 
+/** A team only gets points back when a sale is undone, which can be any player's. */
+function hasRefund(prev: LiveAuction, next: LiveAuction): boolean {
+  const purses = new Map(prev.teams.map((t) => [t.id, t.purse_remaining ?? 0]));
+  return next.teams.some((t) => (t.purse_remaining ?? 0) > (purses.get(t.id) ?? Infinity));
+}
+
 /**
  * Keeps an auction page up to date without a refresh. Loads everything once through
  * `onFullSync`, then checks a small endpoint: often during bidding, rarely otherwise.
@@ -134,6 +140,8 @@ export function watchAuction({
         if (teamIds !== knownTeamIds) {
           if (last) await onFullSync(Date.now());
           knownTeamIds = teamIds;
+        } else if (last && hasRefund(last, next)) {
+          await onFullSync(updatedAt); // same for every viewer, so they share one read
         }
 
         if (JSON.stringify(next) !== JSON.stringify(last)) {
