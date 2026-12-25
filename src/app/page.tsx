@@ -109,7 +109,7 @@ export default function Home() {
     ? { href: registerHref, label: registerLabel }
     : auctionCompleted
       ? { href: "/teams", label: "VIEW TEAMS" }
-      : { href: "/fixtures", label: "VIEW MATCHES" };
+      : { href: "/players", label: "VIEW PLAYERS" };
   const heroSecondary = auctionCompleted
     ? { href: "/fixtures", label: "VIEW FIXTURES", Icon: CalendarDays }
     : registrationOpen
