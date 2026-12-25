@@ -10,6 +10,7 @@ import {
   Radio,
   ChevronRight,
   Flame,
+  Gavel,
 } from "lucide-react";
 import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
@@ -258,6 +259,13 @@ export default function Home() {
                     VIEW MATCHES <ChevronRight className="w-4 h-4" />
                   </Link>
                 )}
+                <Link
+                  href="/auction/summary"
+                  onMouseEnter={() => prefetchRouteData("/auction/summary")}
+                  className="px-7 py-3.5 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 hover:border-orange-400 text-slate-900 text-sm sm:text-base font-extrabold uppercase tracking-wider shadow-sm transition-all flex items-center gap-2 hover:-translate-y-0.5"
+                >
+                  <Gavel className="w-4 h-4 text-orange-600" /> AUCTION SUMMARY
+                </Link>
                 <button
                   onClick={() =>
                     window.open("https://www.youtube.com/@EterniaVolleyball", "_blank")
@@ -266,40 +274,6 @@ export default function Home() {
                 >
                   <Play className="w-4 h-4 fill-red-600 text-red-600" /> WATCH LIVE
                 </button>
-              </div>
-
-              {/* Clean Frosted Sponsor Bar */}
-              <div className="w-full max-w-[540px] rounded-2xl bg-white/90 backdrop-blur-md border border-amber-200/80 shadow-sm p-4 grid grid-cols-3 gap-3 items-center">
-                <div className="flex flex-col items-center">
-                  <span className="text-[9px] font-black tracking-[0.18em] text-slate-500 uppercase mb-1">
-                    TITLE SPONSOR
-                  </span>
-                  <img
-                    src="/wendys_logo.png"
-                    alt="Wendy's"
-                    className="h-8 sm:h-9 w-auto object-contain"
-                  />
-                </div>
-                <div className="flex flex-col items-center border-l border-amber-100 pl-3">
-                  <span className="text-[9px] font-black tracking-[0.18em] text-slate-500 uppercase mb-1">
-                    CO-PRESENTED BY
-                  </span>
-                  <img
-                    src="/enser_logo.png"
-                    alt="Enser"
-                    className="h-7 sm:h-8 w-auto object-contain"
-                  />
-                </div>
-                <div className="flex flex-col items-center border-l border-amber-100 pl-3">
-                  <span className="text-[9px] font-black tracking-[0.18em] text-slate-500 uppercase mb-1">
-                    HOSPITALITY
-                  </span>
-                  <img
-                    src="/namhra_logo.png"
-                    alt="Namhra Hospitality"
-                    className="h-7 sm:h-8 w-auto object-contain"
-                  />
-                </div>
               </div>
             </div>
 

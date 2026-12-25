@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
-import { subscribeAuctionSync } from "@/lib/auction-realtime";
+import { watchAuction } from "@/lib/auction-live";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function AuctionPage() {
@@ -46,36 +46,23 @@ export default function AuctionPage() {
         console.error("Auction init error:", err);
       }
     }
-    init();
 
-    return subscribeAuctionSync({
+    return watchAuction({
       setAuctionState,
       setTeams,
       setPlayers: setAllPlayers,
       setCurrentPlayer,
       onFullSync: init,
+      onResult: (result) => {
+        setAnimationOverlay(result);
+        setTimeout(() => setAnimationOverlay(null), 1000);
+      },
     });
   }, []);
 
   useEffect(() => {
     if (!auctionState) return;
     const prev = prevStateRef.current;
-
-    if (
-      prev?.is_active &&
-      !auctionState.is_active &&
-      auctionState.current_bid_team_id
-    ) {
-      setAnimationOverlay("sold");
-      setTimeout(() => setAnimationOverlay(null), 1000);
-    } else if (
-      prev?.is_active &&
-      !auctionState.is_active &&
-      !auctionState.current_bid_team_id
-    ) {
-      setAnimationOverlay("unsold");
-      setTimeout(() => setAnimationOverlay(null), 1000);
-    }
 
     if (auctionState.current_player_id !== prev?.current_player_id) {
       setBidHistory([]);
@@ -540,33 +527,6 @@ export default function AuctionPage() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Sponsor Strip */}
-      <div className="w-full bg-white border-t border-amber-200 py-3 px-6 flex flex-col md:flex-row justify-center items-center gap-4 md:gap-10 z-10 shrink-0 shadow-sm">
-        <span className="text-xs md:text-sm text-slate-500 font-bold uppercase tracking-[0.3em] mb-1 md:mb-0">
-          Sponsored by:
-        </span>
-
-        <div className="flex items-center gap-8 md:gap-14 bg-amber-50/60 px-8 py-2.5 rounded-full border border-amber-100">
-          <img
-            src="/wendys_logo.png"
-            alt="Wendy's"
-            className="h-[36px] md:h-[64px] w-auto object-contain"
-          />
-          <div className="h-8 w-px bg-amber-200" />
-          <img
-            src="/enser_logo.png"
-            alt="Enser"
-            className="h-[32px] md:h-[60px] w-auto object-contain"
-          />
-          <div className="h-8 w-px bg-amber-200" />
-          <img
-            src="/namhra_logo.png"
-            alt="Namhra"
-            className="h-[32px] md:h-[60px] w-auto object-contain"
-          />
-        </div>
-      </div>
 
       {/* Bottom Ticker */}
       <footer className="z-20 h-11 bg-slate-900 border-t-2 border-amber-400 flex items-center overflow-hidden shrink-0 sticky bottom-0 w-full">

@@ -29,7 +29,7 @@ const nextConfig = {
         ],
       },
       {
-        source: "/:file(evl-logo\\.png|evl-hero\\.png|evl-hero\\.jpg|evl-spike-hero\\.jpg|enser_logo\\.png|namhra_logo\\.png|wendys_logo\\.png|favicon\\.ico)",
+        source: "/:file(evl-logo\\.png|evl-hero\\.png|evl-hero\\.jpg|evl-spike-hero\\.jpg|favicon\\.ico)",
         headers: [
           {
             key: "Cache-Control",

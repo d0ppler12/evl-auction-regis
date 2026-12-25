@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Calendar, Clock, Trophy, PlayCircle } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
+import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
 
@@ -252,6 +253,8 @@ export default function FixturesPage() {
             </h3>
           </div>
         </div>
+
+        {m.status === "scheduled" && <AddToCalendarLink match={m} />}
       </div>
     );
   };

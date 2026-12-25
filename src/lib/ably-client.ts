@@ -30,6 +30,9 @@ export function getAblyClient(): PubSubClient {
     clientId,
     authUrl: `/api/ably-auth?clientId=${encodeURIComponent(clientId)}`,
     autoConnect: typeof window !== "undefined",
+    // Pages poll while disconnected, so retry gently: each attempt is a request to our server.
+    disconnectedRetryTimeout: 60_000,
+    suspendedRetryTimeout: 120_000,
   });
 
   return _realtimeClient;

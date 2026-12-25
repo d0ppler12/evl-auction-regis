@@ -9,7 +9,13 @@ const loadSettings = cachePublicData(
   "settings",
   async () => {
     const [row] = await db
-      .select()
+      .select({
+        id: leagueSettings.id,
+        current_season_label: leagueSettings.current_season_label,
+        registration_open: leagueSettings.registration_open,
+        auction_title: leagueSettings.auction_title,
+        updated_at: leagueSettings.updated_at,
+      })
       .from(leagueSettings)
       .where(eq(leagueSettings.id, 1));
 

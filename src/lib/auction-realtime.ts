@@ -3,14 +3,18 @@
 import type { Dispatch, SetStateAction } from "react";
 import { getAblyClient } from "./ably-client";
 
-interface AuctionSyncHandlers {
+export type AuctionResult = "sold" | "unsold";
+
+export interface AuctionSyncHandlers {
   setAuctionState: Dispatch<SetStateAction<any>>;
   setTeams: Dispatch<SetStateAction<any[]>>;
   setPlayers: Dispatch<SetStateAction<any[]>>;
   setCurrentPlayer: Dispatch<SetStateAction<any>>;
   /** Receives the event timestamp, shared by every client reacting to the same event. */
-  onFullSync: (eventTimestamp: number) => void | Promise<void>;
+  onFullSync: (eventTimestamp?: number) => void | Promise<void>;
   onConnectionChange?: (connected: boolean) => void;
+  /** The player on the block was just sold or went unsold (not merely paused). */
+  onResult?: (result: AuctionResult) => void;
 }
 
 function mergePlayerFields(prev: any, next: any) {
@@ -39,6 +43,7 @@ export function subscribeAuctionSync({
   setCurrentPlayer,
   onFullSync,
   onConnectionChange,
+  onResult,
 }: AuctionSyncHandlers): () => void {
   const client = getAblyClient();
   const channel = client.channels.get("evl_auction_sync");
@@ -90,8 +95,11 @@ export function subscribeAuctionSync({
       });
 
       queueMicrotask(() => {
-        if (resolvedCurrent !== undefined) {
-          setCurrentPlayer(resolvedCurrent);
+        // React may not have run the updater above yet, so a new player on the block
+        // also comes with the event itself.
+        const current = resolvedCurrent ?? data.currentPlayer ?? resolvedCurrent;
+        if (current !== undefined) {
+          setCurrentPlayer(current);
         } else if (up) {
           setCurrentPlayer((prevCP: any) =>
             prevCP && prevCP.id === up.id ? mergePlayerFields(prevCP, up) : prevCP
@@ -107,6 +115,9 @@ export function subscribeAuctionSync({
 
     if (ns) {
       setAuctionState(ns);
+      if (!ns.is_active && (up?.auction_status === "sold" || up?.auction_status === "unsold")) {
+        onResult?.(up.auction_status);
+      }
     }
   };
 

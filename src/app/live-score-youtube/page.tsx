@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { getAblyClient } from "@/lib/ably-client";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 type Match = {
   id: string;
@@ -15,40 +15,6 @@ type Match = {
   points_team_b: number;
   current_set: number;
   status: string;
-};
-
-// Sponsor Rotation Component
-const RotatingSponsors = () => {
-  const sponsors = [
-    "/enser_logo.png",
-    "/namhra_logo.png",
-    "/wendys_logo.png"
-  ];
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % sponsors.length);
-    }, 3000); // Change every 3 seconds
-    return () => clearInterval(interval);
-  }, [sponsors.length]);
-
-  return (
-    <div className="absolute top-4 right-4 w-64 h-40 flex items-center justify-center p-2 overflow-hidden drop-shadow-xl">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={index}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.05 }}
-          transition={{ duration: 0.8 }}
-          className="relative w-full h-full flex items-center justify-center"
-        >
-          <img src={sponsors[index]} alt="Sponsor" className="max-w-full max-h-full object-contain" />
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  );
 };
 
 export default function YouTubeLiveScorePage() {
