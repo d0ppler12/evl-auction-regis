@@ -20,6 +20,7 @@ export default function SettingsManagement() {
   const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
   const [auctionTitle, setAuctionTitle] = useState("EVL 4.0 MEGA AUCTION");
   const [registrationOpen, setRegistrationOpen] = useState(true);
+  const [squadsPublished, setSquadsPublished] = useState(false);
 
   const [teams, setTeams] = useState<any[]>([]);
   const [archives, setArchives] = useState<any[]>([]);
@@ -38,6 +39,7 @@ export default function SettingsManagement() {
         setSeasonLabel(label);
         setAuctionTitle(data.settings.auction_title || `${label} MEGA AUCTION`);
         setRegistrationOpen(Boolean(data.settings.registration_open));
+        setSquadsPublished(Boolean(data.settings.squads_published));
         setCompletedSeasonName(label);
         setNextSeasonName(suggestNextSeason(label));
       }
@@ -64,6 +66,7 @@ export default function SettingsManagement() {
           current_season_label: seasonLabel,
           auction_title: auctionTitle,
           registration_open: registrationOpen,
+          squads_published: squadsPublished,
         }),
       });
       alert("Season settings updated!");
@@ -194,6 +197,29 @@ export default function SettingsManagement() {
               }`}
             >
               {registrationOpen ? "OPEN" : "CLOSED"}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+            <div className="min-w-0">
+              <p className="text-sm font-black text-slate-900">Full Squads on Teams Page</p>
+              <p className="text-xs text-slate-600">
+                {squadsPublished
+                  ? "Everyone can see the completed squads at /teams"
+                  : "Only franchise and owner names show. Turn on when the auction is over"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSquadsPublished((v) => !v)}
+              aria-pressed={squadsPublished}
+              className={`shrink-0 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                squadsPublished
+                  ? "bg-emerald-500 text-white shadow-sm"
+                  : "bg-slate-200 text-slate-700"
+              }`}
+            >
+              {squadsPublished ? "SHOWN" : "HIDDEN"}
             </button>
           </div>
 
