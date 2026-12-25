@@ -11,6 +11,8 @@ import {
   ChevronRight,
   Flame,
   Gavel,
+  History,
+  CalendarDays,
 } from "lucide-react";
 import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
@@ -72,6 +74,7 @@ export default function Home() {
   const initialSettings = getCachedData<{
     current_season_label?: string;
     registration_open?: boolean;
+    squads_published?: boolean;
   }>("/api/public/settings");
   const initialMatches = sortMatchesChronologically(initialHome?.matches ?? []);
 
@@ -93,9 +96,26 @@ export default function Home() {
       : true
   );
 
+  // Admins publish the full squads once the auction is over.
+  const [auctionCompleted, setAuctionCompleted] = useState(() =>
+    Boolean(initialSettings?.squads_published)
+  );
+
   const [signedIn] = useSignedIn();
   const registerHref = signedIn ? "/players/profile" : "/register";
   const registerLabel = signedIn ? "OPEN MY PROFILE" : "REGISTER AS PLAYER";
+
+  const heroPrimary = registrationOpen
+    ? { href: registerHref, label: registerLabel }
+    : auctionCompleted
+      ? { href: "/teams", label: "VIEW TEAMS" }
+      : { href: "/fixtures", label: "VIEW MATCHES" };
+  const heroSecondary = auctionCompleted
+    ? { href: "/fixtures", label: "VIEW FIXTURES", Icon: CalendarDays }
+    : registrationOpen
+      ? // The page holds a whole season of matches, so load it only when it's opened.
+        { href: "/past-seasons", label: "PAST SEASONS", Icon: History, prefetch: false }
+      : { href: "/auction/summary", label: "AUCTION SUMMARY", Icon: Gavel };
 
   // /api/live is fresher than the live match inside /api/public/home, so it wins once loaded.
   const hasFetchedLiveRef = useRef(false);
@@ -148,6 +168,7 @@ export default function Home() {
     fetchCached<{
       current_season_label?: string;
       registration_open?: boolean;
+      squads_published?: boolean;
     }>("/api/public/settings", { staleTimeMs: 120_000 })
       .then((d) => {
         if (!active || !d) return;
@@ -155,6 +176,7 @@ export default function Home() {
         if (typeof d.registration_open === "boolean") {
           setRegistrationOpen(d.registration_open);
         }
+        setAuctionCompleted(Boolean(d.squads_published));
       })
       .catch(() => {});
 
@@ -249,27 +271,19 @@ export default function Home() {
 
               {/* CTAs */}
               <div className="flex flex-wrap gap-3 justify-center lg:justify-start pt-1">
-                {registrationOpen ? (
-                  <Link
-                    href={registerHref}
-                    className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-sm sm:text-base font-black uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all hover:-translate-y-0.5 inline-flex items-center gap-2"
-                  >
-                    {registerLabel} <ChevronRight className="w-4 h-4" />
-                  </Link>
-                ) : (
-                  <Link
-                    href="/fixtures"
-                    className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-sm sm:text-base font-black uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all hover:-translate-y-0.5 inline-flex items-center gap-2"
-                  >
-                    VIEW MATCHES <ChevronRight className="w-4 h-4" />
-                  </Link>
-                )}
                 <Link
-                  href="/auction/summary"
-                  onMouseEnter={() => prefetchRouteData("/auction/summary")}
+                  href={heroPrimary.href}
+                  className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 text-sm sm:text-base font-black uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all hover:-translate-y-0.5 inline-flex items-center gap-2"
+                >
+                  {heroPrimary.label} <ChevronRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href={heroSecondary.href}
+                  prefetch={heroSecondary.prefetch}
+                  onMouseEnter={() => prefetchRouteData(heroSecondary.href)}
                   className="px-7 py-3.5 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 hover:border-orange-400 text-slate-900 text-sm sm:text-base font-extrabold uppercase tracking-wider shadow-sm transition-all flex items-center gap-2 hover:-translate-y-0.5"
                 >
-                  <Gavel className="w-4 h-4 text-orange-600" /> AUCTION SUMMARY
+                  <heroSecondary.Icon className="w-4 h-4 text-orange-600" /> {heroSecondary.label}
                 </Link>
                 <button
                   onClick={() =>
