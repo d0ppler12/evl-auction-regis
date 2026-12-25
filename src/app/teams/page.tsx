@@ -43,6 +43,9 @@ export default function TeamsPage() {
   );
   const [loading, setLoading] = useState(() => !Array.isArray(initialTeams));
 
+  // The API leaves `players` out until an admin publishes the squads.
+  const squadsPublished = teams.some((team) => Array.isArray(team.players));
+
   const [selectedRecordTeam, setSelectedRecordTeam] = useState<any>(null);
   const [teamRecords, setTeamRecords] = useState<any[]>([]);
   const [loadingRecords, setLoadingRecords] = useState(false);
@@ -114,8 +117,11 @@ export default function TeamsPage() {
             MEET THE <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 pr-1">TEAMS</span>
           </h1>
           <p className="text-base md:text-lg text-slate-600 leading-relaxed">
-            Official EVL franchises from the live database. Explore team
-            budgets, squad rosters, and franchise profiles.
+            {loading
+              ? "The official EVL franchises."
+              : squadsPublished
+              ? "The completed squads of every EVL franchise."
+              : "The EVL franchises and their owners. Full squads will appear here once the auction is over."}
           </p>
           <Link
             href="/auction/summary"
@@ -194,50 +200,51 @@ export default function TeamsPage() {
                     </div>
 
                     {/* Squad Roster */}
-                    <div className="border-t border-slate-100 pt-5 space-y-4">
-                      <div className="flex justify-between items-center">
-                        <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase">
-                          SQUAD ROSTER ({team.players?.length || 0})
-                        </h3>
-                        <button
-                          onClick={() => fetchTeamRecords(team)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-orange-700 text-[10px] font-black transition-colors border border-amber-200 tracking-widest uppercase shadow-sm"
-                        >
-                          <History className="w-3.5 h-3.5 text-orange-600" />
-                          RECORD
-                        </button>
-                      </div>
+                    {squadsPublished && (
+                      <div className="border-t border-slate-100 pt-5 space-y-4">
+                        <div className="flex justify-between items-center">
+                          <h3 className="text-xs font-black text-slate-500 tracking-widest uppercase">
+                            SQUAD ROSTER ({team.players?.length || 0})
+                          </h3>
+                          <button
+                            onClick={() => fetchTeamRecords(team)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-orange-700 text-[10px] font-black transition-colors border border-amber-200 tracking-widest uppercase shadow-sm"
+                          >
+                            <History className="w-3.5 h-3.5 text-orange-600" />
+                            RECORD
+                          </button>
+                        </div>
 
-                      {team.players && team.players.length > 0 ? (
-                        <div className="space-y-2 max-h-[160px] overflow-y-auto pr-1">
-                          {team.players.map((player: any) => (
-                            <div
-                              key={player.id}
-                              className="flex justify-between items-center p-3 rounded-xl bg-amber-50/40 border border-amber-100 hover:bg-amber-50 transition-colors"
-                            >
-                              <div className="flex flex-col">
-                                <span className="text-sm font-bold text-slate-900 leading-tight">
-                                  {player.full_name}
-                                </span>
-                                <span className="text-[10px] text-slate-500 font-semibold uppercase">
-                                  Player
+                        {team.players && team.players.length > 0 ? (
+                          <div className="space-y-2 max-h-[160px] overflow-y-auto pr-1">
+                            {team.players.map((player: any) => (
+                              <div
+                                key={player.id}
+                                className="flex justify-between items-center p-3 rounded-xl bg-amber-50/40 border border-amber-100 hover:bg-amber-50 transition-colors"
+                              >
+                                <div className="flex flex-col">
+                                  <span className="text-sm font-bold text-slate-900 leading-tight">
+                                    {player.full_name}
+                                  </span>
+                                  <span className="text-[10px] text-slate-500 font-semibold uppercase">
+                                    Player
+                                  </span>
+                                </div>
+                                <span className="text-sm font-bold text-orange-600 font-mono">
+                                  {player.sold_price?.toLocaleString()} pts
                                 </span>
                               </div>
-                              <span className="text-sm font-bold text-orange-600 font-mono">
-                                {player.sold_price?.toLocaleString()} pts
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-center py-6 px-4 bg-amber-50/40 border border-dashed border-amber-200 rounded-2xl">
-                          <p className="text-xs font-semibold text-slate-500">
-                            Draft pending. Players will appear here once
-                            purchased in the auction.
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-6 px-4 bg-amber-50/40 border border-dashed border-amber-200 rounded-2xl">
+                            <p className="text-xs font-semibold text-slate-500">
+                              No players in this squad.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

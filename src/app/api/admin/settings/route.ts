@@ -100,6 +100,9 @@ export async function PUT(req: NextRequest) {
     if (typeof body.registration_open === "boolean") {
       updates.registration_open = body.registration_open;
     }
+    if (typeof body.squads_published === "boolean") {
+      updates.squads_published = body.squads_published;
+    }
     if (typeof body.auction_title === "string" && body.auction_title.trim()) {
       updates.auction_title = body.auction_title.trim();
     }
@@ -347,6 +350,7 @@ export async function POST(req: NextRequest) {
       .set({
         current_season_label: nextSeasonName,
         auction_title: `${nextSeasonName} MEGA AUCTION`,
+        squads_published: false,
         updated_at: now,
       })
       .where(eq(leagueSettings.id, 1))
