@@ -4,6 +4,7 @@ import { parseMatchTime } from "@/lib/format-datetime";
 import { cachePastSeasons } from "@/lib/public-cache";
 
 export type PastSeasonTeam = {
+  id: string | null;
   name: string;
   logo_url: string | null;
 };
@@ -14,6 +15,8 @@ export type PastSeasonMatch = {
   date: string | null;
   time: string | null;
   status: string;
+  match_type: string | null;
+  bracket_round: string | null;
   team_a: PastSeasonTeam | null;
   team_b: PastSeasonTeam | null;
   sets_team_a: number;
@@ -68,6 +71,10 @@ function toIndianDate(value: string | null) {
   return date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
+function toTeam(team: PastSeasonTeam | null): PastSeasonTeam | null {
+  return team && { id: team.id ?? null, name: team.name, logo_url: team.logo_url };
+}
+
 function toSections(snapshot: SnapshotMatch[]): PastSeasonSection[] {
   const sorted = snapshot
     .map((match) => ({
@@ -99,8 +106,10 @@ function toSections(snapshot: SnapshotMatch[]): PastSeasonSection[] {
       date,
       time: time?.label ?? (match.match_time?.trim() || null),
       status: match.status ?? "scheduled",
-      team_a: match.team_a && { name: match.team_a.name, logo_url: match.team_a.logo_url },
-      team_b: match.team_b && { name: match.team_b.name, logo_url: match.team_b.logo_url },
+      match_type: match.match_type,
+      bracket_round: match.bracket_round,
+      team_a: toTeam(match.team_a),
+      team_b: toTeam(match.team_b),
       sets_team_a: match.sets_team_a ?? 0,
       sets_team_b: match.sets_team_b ?? 0,
     });
@@ -125,8 +134,10 @@ export const loadPastSeason = cachePastSeasons(
     const [row] = await db
       .select({
         name: seasonArchives.season_name,
+        winner_id: seasonArchives.winner_team_id,
         winner_name: seasonArchives.winner_team_name,
         winner_logo: seasonArchives.winner_team_logo,
+        runner_up_id: seasonArchives.runner_up_team_id,
         runner_up_name: seasonArchives.runner_up_team_name,
         runner_up_logo: seasonArchives.runner_up_team_logo,
         matches: seasonArchives.matches_snapshot,
@@ -138,10 +149,26 @@ export const loadPastSeason = cachePastSeasons(
     const matches = (row.matches ?? []) as SnapshotMatch[];
     return {
       name: row.name,
-      winner: { name: row.winner_name, logo_url: row.winner_logo },
-      runnerUp: { name: row.runner_up_name, logo_url: row.runner_up_logo },
+      winner: { id: row.winner_id, name: row.winner_name, logo_url: row.winner_logo },
+      runnerUp: { id: row.runner_up_id, name: row.runner_up_name, logo_url: row.runner_up_logo },
       matchCount: matches.length,
       sections: toSections(matches),
     };
   }
 );
+
+/** One team's matches in an archived season, oldest first. Defaults to the newest season. */
+export async function loadTeamPastMatches(teamId: string, seasonName?: string) {
+  const name = seasonName ?? (await loadPastSeasonNames())[0];
+  const season = name ? await loadPastSeason(name) : null;
+  if (!season) return [];
+
+  const startMinutes = (match: PastSeasonMatch) => parseMatchTime(match.time)?.minutes ?? 1440;
+  return season.sections
+    .flatMap((section) => section.matches)
+    .filter((match) => match.team_a?.id === teamId || match.team_b?.id === teamId)
+    .sort(
+      (a, b) =>
+        (a.date ?? "9999").localeCompare(b.date ?? "9999") || startMinutes(a) - startMinutes(b)
+    );
+}
