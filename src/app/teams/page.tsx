@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader } from "@/components/ui/Loader";
-import { X, Trophy, History } from "lucide-react";
+import { X, Trophy, History, Gavel } from "lucide-react";
 import Navbar from "@/components/navbar";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
 
@@ -116,6 +117,12 @@ export default function TeamsPage() {
             Official EVL franchises from the live database. Explore team
             budgets, squad rosters, and franchise profiles.
           </p>
+          <Link
+            href="/auction/summary"
+            className="evl-gold-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl"
+          >
+            <Gavel className="w-5 h-5" /> Auction summary
+          </Link>
         </div>
 
         {loading ? (
