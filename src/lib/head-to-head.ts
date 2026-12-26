@@ -13,6 +13,7 @@ export type HeadToHead = {
 };
 
 type PlayedMatch = {
+  id: string;
   status: string | null;
   match_type: string | null;
   bracket_round: string | null;
@@ -27,6 +28,11 @@ const ROUND_NAMES: Record<string, string> = {
   semi_final: "Semi final",
   quarter_final: "Quarter final",
 };
+
+/** "Semi final", or null for league matches. */
+export function formatRound(round: string | null) {
+  return (round && ROUND_NAMES[round]) || null;
+}
 
 function getWinnerId(match: PlayedMatch) {
   const setsA = match.sets_team_a ?? 0;
@@ -56,8 +62,11 @@ function byDateThenRound(
   );
 }
 
-/** Reads only cached season data, so it does not add database queries of its own. */
-export async function loadHeadToHead(teamA: string, teamB: string): Promise<HeadToHead> {
+/**
+ * Finished matches between two teams, oldest first, and the archived seasons, newest first.
+ * Reads only cached season data, so it does not add database queries of its own.
+ */
+export async function loadMeetings(teamA: string, teamB: string) {
   const [fixtures, seasonNames] = await Promise.all([loadFixtures(), loadPastSeasonNames()]);
   const pastSeasons = (await Promise.all(seasonNames.map((name) => loadPastSeason(name)))).flatMap(
     (season) =>
@@ -77,21 +86,30 @@ export async function loadHeadToHead(teamA: string, teamB: string): Promise<Head
       .map((match) => ({ ...match, date: match.match_date }))
       .sort(byDateThenRound)
       .map((match) => ({ match, season: "this season" })),
-  ].filter(
-    ({ match }) => hasTeam(match, teamA) && hasTeam(match, teamB) && getWinnerId(match) !== null
-  );
+  ].flatMap(({ match, season }) => {
+    const winnerId = getWinnerId(match);
+    return winnerId && hasTeam(match, teamA) && hasTeam(match, teamB)
+      ? [{ match: match as PlayedMatch, season, winnerId }]
+      : [];
+  });
+
+  return { meetings, pastSeasons };
+}
+
+export async function loadHeadToHead(teamA: string, teamB: string): Promise<HeadToHead> {
+  const { meetings, pastSeasons } = await loadMeetings(teamA, teamB);
 
   const last = meetings[meetings.length - 1];
-  const round = last?.match.bracket_round ? ROUND_NAMES[last.match.bracket_round] : undefined;
+  const round = last && formatRound(last.match.bracket_round);
   const newest = pastSeasons[0];
-  const winsA = meetings.filter(({ match }) => getWinnerId(match) === teamA).length;
+  const winsA = meetings.filter(({ winnerId }) => winnerId === teamA).length;
 
   return {
     wins: { a: winsA, b: meetings.length - winsA },
     lastMeeting: last
       ? {
           label: round ? `${last.season} ${round}` : last.season,
-          winner: getWinnerId(last.match) === teamA ? "a" : "b",
+          winner: last.winnerId === teamA ? "a" : "b",
           winnerSets: Math.max(last.match.sets_team_a ?? 0, last.match.sets_team_b ?? 0),
           loserSets: Math.min(last.match.sets_team_a ?? 0, last.match.sets_team_b ?? 0),
         }

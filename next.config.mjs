@@ -2,6 +2,10 @@
 const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ["@ably/pubsub-server"],
+    // Files the link preview picture reads while it runs.
+    outputFileTracingIncludes: {
+      "/match/[id]/preview.jpg": ["./src/assets/Rajdhani-Bold.ttf", "./public/team-logos/**/*"],
+    },
   },
   images: {
     // Serve pre-compressed photos & local PNG logos directly from Vercel's CDN without hitting Hobby's 1,000 optimization cap

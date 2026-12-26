@@ -357,7 +357,8 @@ export default function Home() {
 
               <div className="flex items-center gap-2 pb-3 md:pb-0">
                 <Link
-                  href="/fixtures"
+                  href={`/match/${liveMatch.id}`}
+                  prefetch={false}
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black uppercase tracking-wider transition-colors"
                 >
                   Live Score
@@ -686,8 +687,10 @@ export default function Home() {
                 </div>
               )}
               {filteredMatches.slice(0, 3).map((match) => (
-                <div
+                <Link
                   key={match.id}
+                  href={`/match/${match.id}`}
+                  prefetch={false}
                   className="group flex flex-col sm:flex-row items-center justify-between p-4 bg-white border border-amber-200/80 hover:border-orange-400 rounded-2xl shadow-sm hover:shadow-md transition-all gap-4"
                 >
                   <div className="w-full sm:w-1/4 text-center sm:text-left border-b sm:border-b-0 border-amber-100 pb-2 sm:pb-0">
@@ -756,7 +759,7 @@ export default function Home() {
                     </span>
                   </div>
                   <div className="hidden sm:block sm:w-1/4" />
-                </div>
+                </Link>
               ))}
               {filteredMatches.length > 3 && (
                 <div className="pt-4 flex justify-center">

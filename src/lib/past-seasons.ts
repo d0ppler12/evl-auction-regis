@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, seasonArchives } from "@/db";
 import { parseMatchTime } from "@/lib/format-datetime";
 import { cachePastSeasons } from "@/lib/public-cache";
+import type { PointLog } from "@/lib/point-log";
 import type { SetScore } from "@/lib/set-scores";
 
 export type PastSeasonTeam = {
@@ -23,6 +24,9 @@ export type PastSeasonMatch = {
   sets_team_a: number;
   sets_team_b: number;
   set_scores: SetScore[];
+  venue: string | null;
+  point_log: PointLog;
+  video_url: string | null;
 };
 
 export type PastSeasonSection = {
@@ -50,6 +54,9 @@ type SnapshotMatch = {
   sets_team_b: number | null;
   /** Missing from seasons archived before set scores were saved. */
   set_scores?: SetScore[] | null;
+  venue?: string | null;
+  point_log?: PointLog | null;
+  video_url?: string | null;
   team_a: PastSeasonTeam | null;
   team_b: PastSeasonTeam | null;
 };
@@ -117,6 +124,9 @@ function toSections(snapshot: SnapshotMatch[]): PastSeasonSection[] {
       sets_team_a: match.sets_team_a ?? 0,
       sets_team_b: match.sets_team_b ?? 0,
       set_scores: match.set_scores ?? [],
+      venue: match.venue ?? null,
+      point_log: match.point_log ?? [],
+      video_url: match.video_url ?? null,
     });
   }
 

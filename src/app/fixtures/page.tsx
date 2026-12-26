@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Calendar, Clock, Trophy, PlayCircle } from "lucide-react";
+import { Calendar, ChevronRight, Clock, Trophy, PlayCircle } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
+import Link from "next/link";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
@@ -203,8 +204,17 @@ function MatchCard({ m }: { m: Match }) {
         </p>
       )}
 
-      {m.status === "scheduled" && <AddToCalendarLink match={m} />}
-      {isCompleted && <ShareResultButton match={{ ...m, date: m.match_date }} className="mt-5 w-full" />}
+      <div className="mt-5 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+        <Link
+          href={`/match/${m.id}`}
+          prefetch={false}
+          className="min-h-11 flex items-center justify-center gap-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white transition-colors"
+        >
+          View match <ChevronRight className="w-4 h-4" />
+        </Link>
+        {m.status === "scheduled" && <AddToCalendarLink match={m} />}
+        {isCompleted && <ShareResultButton match={{ ...m, date: m.match_date }} />}
+      </div>
     </div>
   );
 }
@@ -489,6 +499,13 @@ export default function FixturesPage() {
                           {formatSetScores(liveMatch.set_scores)}
                         </p>
                       )}
+                      <Link
+                        href={`/match/${liveMatch.id}`}
+                        prefetch={false}
+                        className="mt-4 min-h-11 px-5 flex items-center gap-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white transition-colors"
+                      >
+                        Watch and follow <ChevronRight className="w-4 h-4" />
+                      </Link>
                     </div>
 
                     <div className="w-full md:w-[35%] flex flex-col items-center gap-2 md:gap-4">

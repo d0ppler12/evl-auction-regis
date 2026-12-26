@@ -5,7 +5,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    return NextResponse.json(await loadFixtures(), {
+    // Only the match page needs these, so keep them out of the list everyone loads.
+    const fixtures = (await loadFixtures()).map(({ point_log, video_url, ...match }) => match);
+    return NextResponse.json(fixtures, {
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=15, stale-while-revalidate=60",
       },
