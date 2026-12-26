@@ -11,6 +11,9 @@
       radial-gradient(at 100% 10%, rgba(220, 38, 38, 0.08) 0px, transparent 42%),
       radial-gradient(at 85% 95%, rgba(249, 115, 22, 0.12) 0px, transparent 50%);
     background-attachment: fixed;
+    /* Keep the page clear of the notch when a phone is held sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
 
   h1, h2, h3, h4, h5, h6 {

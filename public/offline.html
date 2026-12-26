@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <title>You're offline | EVL</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        box-sizing: border-box;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-family: system-ui, sans-serif;
+        color: #0f172a;
+        background: linear-gradient(150deg, #fef3c7, #fffbf5 35%, #fffbf5 65%, #ffedd5);
+      }
+      h1 {
+        margin: 24px 0 8px;
+        font-size: 28px;
+        font-weight: 900;
+        font-style: italic;
+        text-transform: uppercase;
+      }
+      p {
+        margin: 0 0 28px;
+        max-width: 300px;
+        line-height: 1.5;
+        color: #475569;
+      }
+      button {
+        min-height: 48px;
+        padding: 0 32px;
+        border: 0;
+        border-radius: 12px;
+        font: inherit;
+        font-weight: 800;
+        color: #0f172a;
+        background: linear-gradient(90deg, #fbbf24, #f97316);
+      }
+    </style>
+  </head>
+  <body>
+    <img src="/icons/icon-192.png" alt="EVL logo" width="136" height="136" style="border-radius: 28px" />
+    <h1>You're offline</h1>
+    <p>Live scores and bids need the internet. Check your connection and we'll reload the page.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <script>
+      addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>
