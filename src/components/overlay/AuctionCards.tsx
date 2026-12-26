@@ -1,4 +1,5 @@
 import type { LastSeasonRecords } from "@/lib/last-season-records";
+import type { TeamLimit } from "@/lib/max-bid";
 
 // Sizes are in rem because the overlay scales the root font with the stream size.
 
@@ -25,6 +26,9 @@ export type OverlayPlayer = {
 };
 
 const formatNumber = (value: number | null | undefined) => (value ?? 0).toLocaleString("en-IN");
+
+const formatMaxBid = (maxBid: number | null) =>
+  maxBid === null ? "Squad full" : `Max bid ${formatNumber(maxBid)}`;
 
 const formatPlayers = (count: number) => `${count} ${count === 1 ? "player" : "players"}`;
 
@@ -76,10 +80,13 @@ export function BiddingBar({
   player,
   bid,
   team,
+  maxBid,
 }: {
   player: OverlayPlayer;
   bid: number;
   team: OverlayTeam | null;
+  /** The leading team's limit, or null once its squad is full. */
+  maxBid: number | null;
 }) {
   return (
     <div className={`absolute inset-x-[3.75rem] bottom-8 flex h-[7.5rem] rounded-2xl ${CARD}`}>
@@ -115,6 +122,9 @@ export function BiddingBar({
             </div>
             <div className="text-[1.25rem] font-bold leading-tight text-orange-700">
               {formatNumber(team.purse_remaining)} LEFT
+            </div>
+            <div className="text-[1.25rem] font-bold uppercase leading-tight">
+              {formatMaxBid(maxBid)}
             </div>
           </div>
           <TeamLogo
@@ -260,10 +270,12 @@ export function UnsoldCard({ player }: { player: OverlayPlayer }) {
 
 export function PointsLeftBoard({
   teams,
-  playerCounts,
+  teamLimits,
+  squadSize,
 }: {
   teams: OverlayTeam[];
-  playerCounts: Map<string, number>;
+  teamLimits: Map<string, TeamLimit>;
+  squadSize: number;
 }) {
   return (
     <div className={`absolute inset-x-[3.75rem] bottom-8 rounded-3xl p-4 ${CARD}`}>
@@ -272,7 +284,7 @@ export function PointsLeftBoard({
         {teams.map((team) => (
           <div
             key={team.id}
-            className="flex h-[5.4rem] w-[13.55rem] items-stretch overflow-hidden rounded-xl border border-b-[0.3rem] border-amber-200 bg-amber-50"
+            className="flex h-[6.2rem] w-[13.55rem] items-stretch overflow-hidden rounded-xl border border-b-[0.3rem] border-amber-200 bg-amber-50"
             style={{ borderBottomColor: team.color_theme || DEFAULT_TEAM_COLOR }}
           >
             <TeamLogo team={team} className="w-[4.9rem]" />
@@ -281,8 +293,11 @@ export function PointsLeftBoard({
               <div className="text-[2rem] font-bold leading-none tabular-nums">
                 {formatNumber(team.purse_remaining)}
               </div>
-              <div className="text-base font-semibold leading-tight text-slate-600">
-                {formatPlayers(playerCounts.get(team.id) ?? 0)}
+              <div className="whitespace-nowrap text-base font-bold leading-tight">
+                {formatMaxBid(teamLimits.get(team.id)?.maxBid ?? null)}
+              </div>
+              <div className="text-[0.9rem] font-semibold leading-tight text-slate-600">
+                {teamLimits.get(team.id)?.playerCount ?? 0} of {squadSize} players
               </div>
             </div>
           </div>

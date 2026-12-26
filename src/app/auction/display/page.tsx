@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { watchAuction } from "@/lib/auction-live";
+import { DEFAULT_SQUAD_SIZE, getTeamLimits } from "@/lib/max-bid";
 import type { AuctionResult } from "@/lib/auction-realtime";
 import { BiddingStage, SoldStage, UnsoldStage } from "@/components/auction/display/PlayerStage";
 import {
@@ -17,6 +18,7 @@ export default function AuctionDisplayPage() {
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
   const [teams, setTeams] = useState<any[]>([]);
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
+  const [squadSize, setSquadSize] = useState(DEFAULT_SQUAD_SIZE);
   const [result, setResult] = useState<{ type: AuctionResult; player: any } | null>(null);
   const [connected, setConnected] = useState(true);
 
@@ -37,6 +39,7 @@ export default function AuctionDisplayPage() {
         const players = data.players || [];
         setTeams(data.teams || []);
         setAllPlayers(players);
+        setSquadSize(data.squadSize);
         setAuctionState(data.auctionState);
         setCurrentPlayer(
           players.find((p: any) => p.id === data.auctionState?.current_player_id) ?? null
@@ -84,6 +87,10 @@ export default function AuctionDisplayPage() {
   // Once the sale is saved, the team's points already have the price taken off.
   const isBidPending = currentPlayer?.auction_status === "in_auction";
 
+  const teamLimits = useMemo(
+    () => getTeamLimits(teams, allPlayers, squadSize),
+    [teams, allPlayers, squadSize]
+  );
   const displayTeams = useMemo<DisplayTeam[]>(
     () =>
       teams.map((t) => ({
@@ -92,9 +99,10 @@ export default function AuctionDisplayPage() {
         logo_url: t.logo_url,
         color_theme: t.color_theme,
         pointsLeft: (t.purse_remaining ?? 0) - (isBidPending && t.id === leadingTeamId ? bid : 0),
-        playerCount: allPlayers.filter((p) => p.team_id === t.id && p.auction_status === "sold").length,
+        playerCount: teamLimits.get(t.id)?.playerCount ?? 0,
+        maxBid: teamLimits.get(t.id)?.maxBid ?? null,
       })),
-    [teams, allPlayers, isBidPending, leadingTeamId, bid]
+    [teams, teamLimits, isBidPending, leadingTeamId, bid]
   );
   const findTeam = (id: string | null) => displayTeams.find((t) => t.id === id) ?? null;
 
@@ -166,10 +174,10 @@ export default function AuctionDisplayPage() {
           ) : stage ? (
             <div className="grid h-full grid-cols-[minmax(0,1fr)_27rem] gap-4">
               {stage}
-              <TeamPointsPanel teams={displayTeams} highlightedId={highlightedId} />
+              <TeamPointsPanel teams={displayTeams} squadSize={squadSize} highlightedId={highlightedId} />
             </div>
           ) : (
-            <TeamPointsBoard teams={displayTeams} />
+            <TeamPointsBoard teams={displayTeams} squadSize={squadSize} />
           )}
         </div>
       </div>

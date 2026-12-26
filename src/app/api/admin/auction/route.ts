@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { db, auctionOrder, auctionState, bids, players, teams } from "@/db";
+import { db, auctionOrder, auctionState, bids, leagueSettings, players, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { DEFAULT_SQUAD_SIZE } from "@/lib/max-bid";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { queueSoldAlertSafely } from "@/lib/alert-queue";
 import { revalidatePublicData } from "@/lib/public-cache";
@@ -30,7 +31,7 @@ export async function GET() {
   if (!isAdminAuthenticated()) return unauthorizedResponse();
 
   try {
-    const [playerRows, teamRows, existingStates] = await Promise.all([
+    const [playerRows, teamRows, existingStates, settingsRows] = await Promise.all([
       db.select(PUBLIC_PLAYER_PROJECTION).from(players),
       db
         .select({
@@ -46,6 +47,10 @@ export async function GET() {
         .from(teams)
         .orderBy(asc(teams.name)),
       db.select().from(auctionState).where(eq(auctionState.id, 1)),
+      db
+        .select({ squad_size: leagueSettings.squad_size })
+        .from(leagueSettings)
+        .where(eq(leagueSettings.id, 1)),
     ]);
 
     let state = existingStates[0];
@@ -125,6 +130,7 @@ export async function GET() {
       teams: lightTeams,
       auctionState: state,
       currentPlayer,
+      squadSize: settingsRows[0]?.squad_size ?? DEFAULT_SQUAD_SIZE,
     });
   } catch (e: any) {
     console.error("Admin auction GET error:", e);

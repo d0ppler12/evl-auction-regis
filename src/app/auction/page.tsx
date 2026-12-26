@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { watchAuction } from "@/lib/auction-live";
+import { DEFAULT_SQUAD_SIZE, getTeamLimits } from "@/lib/max-bid";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function AuctionPage() {
@@ -9,6 +10,7 @@ export default function AuctionPage() {
   const [biddingTeam, setBiddingTeam] = useState<any>(null);
   const [teams, setTeams] = useState<any[]>([]);
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
+  const [squadSize, setSquadSize] = useState(DEFAULT_SQUAD_SIZE);
   const [animationOverlay, setAnimationOverlay] = useState<
     "sold" | "unsold" | null
   >(null);
@@ -29,6 +31,7 @@ export default function AuctionPage() {
 
         setTeams(t);
         setAllPlayers(p);
+        setSquadSize(data.squadSize);
 
         if (s) {
           setAuctionState(s);
@@ -108,6 +111,11 @@ export default function AuctionPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const teamLimits = useMemo(
+    () => getTeamLimits(teams, allPlayers, squadSize),
+    [teams, allPlayers, squadSize]
+  );
+
   if (!auctionState && teams.length === 0 && allPlayers.length === 0) {
     return (
       <div className="min-h-screen bg-[#FFFBF5] flex items-center justify-center text-orange-700 text-2xl font-black uppercase tracking-[0.3em]">
@@ -119,6 +127,7 @@ export default function AuctionPage() {
     );
   }
 
+  const biddingTeamMaxBid = teamLimits.get(biddingTeam?.id)?.maxBid ?? null;
   const isPlayerDone =
     currentPlayer?.auction_status === "sold" ||
     currentPlayer?.auction_status === "unsold";
@@ -313,6 +322,18 @@ export default function AuctionPage() {
                             ).toLocaleString()}
                           </span>
                         </div>
+                        {!isPlayerDone && (
+                          <div className="flex justify-between items-center w-full px-2 mt-1">
+                            <span className="text-slate-500 text-xs font-bold uppercase tracking-widest">
+                              Maximum Bid
+                            </span>
+                            <span className="text-slate-900 font-mono font-black text-xl tabular-nums">
+                              {biddingTeamMaxBid === null
+                                ? "Squad full"
+                                : `₹ ${biddingTeamMaxBid.toLocaleString()}`}
+                            </span>
+                          </div>
+                        )}
                         {biddingTeam.total_purse > 0 && (
                           <div className="w-full h-2 bg-white rounded-full overflow-hidden mt-3 border border-amber-200">
                             <div
@@ -545,6 +566,7 @@ export default function AuctionPage() {
                 const displayedPurse = isLeading
                   ? team.purse_remaining - (auctionState?.current_bid || 0)
                   : team.purse_remaining;
+                const maxBid = teamLimits.get(team.id)?.maxBid ?? null;
 
                 return (
                   <div
@@ -575,6 +597,14 @@ export default function AuctionPage() {
                     >
                       {displayedPurse.toLocaleString()}
                     </span>
+                    <span className="text-[10px] text-slate-400 ml-4 mr-2 uppercase tracking-widest">
+                      {maxBid === null ? "Squad full" : "Max bid"}
+                    </span>
+                    {maxBid !== null && (
+                      <span className="font-mono font-black text-sm text-white">
+                        {maxBid.toLocaleString()}
+                      </span>
+                    )}
                   </div>
                 );
               }
