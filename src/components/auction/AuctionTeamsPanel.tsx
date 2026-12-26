@@ -26,14 +26,14 @@ export function AuctionTeamsPanel({
   currentBid,
 }: AuctionTeamsPanelProps) {
   return (
-    <div className="flex flex-col h-full min-h-[320px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
+    <div className="flex flex-col h-full xl:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
       <div className="p-4 border-b border-amber-100 shrink-0 bg-amber-50/50">
         <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em]">Franchises</h2>
         <p className="text-xs text-slate-500 mt-0.5 font-semibold">Tap to place bids</p>
       </div>
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div className="flex-1 overflow-y-auto p-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 content-start gap-2">
         {teams.length === 0 ? (
-          <p className="text-center text-slate-500 text-sm py-8">No teams yet</p>
+          <p className="col-span-full text-center text-slate-500 text-sm py-8">No teams yet</p>
         ) : (
           teams.map((t) => {
             const isLeading = activeTeamId === t.id;

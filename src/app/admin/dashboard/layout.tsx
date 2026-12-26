@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -13,6 +14,8 @@ import {
   Gavel,
   Settings,
   ClipboardList,
+  Menu,
+  X,
 } from "lucide-react";
 
 export default function AdminDashboardLayout({
@@ -22,6 +25,14 @@ export default function AdminDashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   const handleLogout = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -41,10 +52,48 @@ export default function AdminDashboardLayout({
   ];
 
   return (
-    <div className="flex h-screen bg-[#FFFBF5] text-slate-900 font-sans selection:bg-amber-300 overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-64 flex-shrink-0 border-r border-amber-200/80 flex flex-col h-full z-40 overflow-hidden bg-white relative shadow-sm">
-        <div className="p-6 border-b border-amber-100 relative z-10">
+    <div className="admin-console flex flex-col lg:flex-row h-screen supports-[height:100dvh]:h-[100dvh] bg-[#FFFBF5] text-slate-900 font-sans selection:bg-amber-300 overflow-hidden">
+      {/* Phone and tablet top bar */}
+      <header className="lg:hidden shrink-0 h-14 px-4 flex items-center justify-between border-b border-amber-200/80 bg-white shadow-sm">
+        <Link href="/admin/dashboard" className="flex items-center gap-2.5">
+          <img src="/evl-logo.png" alt="" className="w-8 h-8 object-contain" />
+          <span className="font-black tracking-tight text-lg">EVL ADMIN</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+          aria-controls="admin-menu"
+          className="p-2.5 -mr-1 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+      </header>
+
+      {menuOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-40 bg-slate-900/50"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar: slides in on phones and tablets, always open on desktop */}
+      <aside
+        id="admin-menu"
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] flex flex-col overflow-hidden bg-white border-r border-amber-200/80 shadow-xl transition-[transform,visibility] duration-200 lg:visible lg:static lg:z-40 lg:h-full lg:w-64 lg:shrink-0 lg:translate-x-0 lg:shadow-sm ${
+          menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setMenuOpen(false)}
+          aria-label="Close menu"
+          className="lg:hidden absolute top-4 right-3 z-20 p-2.5 rounded-xl text-slate-600 hover:bg-slate-100"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        <div className="p-4 lg:p-6 border-b border-amber-100 relative z-10">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 p-1 flex items-center justify-center">
               <img
@@ -72,6 +121,7 @@ export default function AdminDashboardLayout({
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => setMenuOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                   isActive
                     ? "bg-gradient-to-r from-amber-400/90 to-orange-500/90 text-slate-950 font-black border border-amber-400 shadow-sm"
@@ -99,8 +149,8 @@ export default function AdminDashboardLayout({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 h-full overflow-y-auto relative bg-slate-50">
-        <div className="p-8 max-w-[1600px] mx-auto">{children}</div>
+      <main className="flex-1 min-h-0 min-w-0 lg:h-full overflow-y-auto relative bg-slate-50">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">{children}</div>
       </main>
     </div>
   );

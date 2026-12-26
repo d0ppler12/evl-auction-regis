@@ -52,28 +52,28 @@ export default function AdminOverview() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+      <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
         DASHBOARD OVERVIEW
       </h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         {statCards.map((stat, idx) => {
           const Icon = stat.icon;
           return (
             <div
               key={idx}
-              className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm"
+              className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm"
             >
-              <div className="flex items-start justify-between">
+              <div className="flex h-full flex-col-reverse justify-end gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-sm font-bold text-slate-500 uppercase tracking-widest mb-1">
+                  <p className="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wide sm:tracking-widest mb-1">
                     {stat.label}
                   </p>
-                  <p className="text-4xl font-black text-slate-900 font-mono">
+                  <p className="text-3xl sm:text-4xl font-black text-slate-900 font-mono">
                     {stat.value}
                   </p>
                 </div>
-                <div className={`p-3 rounded-xl ${stat.bg}`}>
+                <div className={`self-start p-2 sm:p-3 rounded-xl ${stat.bg}`}>
                   <Icon className={`w-6 h-6 ${stat.color}`} />
                 </div>
               </div>
@@ -82,13 +82,13 @@ export default function AdminOverview() {
         })}
       </div>
 
-      <h2 className="text-xl font-bold text-slate-900 mt-12 mb-4">Quick Actions</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <h2 className="text-xl font-bold text-slate-900 mt-8 sm:mt-12 mb-4">Quick Actions</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         <Link
           href="/admin/dashboard/registrations"
-          className="bg-white border border-emerald-200 rounded-2xl p-6 hover:border-emerald-400 hover:shadow-md transition-all group shadow-sm"
+          className="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-6 hover:border-emerald-400 hover:shadow-md transition-all group shadow-sm"
         >
-          <ClipboardList className="w-8 h-8 text-emerald-600 mb-4 group-hover:scale-110 transition-transform" />
+          <ClipboardList className="w-8 h-8 text-emerald-600 mb-2 sm:mb-4 group-hover:scale-110 transition-transform" />
           <h3 className="text-lg font-bold text-slate-900 mb-2">Review Registrations</h3>
           <p className="text-sm text-slate-600">
             Approve or reject pending new player registrations.
@@ -96,9 +96,9 @@ export default function AdminOverview() {
         </Link>
         <Link
           href="/admin/dashboard/matches"
-          className="bg-white border border-amber-200 rounded-2xl p-6 hover:border-orange-400 hover:shadow-md transition-all group shadow-sm"
+          className="bg-white border border-amber-200 rounded-2xl p-4 sm:p-6 hover:border-orange-400 hover:shadow-md transition-all group shadow-sm"
         >
-          <CalendarDays className="w-8 h-8 text-orange-600 mb-4 group-hover:scale-110 transition-transform" />
+          <CalendarDays className="w-8 h-8 text-orange-600 mb-2 sm:mb-4 group-hover:scale-110 transition-transform" />
           <h3 className="text-lg font-bold text-slate-900 mb-2">Update Matches</h3>
           <p className="text-sm text-slate-600">
             Record scores and update points table standings.
@@ -106,9 +106,9 @@ export default function AdminOverview() {
         </Link>
         <Link
           href="/admin/dashboard/auction"
-          className="bg-white border border-amber-200 rounded-2xl p-6 hover:border-amber-400 hover:shadow-md transition-all group shadow-sm"
+          className="bg-white border border-amber-200 rounded-2xl p-4 sm:p-6 hover:border-amber-400 hover:shadow-md transition-all group shadow-sm"
         >
-          <Gavel className="w-8 h-8 text-amber-500 mb-4 group-hover:scale-110 transition-transform" />
+          <Gavel className="w-8 h-8 text-amber-500 mb-2 sm:mb-4 group-hover:scale-110 transition-transform" />
           <h3 className="text-lg font-bold text-slate-900 mb-2">Auction Control Room</h3>
           <p className="text-sm text-slate-600">
             Manage live bidding, player queue, and team purses.
@@ -116,9 +116,9 @@ export default function AdminOverview() {
         </Link>
         <Link
           href="/admin/dashboard/settings"
-          className="bg-white border border-slate-200 rounded-2xl p-6 hover:border-orange-300 hover:shadow-md transition-all group shadow-sm"
+          className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 hover:border-orange-300 hover:shadow-md transition-all group shadow-sm"
         >
-          <Settings className="w-8 h-8 text-slate-600 mb-4 group-hover:scale-110 transition-transform" />
+          <Settings className="w-8 h-8 text-slate-600 mb-2 sm:mb-4 group-hover:scale-110 transition-transform" />
           <h3 className="text-lg font-bold text-slate-900 mb-2">Season &amp; Rollover</h3>
           <p className="text-sm text-slate-600">
             Toggle registration, edit season title, or archive season history.

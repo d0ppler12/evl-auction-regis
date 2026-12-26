@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import { ImageDown, Undo2 } from "lucide-react";
 import { subscribeAuctionSync } from "@/lib/auction-realtime";
@@ -23,6 +23,7 @@ export default function AuctionControlRoom() {
   const [time, setTime] = useState("");
   const [lastSoldId, setLastSoldId] = useState<string | null>(null);
   const [showSoldCard, setShowSoldCard] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   const closeSoldCard = useCallback(() => setShowSoldCard(false), []);
 
   useEffect(() => {
@@ -101,11 +102,15 @@ export default function AuctionControlRoom() {
     const player = players.find((p) => p.id === playerId);
     setCurrentPlayer(player);
     setBanner(null);
+    // Below md the queue sits under the stage, so bring the bidding controls into view.
+    if (!window.matchMedia("(min-width: 768px)").matches) {
+      requestAnimationFrame(() => stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
     await auctionAction({ action: "set_player", player_id: playerId });
   };
 
   const handleIncrementBid = async (increment: number) => {
-    if (!selectedTeamId) return alert("Select a bidding team from the right panel.");
+    if (!selectedTeamId) return alert("Select a bidding team first.");
     if (auctionState?.current_bid_team_id === selectedTeamId) {
       return alert("This franchise already holds the highest bid.");
     }
@@ -181,14 +186,14 @@ export default function AuctionControlRoom() {
   return (
     <div className="space-y-4 -m-2 p-2">
       {/* Broadcast header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 rounded-2xl border border-amber-200 bg-white shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl border border-amber-200 bg-white shadow-sm">
         <div className="flex items-center gap-3">
           <span className="relative flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
           </span>
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 uppercase tracking-[0.15em]">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 uppercase tracking-wide sm:tracking-[0.15em]">
               Auction Control Room
             </h1>
             <p className="text-[10px] text-orange-600 font-bold uppercase tracking-widest">
@@ -196,13 +201,13 @@ export default function AuctionControlRoom() {
             </p>
           </div>
         </div>
-        <div className="text-right">
+        <div className="hidden sm:block text-right">
           <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Broadcast clock</p>
           <p className="text-lg font-mono font-bold text-slate-900 tabular-nums">{time}</p>
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 rounded-2xl border border-amber-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 rounded-2xl border border-amber-200 bg-white shadow-sm">
         {lastSoldTeam ? (
           <>
             <p className="font-semibold text-slate-700">
@@ -243,7 +248,7 @@ export default function AuctionControlRoom() {
 
       {/* 3-column layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 lg:gap-5 min-h-0">
-        <div className="md:col-span-1 xl:col-span-3 order-2 md:order-1 xl:order-1">
+        <div className="min-w-0 md:col-span-1 xl:col-span-3 order-2 md:order-1 xl:order-1">
           <AuctionQueuePanel
             players={players}
             teams={teams}
@@ -256,7 +261,7 @@ export default function AuctionControlRoom() {
           />
         </div>
 
-        <div className="md:col-span-1 xl:col-span-6 order-1 md:order-2 xl:order-2">
+        <div ref={stageRef} className="scroll-mt-2 min-w-0 md:col-span-1 xl:col-span-6 order-1 md:order-2 xl:order-2">
           <AuctionStagePanel
             currentPlayer={currentPlayer}
             auctionState={auctionState}
@@ -264,6 +269,7 @@ export default function AuctionControlRoom() {
             selectedTeamId={selectedTeamId}
             bidAmount={bidAmount}
             banner={banner}
+            onSelectTeam={setSelectedTeamId}
             onBidAmountChange={setBidAmount}
             onIncrement={handleIncrementBid}
             onCustomBid={handleCustomBid}
@@ -275,7 +281,8 @@ export default function AuctionControlRoom() {
           />
         </div>
 
-        <div className="md:col-span-2 xl:col-span-3 order-3">
+        {/* Below xl the stage has its own team buttons while a player is on the block. */}
+        <div className={`md:col-span-2 xl:col-span-3 order-3 ${currentPlayer ? "hidden xl:block" : ""}`}>
           <AuctionTeamsPanel
             teams={teams}
             activeTeamId={auctionState.current_bid_team_id ?? null}
