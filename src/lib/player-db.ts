@@ -5,7 +5,7 @@ import { sqlPublicPhotoExpr } from "@/lib/media-url";
 const { photo_url: _photo, password: _password, age: _age, ...lightColumns } = getTableColumns(players);
 
 /** Every player column except the password and age, with inline photos replaced by their short URL. */
-const LIGHT_PLAYER_PROJECTION = {
+export const LIGHT_PLAYER_PROJECTION = {
   ...lightColumns,
   photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
 };

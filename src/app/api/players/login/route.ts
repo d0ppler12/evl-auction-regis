@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq, or } from "drizzle-orm";
 import { db, players } from "@/db";
 import { signToken } from "@/lib/auth-utils";
+import { LIGHT_PLAYER_PROJECTION } from "@/lib/player-db";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
 
     const cleanIdentifier = identifier.toLowerCase();
     const matches = await db
-      .select()
+      .select({ ...LIGHT_PLAYER_PROJECTION, password: players.password })
       .from(players)
       .where(
         or(
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     }
 
     const token = signToken({ id: player.id, email: player.email });
-    const { password: _password, age: _age, ...safePlayer } = player;
+    const { password: _password, ...safePlayer } = player;
 
     const response = NextResponse.json({
       success: true,

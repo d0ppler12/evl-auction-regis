@@ -1,8 +1,9 @@
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { toPublicLogoUrl } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
 
+/** Every match of this season. Point logs are left out: they grow with every point played. */
 export const loadFixtures = cachePublicData(
   "fixtures",
   async () => {
@@ -22,7 +23,6 @@ export const loadFixtures = cachePublicData(
         current_set: true,
         points_team_a: true,
         points_team_b: true,
-        point_log: true,
         match_type: true,
         bracket_round: true,
       },
@@ -47,3 +47,12 @@ export const loadFixtures = cachePublicData(
     }));
   }
 );
+
+/** Who won each point of one match, which only the match page shows. */
+export const loadPointLog = cachePublicData("point-log", async (matchId: string) => {
+  const [match] = await db
+    .select({ point_log: matches.point_log })
+    .from(matches)
+    .where(eq(matches.id, matchId));
+  return match?.point_log ?? [];
+});

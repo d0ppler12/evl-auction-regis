@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, ne, or } from "drizzle-orm";
 import { db, matches, players, pushSubscriptions, sentAlerts, teams } from "@/db";
 import type { MatchCompleted, MatchReminder, SoldAlert } from "@/lib/alert-queue";
 import { formatPoints } from "@/lib/auction-summary";
@@ -10,6 +10,19 @@ import { sendPush } from "@/lib/push";
 async function claimAlert(key: string) {
   const claimed = await db.insert(sentAlerts).values({ key }).onConflictDoNothing().returning();
   return claimed.length > 0;
+}
+
+/**
+ * Claims the alert for a match's start time. Only the last announced time is remembered, so a
+ * match that's moved and then moved back is announced again.
+ */
+async function claimMatchAlert(matchId: string, startsAt: string | null) {
+  const prefix = `match:${matchId}:`;
+  const key = `${prefix}${startsAt}`;
+  await db
+    .delete(sentAlerts)
+    .where(and(like(sentAlerts.key, `${prefix}%`), ne(sentAlerts.key, key)));
+  return claimAlert(key);
 }
 
 /** Phones following one of these teams, or every team. */
@@ -29,7 +42,10 @@ async function loadMatchDay(date: string) {
 
 type DayMatch = Awaited<ReturnType<typeof loadMatchDay>>[number];
 
-/** Alerts a match's followers, once for each start time. `when` completes "Your team plays ...". */
+/**
+ * Alerts a match's followers, unless its start time is the last one they heard.
+ * `when` completes "Your team plays ...".
+ */
 async function alertFollowers(match: DayMatch, when: string, ttlSeconds: number) {
   const phones = await db
     .select()
@@ -38,7 +54,7 @@ async function alertFollowers(match: DayMatch, when: string, ttlSeconds: number)
       and(pushSubscriptions.match_alerts, followsTeams([match.team_a_id, match.team_b_id]))
     );
   const startsAt = getMatchStart(match)?.toISOString() ?? match.match_date;
-  if (!(await claimAlert(`match:${match.id}:${startsAt}`))) return;
+  if (!(await claimMatchAlert(match.id, startsAt))) return;
 
   const teamNames = `${match.team_a.name} vs ${match.team_b.name}`;
   const time = parseMatchTime(match.match_time)?.label;
