@@ -1,3 +1,5 @@
+import type { LastSeasonRecords } from "@/lib/last-season-records";
+
 // Sizes are in rem because the overlay scales the root font with the stream size.
 
 const DEFAULT_TEAM_COLOR = "#475569";
@@ -124,6 +126,58 @@ export function BiddingBar({
         <div className="flex w-[24.5rem] shrink-0 items-center justify-center text-[1.8rem] font-bold uppercase text-slate-500">
           No bids yet
         </div>
+      )}
+    </div>
+  );
+}
+
+function StripFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="shrink-0 border-l border-slate-700 px-6">
+      <div className={`text-[0.95rem] text-slate-300 ${LABEL}`}>{label}</div>
+      <div className="text-[1.7rem] font-bold leading-[1.8rem] tabular-nums">{value}</div>
+    </div>
+  );
+}
+
+/** Sits just above the bidding bar. The finish and record are the team's, not the player's. */
+export function LastSeasonStrip({
+  playerId,
+  records,
+}: {
+  playerId: string;
+  records: LastSeasonRecords;
+}) {
+  const player = records.players[playerId];
+  const team = player && records.teams[player.team_id];
+  const strip =
+    "absolute bottom-[10.1rem] left-[3.75rem] flex h-[4.1rem] items-center overflow-hidden rounded-2xl bg-slate-900 text-white shadow-xl";
+  const season = (
+    <div className="shrink-0 px-[1.4rem] text-[1.7rem] font-bold italic text-amber-400">
+      {records.season}
+    </div>
+  );
+
+  if (!team) {
+    return (
+      <div className={strip}>
+        {season}
+        <div className="pr-6 text-[1.6rem] font-bold">Did not play</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${strip} right-[3.75rem]`}>
+      {season}
+      {team.logo_url && (
+        <img src={team.logo_url} alt="" className="h-full w-[4.1rem] shrink-0 bg-white object-contain p-0.5" />
+      )}
+      <div className="min-w-0 flex-1 truncate px-4 text-[1.8rem] font-bold uppercase">{team.name}</div>
+      <StripFact label="Team finish" value={team.finish} />
+      <StripFact label="Team record" value={`Won ${team.won}, lost ${team.lost}`} />
+      {player.sold_price !== null && (
+        <StripFact label="Player sold for" value={formatNumber(player.sold_price)} />
       )}
     </div>
   );
