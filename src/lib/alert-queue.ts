@@ -2,6 +2,7 @@ import { send } from "@vercel/queue";
 import { getMatchStart } from "@/lib/match-calendar";
 
 export type MatchReminder = { type: "match"; matchId: string; startsAt: string };
+export type MatchCompleted = { type: "completed"; matchId: string };
 export type SoldAlert = {
   type: "sold";
   playerId: string;
@@ -9,7 +10,7 @@ export type SoldAlert = {
   price: number;
   soldAt: string;
 };
-export type Alert = MatchReminder | SoldAlert;
+export type Alert = MatchReminder | MatchCompleted | SoldAlert;
 
 type ReminderMatch = {
   id: string;
@@ -23,11 +24,12 @@ const REMIND_BEFORE_MS = 30 * 60_000;
 // The daily plan runs within 15 minutes of its set time, so look a little past the next one.
 const PLAN_AHEAD_MS = 25 * 60 * 60_000;
 
-// Gives the admin a moment to undo a mistaken sale before anyone hears about it.
-const SOLD_DELAY_SECONDS = 10;
+// Gives the admin a moment to undo a mistaken sale or result before anyone hears about it.
+const UNDO_DELAY_SECONDS = 10;
 
 /**
- * Holds a reminder in the queue until 30 minutes before the match. Matches further away
+ * Holds a reminder in the queue until 30 minutes before the match. It's sent only for a day's
+ * first two matches, because finished matches announce the later ones. Matches further away
  * are left to the daily plan. Queueing a match twice is safe: only one alert is sent.
  */
 export async function queueMatchReminder(match: ReminderMatch) {
@@ -57,12 +59,20 @@ export async function queueMatchReminderSafely(match: ReminderMatch) {
   }
 }
 
-export async function queueSoldAlertSafely(sale: Omit<SoldAlert, "type">) {
+async function queueSoonSafely(alert: MatchCompleted | SoldAlert) {
   if (!process.env.VAPID_PRIVATE_KEY) return;
   try {
-    const alert: SoldAlert = { type: "sold", ...sale };
-    await send("alerts", alert, { delaySeconds: SOLD_DELAY_SECONDS, retentionSeconds: 1800 });
+    await send("alerts", alert, { delaySeconds: UNDO_DELAY_SECONDS, retentionSeconds: 1800 });
   } catch (err) {
-    console.error("Failed to queue sold alert:", err);
+    console.error(`Failed to queue ${alert.type} alert:`, err);
   }
+}
+
+/** Alerts the teams that play after the next match. Safe to call again for the same result. */
+export function queueMatchCompletedSafely(matchId: string) {
+  return queueSoonSafely({ type: "completed", matchId });
+}
+
+export function queueSoldAlertSafely(sale: Omit<SoldAlert, "type">) {
+  return queueSoonSafely({ type: "sold", ...sale });
 }

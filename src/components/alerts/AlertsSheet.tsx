@@ -161,7 +161,7 @@ export function AlertsSheet({ onClose }: { onClose: () => void }) {
             checked={settings.match_alerts}
             onChange={(match_alerts) => setSettings({ ...settings, match_alerts })}
             title="Match reminders"
-            hint="30 minutes before the scheduled time"
+            hint="One match before, or 30 minutes before for the day's first two matches"
           />
           <Choice
             checked={settings.sold_alerts}
