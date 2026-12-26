@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { CalendarDays, Plus, Pencil, X } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { countSetsWon, formatSetScores, type SetScore } from "@/lib/set-scores";
+import ShareResultButton from "@/components/fixtures/ShareResultButton";
 
 const emptyForm = {
   team_a_id: "",
@@ -379,6 +380,9 @@ export default function MatchManagement() {
                       </span>
                     )}
                   </p>
+                )}
+                {m.status === "completed" && (
+                  <ShareResultButton match={{ ...m, date: m.match_date }} className="mt-3 px-4" />
                 )}
               </div>
               <div className="flex shrink-0 gap-2">
