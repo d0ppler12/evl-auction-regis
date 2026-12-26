@@ -117,6 +117,18 @@ export const matches = pgTable("matches", {
   updated_at: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
 
+/**
+ * Private links that let a volunteer score one match. Kept apart from `matches`, whose rows are
+ * sent to every visitor.
+ */
+export const scorerLinks = pgTable("scorer_links", {
+  match_id: uuid("match_id")
+    .primaryKey()
+    .references(() => matches.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
 export const teamStandings = pgTable("team_standings", {
   team_id: uuid("team_id")
     .primaryKey()
