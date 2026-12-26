@@ -23,7 +23,6 @@ export const loadFixtures = cachePublicData(
         points_team_a: true,
         points_team_b: true,
         point_log: true,
-        video_url: true,
         match_type: true,
         bracket_round: true,
       },

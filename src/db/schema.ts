@@ -111,7 +111,6 @@ export const matches = pgTable("matches", {
   current_set: integer("current_set").default(1),
   set_scores: jsonb("set_scores").$type<SetScore[]>().notNull().default([]),
   point_log: jsonb("point_log").$type<PointLog>().notNull().default([]),
-  video_url: text("video_url"),
   match_type: text("match_type").default("league"),
   bracket_round: text("bracket_round"),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow(),

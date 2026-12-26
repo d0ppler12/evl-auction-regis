@@ -6,7 +6,6 @@ import Image from "next/image";
 import { ChevronLeft } from "lucide-react";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
-import LiveStream from "@/components/home/LiveStream";
 import HeadToHeadSection from "@/components/match/HeadToHeadSection";
 import PointChart from "@/components/match/PointChart";
 import ShareMatchButton from "@/components/match/ShareMatchButton";
@@ -14,7 +13,6 @@ import { formatDate, formatTime } from "@/lib/format-datetime";
 import type { MatchHistory, MatchPageMatch, MatchPageTeam } from "@/lib/match-page";
 import { getLoggedSets } from "@/lib/point-log";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
-import { parseYouTubeUrl } from "@/lib/youtube";
 
 function TeamBadge({ team, isWinner }: { team: MatchPageTeam | null; isWinner: boolean }) {
   return (
@@ -107,26 +105,6 @@ function SetTable({ match }: { match: MatchPageMatch }) {
   );
 }
 
-function Recording({ url }: { url: string }) {
-  const video = parseYouTubeUrl(url);
-  if (!video) return null;
-  return (
-    <Section title="Watch the match">
-      <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-950">
-        <iframe
-          loading="lazy"
-          src={`https://www.youtube.com/embed/${video.id}?start=${video.start}&playsinline=1&rel=0`}
-          title="Match recording"
-          className="absolute inset-0 h-full w-full border-0"
-          allow="encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      </div>
-    </Section>
-  );
-}
-
 export default function MatchView({
   initialMatch,
   label,
@@ -137,8 +115,6 @@ export default function MatchView({
   history: MatchHistory | null;
 }) {
   const [match, setMatch] = useState(initialMatch);
-  const [watchedLive, setWatchedLive] = useState(match.status === "live");
-  if (match.status === "live" && !watchedLive) setWatchedLive(true);
 
   const { id, team_a: teamA, team_b: teamB } = match;
   const isLive = match.status === "live";
@@ -228,9 +204,6 @@ export default function MatchView({
           )}
         </div>
       </section>
-
-      <LiveStream isLive={isLive} />
-      {isCompleted && !watchedLive && match.video_url && <Recording url={match.video_url} />}
 
       {loggedSets.length > 0 && (
         <Section title="Point by point">

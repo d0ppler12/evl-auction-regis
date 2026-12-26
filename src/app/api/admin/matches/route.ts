@@ -6,7 +6,6 @@ import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { recalculateStandings } from "@/lib/standings";
 import { countSetsWon, parseSetScores, type SetScore } from "@/lib/set-scores";
-import { parseVideoUrl } from "@/lib/youtube";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +36,8 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     let setScores: SetScore[];
-    let videoUrl: string | null;
     try {
       setScores = parseSetScores(body.set_scores ?? []);
-      videoUrl = parseVideoUrl(body.video_url);
     } catch (e: any) {
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
@@ -57,7 +54,6 @@ export async function POST(request: NextRequest) {
         match_type: body.match_type || "league",
         bracket_round: body.bracket_round || null,
         set_scores: setScores,
-        video_url: videoUrl,
         ...(setScores.length > 0
           ? countSetsWon(setScores)
           : {

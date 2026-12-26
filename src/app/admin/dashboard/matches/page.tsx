@@ -18,7 +18,6 @@ const emptyForm = {
   set_scores: [] as { a: string; b: string }[],
   match_type: "league",
   bracket_round: "",
-  video_url: "",
 };
 
 export default function MatchManagement() {
@@ -76,7 +75,6 @@ export default function MatchManagement() {
       })),
       match_type: match.match_type || "league",
       bracket_round: match.bracket_round || "",
-      video_url: match.video_url || "",
     });
     setShowForm(true);
     // The form opens above the list, out of view from a match further down.
@@ -246,14 +244,6 @@ export default function MatchManagement() {
               disabled={Boolean(setsWon)}
               onChange={(e) => setForm({ ...form, sets_team_b: e.target.value })}
               className={fieldClass}
-            />
-            <input
-              type="url"
-              placeholder="YouTube recording link (optional)"
-              aria-label="YouTube recording link"
-              value={form.video_url}
-              onChange={(e) => setForm({ ...form, video_url: e.target.value })}
-              className={`${fieldClass} md:col-span-2`}
             />
           </div>
           <div className="space-y-3">

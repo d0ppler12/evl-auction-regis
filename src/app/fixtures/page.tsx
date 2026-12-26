@@ -504,7 +504,7 @@ export default function FixturesPage() {
                         prefetch={false}
                         className="mt-4 min-h-11 px-5 flex items-center gap-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white transition-colors"
                       >
-                        Watch and follow <ChevronRight className="w-4 h-4" />
+                        View match <ChevronRight className="w-4 h-4" />
                       </Link>
                     </div>
 

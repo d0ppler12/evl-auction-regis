@@ -24,7 +24,7 @@ export function getMatchPreview(match: MatchPageMatch) {
     title: score ? `${teamA} ${score} ${teamB}` : `${teamA} vs ${teamB}`,
     description: score
       ? [label, when, setScores && `Sets ${setScores}`].filter(Boolean).join(" · ")
-      : `${label} · ${when}. Follow the live score, video and head to head.`,
+      : `${label} · ${when}. Follow the live score and head to head.`,
     label,
     when,
     score,

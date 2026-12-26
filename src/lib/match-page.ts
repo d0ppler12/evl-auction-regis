@@ -26,7 +26,6 @@ export type MatchPageMatch = {
   points_team_a: number | null;
   points_team_b: number | null;
   point_log: PointLog;
-  video_url: string | null;
 };
 
 const MATCH_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

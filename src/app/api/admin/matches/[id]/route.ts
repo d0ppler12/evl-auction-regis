@@ -7,7 +7,6 @@ import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
 import { parsePointLog } from "@/lib/point-log";
-import { parseVideoUrl } from "@/lib/youtube";
 
 export async function PUT(
   request: NextRequest,
@@ -40,7 +39,6 @@ export async function PUT(
     }
     try {
       if ("point_log" in body) updates.point_log = parsePointLog(body.point_log);
-      if ("video_url" in body) updates.video_url = parseVideoUrl(body.video_url);
     } catch (e: any) {
       return NextResponse.json({ error: e.message }, { status: 400 });
     }
