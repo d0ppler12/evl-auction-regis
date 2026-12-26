@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Calendar, ChevronRight, Clock, Trophy, PlayCircle } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
+import AlertsButton from "@/components/alerts/AlertsButton";
 import Link from "next/link";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
@@ -412,6 +413,7 @@ export default function FixturesPage() {
             Follow the journey to the championship. Live match updates, knockout
             brackets, and match schedules.
           </p>
+          <AlertsButton className="evl-gold-btn inline-flex items-center gap-2 min-h-12 px-6 rounded-xl" />
         </div>
 
         {loading ? (

@@ -5,6 +5,7 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { recalculateStandings } from "@/lib/standings";
+import { queueMatchReminderSafely } from "@/lib/alert-queue";
 import { countSetsWon, parseSetScores, type SetScore } from "@/lib/set-scores";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,8 @@ export async function POST(request: NextRequest) {
       .returning();
 
     if (created.status === "completed") await recalculateStandings();
+
+    await queueMatchReminderSafely(created);
 
     revalidatePublicData();
     await publishAblyEvent("evl_fixtures_sync", "match_updated", { id: created.id });

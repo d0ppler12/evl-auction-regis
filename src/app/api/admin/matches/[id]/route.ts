@@ -5,6 +5,7 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { recalculateStandings } from "@/lib/standings";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { queueMatchCompletedSafely, queueMatchReminderSafely } from "@/lib/alert-queue";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
 import { parsePointLog } from "@/lib/point-log";
 
@@ -77,6 +78,11 @@ export async function PUT(
     if (wasCompleted || (updated.status === "completed" && changesResult)) {
       await recalculateStandings();
     }
+
+    if ("match_date" in body || "match_time" in body || "status" in body) {
+      await queueMatchReminderSafely(updated);
+    }
+    if (body.status === "completed") await queueMatchCompletedSafely(updated.id);
 
     revalidatePublicData();
     return NextResponse.json(updated);

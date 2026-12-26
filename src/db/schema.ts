@@ -214,3 +214,20 @@ export const seasonArchives = pgTable("season_archives", {
   rosters_snapshot: jsonb("rosters_snapshot").$type<unknown[]>().default([]),
   archived_at: timestamp("archived_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
+
+/** Phones that asked for alerts. No team means alerts for every team. */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  endpoint: text("endpoint").primaryKey(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  team_id: uuid("team_id").references(() => teams.id, { onDelete: "cascade" }),
+  match_alerts: boolean("match_alerts").notNull(),
+  sold_alerts: boolean("sold_alerts").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
+/** Alerts already sent, so a repeated delivery never alerts anyone twice. */
+export const sentAlerts = pgTable("sent_alerts", {
+  key: text("key").primaryKey(),
+  sent_at: timestamp("sent_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
