@@ -7,6 +7,7 @@ import {
   timestamp,
   date,
   jsonb,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import type { PointLog } from "@/lib/point-log";
@@ -231,3 +232,29 @@ export const sentAlerts = pgTable("sent_alerts", {
   key: text("key").primaryKey(),
   sent_at: timestamp("sent_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });
+
+/** The player record of each team's owner. Private: `teams` rows are sent to public pages. */
+export const teamOwners = pgTable("team_owners", {
+  team_id: uuid("team_id")
+    .primaryKey()
+    .references(() => teams.id, { onDelete: "cascade" }),
+  player_id: uuid("player_id")
+    .notNull()
+    .unique()
+    .references(() => players.id, { onDelete: "cascade" }),
+});
+
+/** Players an owner privately wants. Only ever send these to that owner. */
+export const ownerShortlists = pgTable(
+  "owner_shortlists",
+  {
+    owner_player_id: uuid("owner_player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    player_id: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.owner_player_id, table.player_id] })]
+);

@@ -3,6 +3,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import {
   db,
   auctionOrder,
+  ownerShortlists,
   auctionState,
   bids,
   leagueSettings,
@@ -321,6 +322,7 @@ export async function POST(req: NextRequest) {
 
     await db.update(auctionOrder).set({ is_completed: false });
     await db.delete(bids);
+    await db.delete(ownerShortlists);
     await db
       .update(auctionState)
       .set({

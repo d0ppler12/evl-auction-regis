@@ -15,6 +15,7 @@ import {
   Medal,
 } from "lucide-react";
 import MyTeamMatches from "@/components/players/MyTeamMatches";
+import OwnerShortlist from "@/components/players/OwnerShortlist";
 import TeamMatchRow from "@/components/players/TeamMatchRow";
 import { getPlayerHonors } from "@/lib/evl-honors";
 
@@ -102,6 +103,9 @@ export default function PlayerProfilePage() {
 
       {/* Main Content Space */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
+        {/* First, so an owner sees who is up for bidding without scrolling */}
+        <OwnerShortlist />
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Column 1: Athlete Card */}
           <div className="lg:col-span-1 space-y-6">

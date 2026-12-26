@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import ShortlistAlert from "@/components/auction/ShortlistAlert";
 import { watchAuction } from "@/lib/auction-live";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -160,6 +161,8 @@ export default function AuctionPage() {
           )}
         </div>
       </header>
+
+      <ShortlistAlert playerId={currentPlayer && !isPlayerDone ? currentPlayer.id : null} />
 
       {/* Main Container - 3 Column Grid */}
       <main className="z-10 flex-1 w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 relative min-h-0 py-4 flex flex-col items-center">

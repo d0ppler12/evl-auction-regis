@@ -19,6 +19,7 @@ export type LiveNow = {
   auction: {
     is_active: boolean | null;
     bid: number | null;
+    player_id: string | null;
     player_name: string | null;
     player_status: string | null;
     team_name: string | null;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
-import { db, teams, teamStandings } from "@/db";
+import { db, teamOwners, teams, teamStandings } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
@@ -12,18 +12,23 @@ export async function GET() {
   if (!isAdminAuthenticated()) return unauthorizedResponse();
 
   try {
-    const data = await db.query.teams.findMany({
-      orderBy: [asc(teams.created_at)],
-      with: {
-        players: {
-          columns: { id: true, full_name: true, sold_price: true },
+    const [data, owners] = await db.batch([
+      db.query.teams.findMany({
+        orderBy: [asc(teams.created_at)],
+        with: {
+          players: {
+            columns: { id: true, full_name: true, sold_price: true },
+          },
         },
-      },
-    });
+      }),
+      db.select().from(teamOwners),
+    ]);
+    const ownerByTeam = new Map(owners.map((o) => [o.team_id, o.player_id]));
     return NextResponse.json(
       data.map((t) => ({
         ...t,
         logo_url: toPublicLogoUrl(t.id, t.logo_url),
+        owner_player_id: ownerByTeam.get(t.id) ?? null,
       }))
     );
   } catch (e: any) {

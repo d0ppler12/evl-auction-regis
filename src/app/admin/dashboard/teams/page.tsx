@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import OwnerPlayerSelect, { type PlayerOption } from "@/components/admin/OwnerPlayerSelect";
 import { Users, Plus } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 
@@ -17,6 +18,7 @@ const emptyForm = {
 
 export default function TeamsManagement() {
   const [teams, setTeams] = useState<any[]>([]);
+  const [players, setPlayers] = useState<PlayerOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -29,6 +31,11 @@ export default function TeamsManagement() {
       .then(setTeams)
       .catch(() => setTeams([]))
       .finally(() => setLoading(false));
+    adminFetch<PlayerOption[]>("/api/admin/players")
+      .then((rows) =>
+        setPlayers([...rows].sort((a, b) => a.full_name.localeCompare(b.full_name)))
+      )
+      .catch(() => setPlayers([]));
   }, []);
 
   const openAdd = () => {
@@ -114,6 +121,18 @@ export default function TeamsManagement() {
     try {
       await adminFetch(`/api/admin/teams/${id}`, { method: "DELETE" });
       setTeams((prev) => prev.filter((t) => t.id !== id));
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const handleOwnerChange = async (teamId: string, playerId: string) => {
+    try {
+      const saved = await adminFetch<any>(`/api/admin/teams/${teamId}/owner`, {
+        method: "PUT",
+        body: JSON.stringify({ player_id: playerId || null }),
+      });
+      setTeams((prev) => prev.map((t) => (t.id === teamId ? { ...t, ...saved } : t)));
     } catch (e: any) {
       alert(e.message);
     }
@@ -323,6 +342,15 @@ export default function TeamsManagement() {
                   </p>
                 </div>
               </div>
+
+              {players.length > 0 && (
+                <OwnerPlayerSelect
+                  ownerName={team.owner_name || ""}
+                  players={players}
+                  value={team.owner_player_id || ""}
+                  onChange={(playerId) => handleOwnerChange(team.id, playerId)}
+                />
+              )}
 
               <div className="border-t border-slate-100 pt-4">
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3">

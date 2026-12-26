@@ -31,6 +31,7 @@ async function queryLiveNow() {
         updated_at: auctionState.updated_at,
         is_active: auctionState.is_active,
         bid: auctionState.current_bid,
+        player_id: auctionState.current_player_id,
         player_name: players.full_name,
         player_status: players.auction_status,
         team_name: teams.name,
