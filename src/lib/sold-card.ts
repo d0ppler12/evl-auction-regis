@@ -1,10 +1,16 @@
 "use client";
 
 import { formatPoints } from "./auction-summary";
-
-const WIDTH = 1080;
-const HEIGHT = 1350; // 4:5, the tallest shape Instagram's feed shows uncropped
-const JPEG_QUALITY = 0.92;
+import {
+  CARD_WIDTH,
+  drawFittedText,
+  drawImageContained,
+  exportCard,
+  hexagonPath,
+  loadImage,
+  roundedRectPath,
+  startCard,
+} from "./share-card";
 
 export type SoldCardDetails = {
   playerName: string;
@@ -16,148 +22,13 @@ export type SoldCardDetails = {
   seasonLabel: string;
 };
 
-/** Resolves to null when the image is missing or its host doesn't let us draw it. */
-function loadImage(url: string | null | undefined): Promise<HTMLImageElement | null> {
-  if (!url || url === "placeholder") return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const img = new Image();
-    // Without this, a photo from another host would block exporting the card.
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
-
-function hexagonPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number) {
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - h / 2);
-  ctx.lineTo(cx + w / 2, cy - h / 4);
-  ctx.lineTo(cx + w / 2, cy + h / 4);
-  ctx.lineTo(cx, cy + h / 2);
-  ctx.lineTo(cx - w / 2, cy + h / 4);
-  ctx.lineTo(cx - w / 2, cy - h / 4);
-  ctx.closePath();
-}
-
-function roundedRectPath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-/** Splits text over two lines at the space that leaves the shortest longest line. */
-function splitInTwo(ctx: CanvasRenderingContext2D, text: string): string[] {
-  const words = text.split(" ");
-  let best = [text];
-  let bestWidth = Infinity;
-  for (let i = 1; i < words.length; i++) {
-    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
-    const width = Math.max(...lines.map((line) => ctx.measureText(line).width));
-    if (width < bestWidth) {
-      best = lines;
-      bestWidth = width;
-    }
-  }
-  return best;
-}
-
-/** Draws text vertically centred on `centerY`, shrinking or wrapping it to fit `maxWidth`. */
-function drawFittedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  centerY: number,
-  options: { font: string; maxWidth: number; size: number; wrapBelow: number; wrappedSize: number }
-) {
-  const { font, maxWidth, size, wrapBelow, wrappedSize } = options;
-  const setSize = (px: number) => {
-    ctx.font = `700 ${px}px ${font}`;
-  };
-  const fit = (lines: string[], maxSize: number) => {
-    setSize(maxSize);
-    const widest = Math.max(...lines.map((line) => ctx.measureText(line).width));
-    return Math.min(maxSize, Math.floor((maxSize * maxWidth) / widest));
-  };
-
-  let lines = [text];
-  let px = fit(lines, size);
-  if (px < wrapBelow && text.includes(" ")) {
-    lines = splitInTwo(ctx, text);
-    px = fit(lines, wrappedSize);
-  }
-
-  setSize(px);
-  ctx.textBaseline = "middle";
-  const lineHeight = px * 0.95;
-  lines.forEach((line, i) => {
-    ctx.fillText(line, x, centerY + (i - (lines.length - 1) / 2) * lineHeight);
-  });
-}
-
-function drawBackground(ctx: CanvasRenderingContext2D) {
-  const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-  gradient.addColorStop(0, "#F59E0B");
-  gradient.addColorStop(0.5, "#EA580C");
-  gradient.addColorStop(1, "#B91C1C");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
-  for (const [x, w] of [[-260, 150], [40, 50], [700, 230], [1010, 60], [1180, 120]]) {
-    ctx.beginPath();
-    ctx.moveTo(x + 420, 0);
-    ctx.lineTo(x + 420 + w, 0);
-    ctx.lineTo(x + w, HEIGHT);
-    ctx.lineTo(x, HEIGHT);
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
-/** Draws the card in the visitor's browser, so sharing one costs no server time. */
 export async function createSoldCard(details: SoldCardDetails): Promise<Blob> {
-  const font = getComputedStyle(document.body).fontFamily;
-  const [photo, teamLogo, leagueLogo] = await Promise.all([
+  const [{ canvas, ctx, font }, photo, teamLogo] = await Promise.all([
+    startCard(`${details.seasonLabel} AUCTION`),
     loadImage(details.photoUrl),
     loadImage(details.teamLogoUrl),
-    loadImage("/evl-logo.png"),
-    document.fonts.load(`700 80px ${font}`).catch(() => {}),
   ]);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("This browser can't draw images");
-  ctx.imageSmoothingQuality = "high";
-  const centerX = WIDTH / 2;
-
-  drawBackground(ctx);
-
-  // Header
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#FFFFFF";
-  drawFittedText(ctx, `${details.seasonLabel} AUCTION`.toUpperCase(), centerX, 88, {
-    font,
-    maxWidth: 700,
-    size: 64,
-    wrapBelow: 0,
-    wrappedSize: 64,
-  });
-  if (leagueLogo) ctx.drawImage(leagueLogo, 40, 28, 120, 120);
+  const centerX = CARD_WIDTH / 2;
 
   // Player photo
   const photoY = 478;
@@ -234,10 +105,7 @@ export async function createSoldCard(details: SoldCardDetails): Promise<Blob> {
   let teamTextX = panel.x + 54;
   if (teamLogo) {
     const box = 146;
-    const scale = Math.min(box / teamLogo.naturalWidth, box / teamLogo.naturalHeight);
-    const w = teamLogo.naturalWidth * scale;
-    const h = teamLogo.naturalHeight * scale;
-    ctx.drawImage(teamLogo, teamTextX + (box - w) / 2 - 10, panelCenterY - h / 2, w, h);
+    drawImageContained(ctx, teamLogo, teamTextX + box / 2 - 10, panelCenterY, box);
     teamTextX += box + 14;
   }
 
@@ -267,15 +135,5 @@ export async function createSoldCard(details: SoldCardDetails): Promise<Blob> {
     wrappedSize: 72,
   });
 
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `700 34px ${font}`;
-  ctx.fillText("ETERNIA VOLLEYBALL LEAGUE", centerX, 1302);
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Couldn't create the image"))),
-      "image/jpeg",
-      JPEG_QUALITY
-    );
-  });
+  return exportCard(canvas);
 }
