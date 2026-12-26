@@ -87,10 +87,11 @@ self.addEventListener("notificationclick", (event) => {
 
 async function openPage(path) {
   const windows = await self.clients.matchAll({ type: "window" });
-  // Leave admin pages and the stream overlays alone, because the admin may be using them.
+  // Leave admin pages, scorer links and the stream overlays alone, because someone may be using them.
   const open = windows.find((client) => {
     const { pathname } = new URL(client.url);
-    return !pathname.startsWith("/admin") && !STREAM_OVERLAYS.includes(pathname);
+    const inUse = pathname.startsWith("/admin") || pathname.startsWith("/score/");
+    return !inUse && !STREAM_OVERLAYS.includes(pathname);
   });
   if (!open) return self.clients.openWindow(path);
   await open.focus();

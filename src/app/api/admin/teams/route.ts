@@ -9,7 +9,7 @@ import { toPublicLogoUrl } from "@/lib/media-url";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const data = await db.query.teams.findMany({
@@ -32,7 +32,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const body = await request.json();

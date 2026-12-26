@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Settings, Trophy, Save, RotateCcw, Archive } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
+import { DEFAULT_SQUAD_SIZE, MAX_SQUAD_SIZE } from "@/lib/max-bid";
 
 function suggestNextSeason(current: string): string {
   const m = current.match(/(\d+)(?:\.(\d+))?$/);
@@ -21,6 +22,7 @@ export default function SettingsManagement() {
   const [auctionTitle, setAuctionTitle] = useState("EVL 4.0 MEGA AUCTION");
   const [registrationOpen, setRegistrationOpen] = useState(true);
   const [squadsPublished, setSquadsPublished] = useState(false);
+  const [squadSize, setSquadSize] = useState(String(DEFAULT_SQUAD_SIZE));
 
   const [teams, setTeams] = useState<any[]>([]);
   const [archives, setArchives] = useState<any[]>([]);
@@ -40,6 +42,7 @@ export default function SettingsManagement() {
         setAuctionTitle(data.settings.auction_title || `${label} MEGA AUCTION`);
         setRegistrationOpen(Boolean(data.settings.registration_open));
         setSquadsPublished(Boolean(data.settings.squads_published));
+        setSquadSize(String(data.settings.squad_size));
         setCompletedSeasonName(label);
         setNextSeasonName(suggestNextSeason(label));
       }
@@ -67,6 +70,7 @@ export default function SettingsManagement() {
           auction_title: auctionTitle,
           registration_open: registrationOpen,
           squads_published: squadsPublished,
+          squad_size: Number(squadSize),
         }),
       });
       alert("Season settings updated!");
@@ -176,6 +180,30 @@ export default function SettingsManagement() {
               placeholder="e.g. EVL 4.0 MEGA AUCTION"
               className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
             />
+          </div>
+
+          <div>
+            <label
+              htmlFor="squad-size"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2"
+            >
+              Players Each Team Buys
+            </label>
+            <input
+              id="squad-size"
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={MAX_SQUAD_SIZE}
+              value={squadSize}
+              onChange={(e) => setSquadSize(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
+            />
+            <p className="mt-2 text-xs text-slate-600">
+              Don&apos;t count a playing owner. Each team&apos;s maximum bid keeps back the base price
+              for every place it still has to fill.
+            </p>
           </div>
 
           <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-amber-50/70 border border-amber-200">

@@ -14,6 +14,7 @@ import {
 } from "@/components/overlay/AuctionCards";
 import { watchAuction } from "@/lib/auction-live";
 import type { AuctionResult } from "@/lib/auction-realtime";
+import { DEFAULT_SQUAD_SIZE, getTeamLimits } from "@/lib/max-bid";
 import type { LastSeasonRecords } from "@/lib/last-season-records";
 
 const RECORDS_RETRY_MS = 15_000;
@@ -39,6 +40,7 @@ export default function YouTubeAuctionOverlay() {
   const [currentPlayer, setCurrentPlayer] = useState<OverlayPlayer | null>(null);
   const [teams, setTeams] = useState<OverlayTeam[]>([]);
   const [players, setPlayers] = useState<OverlayPlayer[]>([]);
+  const [squadSize, setSquadSize] = useState(DEFAULT_SQUAD_SIZE);
   const [result, setResult] = useState<ShownResult | null>(null);
 
   const [records, setRecords] = useState<LastSeasonRecords | null>(null);
@@ -60,6 +62,7 @@ export default function YouTubeAuctionOverlay() {
 
         setTeams(data.teams ?? []);
         setPlayers(loadedPlayers);
+        setSquadSize(data.squadSize);
         if (data.auctionState) {
           setAuctionState(data.auctionState);
           setCurrentPlayer(
@@ -127,13 +130,10 @@ export default function YouTubeAuctionOverlay() {
     if (!currentPlayer) setResult((shown) => shown && { ...shown, offBlock: true });
   }, [currentPlayer]);
 
-  const playerCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const { auction_status, team_id } of players) {
-      if (auction_status === "sold" && team_id) counts.set(team_id, (counts.get(team_id) ?? 0) + 1);
-    }
-    return counts;
-  }, [players]);
+  const teamLimits = useMemo(
+    () => getTeamLimits(teams, players, squadSize),
+    [teams, players, squadSize]
+  );
 
   if (!auctionState || teams.length === 0) return null;
 
@@ -143,7 +143,9 @@ export default function YouTubeAuctionOverlay() {
   const shownResult = nextRoundStarted ? null : result;
 
   let cardKey = "points-left";
-  let card: ReactNode = <PointsLeftBoard teams={teams} playerCounts={playerCounts} />;
+  let card: ReactNode = (
+    <PointsLeftBoard teams={teams} teamLimits={teamLimits} squadSize={squadSize} />
+  );
 
   if (shownResult?.type === "unsold") {
     cardKey = `unsold-${shownResult.player.id}`;
@@ -163,20 +165,22 @@ export default function YouTubeAuctionOverlay() {
           player={shownResult.player}
           price={price}
           team={team}
-          playerCount={(playerCounts.get(team.id) ?? 0) + pending}
+          playerCount={(teamLimits.get(team.id)?.playerCount ?? 0) + pending}
           pointsLeft={(team.purse_remaining ?? 0) - pending * price}
         />
       );
     }
   } else if (biddingPlayer) {
     cardKey = `bidding-${biddingPlayer.id}`;
+    const leadingTeam = teams.find((t) => t.id === auctionState.current_bid_team_id) ?? null;
     card = (
       <>
         {records && <LastSeasonStrip playerId={biddingPlayer.id} records={records} />}
         <BiddingBar
           player={biddingPlayer}
           bid={auctionState.current_bid ?? 0}
-          team={teams.find((t) => t.id === auctionState.current_bid_team_id) ?? null}
+          team={leadingTeam}
+          maxBid={(leadingTeam && teamLimits.get(leadingTeam.id)?.maxBid) ?? null}
         />
       </>
     );

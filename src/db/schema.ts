@@ -117,6 +117,18 @@ export const matches = pgTable("matches", {
   updated_at: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
 
+/**
+ * Private links that let a volunteer score one match. Kept apart from `matches`, whose rows are
+ * sent to every visitor.
+ */
+export const scorerLinks = pgTable("scorer_links", {
+  match_id: uuid("match_id")
+    .primaryKey()
+    .references(() => matches.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
 export const teamStandings = pgTable("team_standings", {
   team_id: uuid("team_id")
     .primaryKey()
@@ -197,6 +209,7 @@ export const leagueSettings = pgTable("league_settings", {
   registration_open: boolean("registration_open").notNull().default(true),
   auction_title: text("auction_title").notNull().default("EVL AUCTION"),
   squads_published: boolean("squads_published").notNull().default(false),
+  squad_size: integer("squad_size").notNull().default(7),
   updated_at: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
 

@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { ADMIN_COOKIE, isValidAdminSession } from '@/lib/admin-session'
 
 function isAuthenticated(request: NextRequest) {
-  const adminToken = request.cookies.get('admin_token')
-  return adminToken?.value === 'authenticated'
+  return isValidAdminSession(request.cookies.get(ADMIN_COOKIE)?.value)
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
 
   // Protect admin dashboard pages
   if (path.startsWith('/admin/dashboard')) {
-    if (!isAuthenticated(request)) {
+    if (!(await isAuthenticated(request))) {
       return NextResponse.redirect(new URL('/admin/login', request.url))
     }
   }
@@ -22,7 +22,7 @@ export function middleware(request: NextRequest) {
     !path.startsWith('/api/admin/login') &&
     !path.startsWith('/api/admin/logout')
   ) {
-    if (!isAuthenticated(request)) {
+    if (!(await isAuthenticated(request))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
   }

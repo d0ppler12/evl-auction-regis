@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Pause, RotateCcw, Gavel, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import type { TeamLimit } from "@/lib/max-bid";
 
 type Player = {
   id: string;
@@ -24,6 +25,7 @@ interface AuctionStagePanelProps {
     is_active?: boolean;
   };
   teams: Team[];
+  teamLimits: Map<string, TeamLimit>;
   selectedTeamId: string;
   bidAmount: string;
   banner: "sold" | "unsold" | null;
@@ -42,6 +44,7 @@ export function AuctionStagePanel({
   currentPlayer,
   auctionState,
   teams,
+  teamLimits,
   selectedTeamId,
   bidAmount,
   banner,
@@ -199,6 +202,7 @@ export function AuctionStagePanel({
                   {teams.map((t) => {
                     const isLeading = t.id === auctionState.current_bid_team_id;
                     const purse = (t.purse_remaining ?? 0) - (isLeading ? auctionState.current_bid ?? 0 : 0);
+                    const maxBid = teamLimits.get(t.id)?.maxBid ?? null;
                     return (
                       <button
                         key={t.id}
@@ -218,6 +222,9 @@ export function AuctionStagePanel({
                         <span className="block truncate text-sm font-bold text-slate-900">{t.name}</span>
                         <span className="block text-xs font-mono font-bold text-emerald-700">
                           {purse.toLocaleString()} left
+                        </span>
+                        <span className="block text-xs font-bold text-slate-700">
+                          {maxBid === null ? "Squad full" : `Max bid ${maxBid.toLocaleString()}`}
                         </span>
                       </button>
                     );

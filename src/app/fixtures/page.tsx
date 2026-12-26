@@ -8,6 +8,7 @@ import Image from "next/image";
 import AlertsButton from "@/components/alerts/AlertsButton";
 import Link from "next/link";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
+import DayResultsButton from "@/components/fixtures/DayResultsButton";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
 import { formatSetScores, type SetScore } from "@/lib/set-scores";
@@ -587,6 +588,7 @@ export default function FixturesPage() {
                   <Calendar className="w-6 h-6 text-emerald-600" /> COMPLETED
                   MATCHES
                 </h2>
+                <DayResultsButton matches={matches} className="w-full px-4" />
                 {completedMatches.length === 0 ? (
                   <div className="p-12 text-center border border-amber-200 border-dashed rounded-3xl text-slate-500 font-bold bg-white">
                     NO COMPLETED MATCHES

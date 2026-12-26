@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import { ImageDown, Undo2 } from "lucide-react";
 import { subscribeAuctionSync } from "@/lib/auction-realtime";
@@ -10,11 +10,13 @@ import { AuctionStagePanel } from "@/components/auction/AuctionStagePanel";
 import { AuctionTeamsPanel } from "@/components/auction/AuctionTeamsPanel";
 import { SoldCardModal } from "@/components/auction/SoldCardModal";
 import { formatPoints } from "@/lib/auction-summary";
+import { DEFAULT_SQUAD_SIZE, getTeamLimits } from "@/lib/max-bid";
 
 export default function AuctionControlRoom() {
   const [auctionState, setAuctionState] = useState<any>({ current_bid: 0, is_active: false });
   const [players, setPlayers] = useState<any[]>([]);
   const [teams, setTeams] = useState<any[]>([]);
+  const [squadSize, setSquadSize] = useState(DEFAULT_SQUAD_SIZE);
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
   const [selectedTeamId, setSelectedTeamId] = useState("");
   const [bidAmount, setBidAmount] = useState("");
@@ -39,6 +41,7 @@ export default function AuctionControlRoom() {
       const data = await adminFetch<any>("/api/admin/auction");
       setPlayers(data.players || []);
       setTeams(data.teams || []);
+      setSquadSize(data.squadSize);
       setAuctionState(data.auctionState || { current_bid: 0, is_active: false });
       setCurrentPlayer(data.currentPlayer || null);
     } catch {
@@ -181,6 +184,11 @@ export default function AuctionControlRoom() {
   const lastSold = players.find((p) => p.id === lastSoldId && p.auction_status === "sold");
   const lastSoldTeam = lastSold && teams.find((t) => t.id === lastSold.team_id);
 
+  const teamLimits = useMemo(
+    () => getTeamLimits(teams, players, squadSize),
+    [teams, players, squadSize]
+  );
+
   const livePlayerId = currentPlayer?.id ?? auctionState.current_player_id ?? null;
 
   return (
@@ -266,6 +274,7 @@ export default function AuctionControlRoom() {
             currentPlayer={currentPlayer}
             auctionState={auctionState}
             teams={teams}
+            teamLimits={teamLimits}
             selectedTeamId={selectedTeamId}
             bidAmount={bidAmount}
             banner={banner}
@@ -285,6 +294,8 @@ export default function AuctionControlRoom() {
         <div className={`md:col-span-2 xl:col-span-3 order-3 ${currentPlayer ? "hidden xl:block" : ""}`}>
           <AuctionTeamsPanel
             teams={teams}
+            teamLimits={teamLimits}
+            squadSize={squadSize}
             activeTeamId={auctionState.current_bid_team_id ?? null}
             selectedTeamId={selectedTeamId}
             onSelectTeam={setSelectedTeamId}
