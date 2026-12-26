@@ -4,19 +4,21 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Smartphone, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   invalidateCached,
   prefetchRouteData,
   SESSION_URL,
 } from "@/lib/client-cache";
+import { installApp, useAppInstall } from "@/lib/app-install";
 import { useSignedIn } from "@/lib/use-signed-in";
 
 export default function Navbar() {
   const pathname = usePathname();
   const [signedIn, setSignedIn] = useSignedIn();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { phone } = useAppInstall();
 
   const navLinks = [
     { href: "/", label: "HOME" },
@@ -167,6 +169,19 @@ export default function Navbar() {
                   </Link>
                 );
               })}
+
+              {phone && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    void installApp();
+                  }}
+                  className="w-full flex items-center gap-2 py-2.5 px-3 rounded-xl text-orange-700 hover:bg-amber-50 transition-colors"
+                >
+                  <Smartphone className="w-4 h-4" /> GET THE APP
+                </button>
+              )}
 
               {signedIn ? (
                 <div className="border-t border-amber-100 pt-3 space-y-2">

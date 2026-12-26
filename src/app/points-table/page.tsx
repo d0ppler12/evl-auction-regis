@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Trophy, AlertTriangle } from "lucide-react";
 import Navbar from "@/components/navbar";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
+import { usePolling } from "@/lib/use-polling";
 
 type Standing = {
   rank: number;
@@ -53,24 +54,20 @@ export default function PointsTablePage() {
   const [loading, setLoading] = useState(() => !Array.isArray(initialStandings));
   const seasonStarted = standings.some((s) => s.played > 0);
 
-  useEffect(() => {
-    let active = true;
+  const load = useCallback(() => {
     fetchCached<any[]>("/api/public/standings", { staleTimeMs: 30_000 })
       .then((data) => {
-        if (active && Array.isArray(data)) {
-          setStandings(normalizeStandings(data));
-        }
+        if (Array.isArray(data)) setStandings(normalizeStandings(data));
       })
       .catch((e) => {
         console.error("Failed to fetch standings", e);
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+      .finally(() => setLoading(false));
   }, []);
+
+  useEffect(load, [load]);
+  // The phone app can stay open for days, so refresh when the visitor comes back to it.
+  usePolling(load, null);
 
   const renderGroupTable = (groupName: string) => {
     const rows = standings.filter((s) => s.group_name === groupName);

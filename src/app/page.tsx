@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import InstallCard from "@/components/app/InstallCard";
 import LiveStream from "@/components/home/LiveStream";
 import Navbar from "@/components/navbar";
 import {
@@ -207,6 +208,8 @@ export default function Home() {
       <Navbar />
 
       <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <InstallCard />
+
         {/* 1. HERO BANNER — Blazing Gold & Crimson Pro Arena */}
         <section className="relative overflow-hidden rounded-3xl border border-amber-200/90 shadow-[0_24px_55px_-16px_rgba(234,88,12,0.22)] bg-[#FFFBF5]">
           {/* Diagonal blazing stripe accents */}
