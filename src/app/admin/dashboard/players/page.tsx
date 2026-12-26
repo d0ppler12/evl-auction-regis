@@ -73,8 +73,8 @@ export default function PlayerManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
           PLAYER MANAGEMENT
         </h1>
         <button
@@ -86,7 +86,7 @@ export default function PlayerManagement() {
       </div>
 
       {showForm && (
-        <div className="bg-white border border-amber-200 rounded-2xl p-6 space-y-4 shadow-sm">
+        <div className="bg-white border border-amber-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-sm">
           <h3 className="text-lg font-bold text-slate-900">
             {editingId ? "Edit Player" : "Add Player"}
           </h3>

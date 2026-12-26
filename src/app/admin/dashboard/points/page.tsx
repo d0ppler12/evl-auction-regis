@@ -4,6 +4,15 @@ import { useEffect, useState } from "react";
 import { Trophy, Save } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 
+const STAT_FIELDS = [
+  { key: "played", label: "Played", inputClass: "bg-slate-50 border-slate-200 text-slate-900" },
+  { key: "wins", label: "Wins", inputClass: "bg-emerald-50 border-emerald-200 text-emerald-700 font-bold" },
+  { key: "losses", label: "Losses", inputClass: "bg-rose-50 border-rose-200 text-rose-700 font-bold" },
+  { key: "sets_won", label: "Sets Won", inputClass: "bg-slate-50 border-slate-200 text-slate-900" },
+  { key: "sets_lost", label: "Sets Lost", inputClass: "bg-slate-50 border-slate-200 text-slate-900" },
+  { key: "points", label: "Points", inputClass: "bg-amber-50 border-amber-300 text-orange-700 font-black" },
+];
+
 export default function PointsManagement() {
   const [standings, setStandings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,18 +78,18 @@ export default function PointsManagement() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-4">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">MANUAL POINTS TABLE</h1>
-        <div className="flex gap-3">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">MANUAL POINTS TABLE</h1>
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
           <button
             onClick={handleAutoCalculate}
-            className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-xl text-sm transition-colors border border-slate-200 shadow-sm"
+            className="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-xl text-sm whitespace-nowrap transition-colors border border-slate-200 shadow-sm"
           >
             Auto-Calculate from League Matches
           </button>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2 px-6 rounded-xl flex items-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
+            className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2.5 sm:py-2 px-6 rounded-xl flex flex-1 sm:flex-none items-center justify-center gap-2 whitespace-nowrap transition-colors disabled:opacity-50 shadow-sm"
           >
             <Save className="w-4 h-4" />
             {saving ? "Saving..." : "Save Changes"}
@@ -102,80 +111,56 @@ export default function PointsManagement() {
             <div key={group} className="space-y-4">
               <h2 className="text-xl font-bold text-slate-900">GROUP {group}</h2>
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                <table className="w-full text-sm">
-                  <thead>
+                {/* Below lg each row is laid out as a card, so nothing scrolls sideways. */}
+                <table className="block lg:table w-full text-sm">
+                  <thead className="hidden lg:table-header-group">
                     <tr className="border-b border-slate-200 bg-amber-50/70 text-slate-700 uppercase text-xs font-black">
                       <th className="text-left p-4">Pos</th>
                       <th className="text-left p-4">Team</th>
-                      <th className="text-center p-4">Played</th>
-                      <th className="text-center p-4">Wins</th>
-                      <th className="text-center p-4">Losses</th>
-                      <th className="text-center p-4">Sets Won</th>
-                      <th className="text-center p-4">Sets Lost</th>
-                      <th className="text-center p-4 bg-amber-100/80 text-orange-800">Points</th>
+                      {STAT_FIELDS.map(({ key, label }) => (
+                        <th
+                          key={key}
+                          className={`text-center p-4 ${key === "points" ? "bg-amber-100/80 text-orange-800" : ""}`}
+                        >
+                          {label}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="block lg:table-row-group">
                     {standings
                       .map((row, idx) => ({ ...row, originalIndex: idx }))
                       .filter((row) => (row.team?.group_name || "A") === group)
                       .map((row, groupIdx) => (
-                        <tr key={row.team_id} className="border-b border-slate-100 hover:bg-amber-50/40">
-                          <td className="p-4 font-mono text-slate-500 font-bold">{groupIdx + 1}</td>
-                          <td className="p-4 font-bold text-slate-900 whitespace-nowrap">{row.team?.name || "—"}</td>
-                          <td className="p-2 text-center">
-                            <input
-                              type="number"
-                              value={row.played}
-                              onChange={(e) => handleChange(row.originalIndex, "played", e.target.value)}
-                              className="w-16 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center text-slate-900 font-mono"
-                            />
+                        <tr key={row.team_id} className="grid grid-cols-3 gap-x-3 gap-y-2 p-4 lg:table-row lg:p-0 border-b border-slate-100 hover:bg-amber-50/40">
+                          <td className="hidden lg:table-cell p-4 font-mono text-slate-500 font-bold">{groupIdx + 1}</td>
+                          <td className="col-span-3 text-base lg:text-sm lg:p-4 font-bold text-slate-900 lg:whitespace-nowrap">
+                            <span className="lg:hidden mr-2 font-mono text-slate-500">{groupIdx + 1}</span>
+                            {row.team?.name || "—"}
                           </td>
-                          <td className="p-2 text-center">
-                            <input
-                              type="number"
-                              value={row.wins}
-                              onChange={(e) => handleChange(row.originalIndex, "wins", e.target.value)}
-                              className="w-16 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 text-center text-emerald-700 font-mono font-bold"
-                            />
-                          </td>
-                          <td className="p-2 text-center">
-                            <input
-                              type="number"
-                              value={row.losses}
-                              onChange={(e) => handleChange(row.originalIndex, "losses", e.target.value)}
-                              className="w-16 bg-rose-50 border border-rose-200 rounded px-2 py-1 text-center text-rose-700 font-mono font-bold"
-                            />
-                          </td>
-                          <td className="p-2 text-center">
-                            <input
-                              type="number"
-                              value={row.sets_won}
-                              onChange={(e) => handleChange(row.originalIndex, "sets_won", e.target.value)}
-                              className="w-16 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center text-slate-900 font-mono"
-                            />
-                          </td>
-                          <td className="p-2 text-center">
-                            <input
-                              type="number"
-                              value={row.sets_lost}
-                              onChange={(e) => handleChange(row.originalIndex, "sets_lost", e.target.value)}
-                              className="w-16 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center text-slate-900 font-mono"
-                            />
-                          </td>
-                          <td className="p-2 text-center bg-amber-50/60">
-                            <input
-                              type="number"
-                              value={row.points}
-                              onChange={(e) => handleChange(row.originalIndex, "points", e.target.value)}
-                              className="w-16 bg-amber-50 border border-amber-300 rounded px-2 py-1 text-center font-black text-orange-700 font-mono"
-                            />
-                          </td>
+                          {STAT_FIELDS.map(({ key, label, inputClass }) => (
+                            <td
+                              key={key}
+                              className={`lg:p-2 text-center ${key === "points" ? "lg:bg-amber-50/60" : ""}`}
+                            >
+                              <span aria-hidden className="lg:hidden block mb-1 text-xs font-bold text-slate-500">
+                                {label}
+                              </span>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                aria-label={`${label}, ${row.team?.name || "team"}`}
+                                value={row[key]}
+                                onChange={(e) => handleChange(row.originalIndex, key, e.target.value)}
+                                className={`w-full lg:w-16 border rounded px-2 py-2 lg:py-1 text-center font-mono ${inputClass}`}
+                              />
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     {standings.filter((row) => (row.team?.group_name || "A") === group).length === 0 && (
-                      <tr>
-                        <td colSpan={8} className="p-8 text-center text-slate-500 italic">
+                      <tr className="block lg:table-row">
+                        <td colSpan={8} className="block lg:table-cell p-8 text-center text-slate-500 italic">
                           No teams in Group {group}
                         </td>
                       </tr>

@@ -10,40 +10,13 @@ import {
   Shirt,
   Activity,
   History,
-  Calendar,
   Clock,
   Trophy,
   Medal,
 } from "lucide-react";
+import MyTeamMatches from "@/components/players/MyTeamMatches";
+import TeamMatchRow from "@/components/players/TeamMatchRow";
 import { getPlayerHonors } from "@/lib/evl-honors";
-
-const formatDate = (dateString: string) => {
-  if (!dateString) return "TBD";
-  const [year, month, day] = dateString.split("-");
-  if (!year || !month || !day) return dateString;
-  return `${day}/${month}/${year}`;
-};
-
-const formatTime = (timeStr: string) => {
-  if (!timeStr) return "TBD";
-  if (timeStr.toLowerCase().includes("am") || timeStr.toLowerCase().includes("pm")) {
-    return timeStr;
-  }
-  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
-  if (match) {
-    const hours = parseInt(match[1], 10);
-    const minutes = match[2];
-    if (hours >= 12) {
-      const pmHours = hours === 12 ? 12 : hours - 12;
-      return `${pmHours.toString().padStart(2, "0")}:${minutes} PM`;
-    }
-    if (hours >= 1 && hours <= 11) {
-      return `${hours.toString().padStart(2, "0")}:${minutes} PM`;
-    }
-    if (hours === 0) return `12:${minutes} AM`;
-  }
-  return timeStr;
-};
 
 export default function PlayerProfilePage() {
   const router = useRouter();
@@ -284,8 +257,7 @@ export default function PlayerProfilePage() {
                   <p className="text-sm text-slate-600 leading-relaxed">
                     Congratulations! You have been drafted into the{" "}
                     <strong className="text-slate-900">{player.teams.name}</strong>{" "}
-                    roster. Your training slot schedules and match details will
-                    update directly here.
+                    roster. Your team&apos;s matches are listed below.
                   </p>
                 </div>
               )}
@@ -348,6 +320,10 @@ export default function PlayerProfilePage() {
                 </div>
               )}
             </motion.div>
+
+            {(player.teams || (isRegistered && player.status !== "rejected")) && (
+              <MyTeamMatches team={player.teams} />
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <motion.div
@@ -550,104 +526,13 @@ export default function PlayerProfilePage() {
                       </div>
                     ) : (
                       <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
-                        {player.previous_matches.map((m: any) => {
-                          const isTeamA = m.team_a_id === player.previous_team_id;
-                          const isCompleted = m.status === "completed";
-                          const teamAWon =
-                            isCompleted && m.sets_team_a > m.sets_team_b;
-                          const teamBWon =
-                            isCompleted && m.sets_team_b > m.sets_team_a;
-                          const didPrevTeamWin = isTeamA ? teamAWon : teamBWon;
-
-                          return (
-                            <div
-                              key={m.id}
-                              className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/40 hover:bg-amber-50/80 border border-amber-200/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                            >
-                              <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500 shrink-0">
-                                <span className="inline-flex items-center gap-1">
-                                  <Calendar className="w-3.5 h-3.5 text-orange-600" />
-                                  {formatDate(m.match_date)}
-                                </span>
-                                {m.match_time && (
-                                  <span className="inline-flex items-center gap-1">
-                                    <Clock className="w-3.5 h-3.5 text-amber-500" />
-                                    {formatTime(m.match_time)}
-                                  </span>
-                                )}
-                                {m.match_type && m.match_type !== "league" && (
-                                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">
-                                    {m.bracket_round || m.match_type}
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex items-center justify-between sm:justify-center gap-3 flex-1 min-w-0">
-                                <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
-                                  <span
-                                    className={`text-xs sm:text-sm font-black uppercase truncate ${
-                                      isTeamA
-                                        ? "text-orange-700"
-                                        : "text-slate-700"
-                                    }`}
-                                  >
-                                    {m.team_a?.name || "TBD"}
-                                  </span>
-                                  {m.team_a?.logo_url && (
-                                    <img
-                                      src={m.team_a.logo_url}
-                                      alt=""
-                                      className="w-6 h-6 object-contain shrink-0"
-                                    />
-                                  )}
-                                </div>
-
-                                <div className="px-3 py-1 rounded-xl bg-white border border-amber-200 font-mono font-black text-sm text-slate-900 shrink-0 shadow-xs">
-                                  {isCompleted
-                                    ? `${m.sets_team_a} - ${m.sets_team_b}`
-                                    : "VS"}
-                                </div>
-
-                                <div className="flex items-center gap-2 min-w-0 flex-1">
-                                  {m.team_b?.logo_url && (
-                                    <img
-                                      src={m.team_b.logo_url}
-                                      alt=""
-                                      className="w-6 h-6 object-contain shrink-0"
-                                    />
-                                  )}
-                                  <span
-                                    className={`text-xs sm:text-sm font-black uppercase truncate ${
-                                      !isTeamA
-                                        ? "text-orange-700"
-                                        : "text-slate-700"
-                                    }`}
-                                  >
-                                    {m.team_b?.name || "TBD"}
-                                  </span>
-                                </div>
-                              </div>
-
-                              <div className="flex justify-end shrink-0">
-                                {isCompleted ? (
-                                  <span
-                                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
-                                      didPrevTeamWin
-                                        ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-                                        : "bg-rose-100 text-rose-700 border border-rose-200"
-                                    }`}
-                                  >
-                                    {didPrevTeamWin ? "WON" : "LOST"}
-                                  </span>
-                                ) : (
-                                  <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
-                                    {m.status}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
+                        {player.previous_matches.map((m: any) => (
+                          <TeamMatchRow
+                            key={m.id}
+                            match={m}
+                            teamId={player.previous_team_id}
+                          />
+                        ))}
                       </div>
                     )}
                   </div>

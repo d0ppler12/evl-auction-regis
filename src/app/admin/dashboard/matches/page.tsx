@@ -28,6 +28,7 @@ export default function MatchManagement() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const teamsFetchedRef = useRef(false);
+  const pageTopRef = useRef<HTMLDivElement>(null);
 
   const loadMatches = async () => {
     setLoading(true);
@@ -75,6 +76,8 @@ export default function MatchManagement() {
       bracket_round: match.bracket_round || "",
     });
     setShowForm(true);
+    // The form opens above the list, out of view from a match further down.
+    requestAnimationFrame(() => pageTopRef.current?.scrollIntoView({ block: "start" }));
   };
 
   const handleSave = async () => {
@@ -136,9 +139,9 @@ export default function MatchManagement() {
     "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white";
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+    <div ref={pageTopRef} className="scroll-mt-4 space-y-6">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
           MATCH FIXTURES
         </h1>
         <button
@@ -150,7 +153,7 @@ export default function MatchManagement() {
       </div>
 
       {showForm && (
-        <div className="bg-white border border-amber-200 rounded-2xl p-6 space-y-4 shadow-sm">
+        <div className="bg-white border border-amber-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-sm">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <select
               value={form.team_a_id}
@@ -334,10 +337,10 @@ export default function MatchManagement() {
           {matches.map((m) => (
             <div
               key={m.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 flex justify-between items-center shadow-sm hover:border-orange-300 transition-colors"
+              className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex justify-between items-center gap-3 shadow-sm hover:border-orange-300 transition-colors"
             >
-              <div>
-                <p className="font-bold text-slate-900 text-lg">
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 text-lg leading-tight">
                   {m.team_a?.name || "TBD"} vs {m.team_b?.name || "TBD"}
                 </p>
                 <div className="flex gap-2 items-center mt-1">
@@ -378,10 +381,11 @@ export default function MatchManagement() {
                   </p>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex shrink-0 gap-2">
                 <button
                   onClick={() => openEdit(m)}
-                  className="p-2 rounded-lg text-slate-500 hover:text-orange-700 hover:bg-amber-50 transition-colors"
+                  aria-label="Edit fixture"
+                  className="p-3.5 sm:p-2 rounded-lg text-slate-500 hover:text-orange-700 hover:bg-amber-50 transition-colors"
                 >
                   <Pencil className="w-4 h-4" />
                 </button>

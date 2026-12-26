@@ -157,8 +157,8 @@ export default function TeamsManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
           TEAM MANAGEMENT
         </h1>
         <button
@@ -170,7 +170,7 @@ export default function TeamsManagement() {
       </div>
 
       {showForm && (
-        <div className="bg-white border border-amber-200 rounded-2xl p-6 space-y-4 shadow-sm">
+        <div className="bg-white border border-amber-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-sm">
           <h3 className="text-lg font-bold text-slate-900">
             {editingId ? "Edit Team" : "Add Team"}
           </h3>
@@ -234,7 +234,7 @@ export default function TeamsManagement() {
                   onChange={(e) => setForm({ ...form, logo_url: e.target.value })}
                   className={`w-full ${fieldClass}`}
                 />
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <span className="text-[10px] font-bold text-slate-500 uppercase">
                     Or upload logo file:
                   </span>
@@ -242,7 +242,7 @@ export default function TeamsManagement() {
                     type="file"
                     accept="image/*"
                     onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                    className="text-sm text-slate-700"
+                    className="min-w-0 max-w-full text-sm text-slate-700"
                   />
                 </div>
               </div>
