@@ -16,6 +16,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
+import { refreshLiveNow, useLiveNow } from "@/lib/live-now";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
 import { useSignedIn } from "@/lib/use-signed-in";
 import { YOUTUBE_CHANNEL_URL } from "@/lib/youtube";
@@ -81,9 +82,6 @@ export default function Home() {
   const initialMatches = sortMatchesChronologically(initialHome?.matches ?? []);
 
   const [scheduleTab, setScheduleTab] = useState("scheduled");
-  const [liveMatch, setLiveMatch] = useState<any>(
-    () => initialMatches.find((m) => m.status === "live") ?? null
-  );
   const [matches, setMatches] = useState<any[]>(() => initialMatches);
   const [teams, setTeams] = useState<any[]>(() => initialHome?.teams ?? []);
   const [standings, setStandings] = useState<any[]>(
@@ -119,22 +117,13 @@ export default function Home() {
         { href: "/past-seasons", label: "PAST SEASONS", Icon: History, prefetch: false }
       : { href: "/auction/summary", label: "AUCTION SUMMARY", Icon: Gavel };
 
-  // /api/live is fresher than the live match inside /api/public/home, so it wins once loaded.
-  const hasFetchedLiveRef = useRef(false);
-  const activeRef = useRef(true);
+  // The live bar keeps this fresher than the live match inside /api/public/home.
+  const { data: liveNow } = useLiveNow();
+  const liveMatch: any = liveNow
+    ? liveNow.match
+    : matches.find((m) => m.status === "live") ?? null;
 
-  const fetchLiveMatch = useCallback(async () => {
-    try {
-      const res = await fetch("/api/live");
-      if (!res.ok) return;
-      const live = await res.json();
-      if (!activeRef.current) return;
-      hasFetchedLiveRef.current = true;
-      setLiveMatch(live);
-    } catch (e) {
-      console.error("Failed to fetch live match", e);
-    }
-  }, []);
+  const activeRef = useRef(true);
 
   const loadHome = useCallback(() => {
     fetchCached<HomeApiResponse>("/api/public/home", { staleTimeMs: 20_000 })
@@ -143,11 +132,7 @@ export default function Home() {
         if (Array.isArray(data.teams)) setTeams(data.teams);
         if (Array.isArray(data.standings)) setStandings(data.standings);
         if (Array.isArray(data.matches)) {
-          const sorted = sortMatchesChronologically(data.matches);
-          setMatches(sorted);
-          if (!hasFetchedLiveRef.current) {
-            setLiveMatch(sorted.find((m) => m.status === "live") ?? null);
-          }
+          setMatches(sortMatchesChronologically(data.matches));
         }
       })
       .catch((e) => {
@@ -155,12 +140,13 @@ export default function Home() {
       });
   }, []);
 
-  const pollDelay = getScorePollDelay(matches, Boolean(liveMatch));
+  // During a live match the live bar does the checking. Outside one, look for matches
+  // that just started, and pick up finished or newly added fixtures.
   usePolling(() => {
-    fetchLiveMatch();
-    // Outside a live match, also pick up finished or newly added fixtures.
-    if (!liveMatch) loadHome();
-  }, pollDelay);
+    if (liveMatch) return;
+    refreshLiveNow();
+    loadHome();
+  }, liveMatch ? null : getScorePollDelay(matches, false));
 
   useEffect(() => {
     let active = true;

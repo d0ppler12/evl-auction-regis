@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Rajdhani } from "next/font/google";
 import "./globals.css";
+import LiveBar from "@/components/LiveBar";
 
 const rajdhani = Rajdhani({
   subsets: ["latin"],
@@ -24,6 +25,7 @@ export default function RootLayout({
         className={`${rajdhani.className} ${rajdhani.variable} min-h-screen bg-[#FFFBF5] text-slate-900 antialiased selection:bg-amber-300 selection:text-slate-950`}
       >
         {children}
+        <LiveBar />
       </body>
     </html>
   );
