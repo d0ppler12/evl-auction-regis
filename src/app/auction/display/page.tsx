@@ -10,7 +10,6 @@ import {
   type DisplayTeam,
 } from "@/components/auction/display/TeamPoints";
 
-const BID_SECONDS = 30;
 const RESULT_MS: Record<AuctionResult, number> = { sold: 8_000, unsold: 4_000 };
 
 export default function AuctionDisplayPage() {
@@ -20,7 +19,6 @@ export default function AuctionDisplayPage() {
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
   const [result, setResult] = useState<{ type: AuctionResult; player: any } | null>(null);
   const [connected, setConnected] = useState(true);
-  const [secondsLeft, setSecondsLeft] = useState(BID_SECONDS);
 
   // The player last seen on the block, for results that arrive once it is already clear.
   const lastPlayerRef = useRef<any>(null);
@@ -70,12 +68,6 @@ export default function AuctionDisplayPage() {
   }, [result]);
 
   const isBidding = Boolean(auctionState?.is_active && currentPlayer);
-  useEffect(() => {
-    if (!isBidding) return;
-    setSecondsLeft(BID_SECONDS);
-    const interval = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(interval);
-  }, [isBidding, currentPlayer?.id, auctionState?.current_bid, auctionState?.current_bid_team_id]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -136,8 +128,6 @@ export default function AuctionDisplayPage() {
         player={currentPlayer}
         bid={bid}
         leadingTeam={findTeam(leadingTeamId)}
-        secondsLeft={secondsLeft}
-        isPaused={!auctionState?.is_active}
       />
     );
   }
@@ -161,6 +151,9 @@ export default function AuctionDisplayPage() {
             )}
             {isBidding && (
               <span className="rounded-xl bg-red-600 px-4 py-1 uppercase tracking-wider text-white">Live</span>
+            )}
+            {isOnBlock && !isBidding && !shownResult && (
+              <span className="rounded-xl bg-slate-900 px-4 py-1 uppercase tracking-wider text-white">Paused</span>
             )}
           </div>
         </header>

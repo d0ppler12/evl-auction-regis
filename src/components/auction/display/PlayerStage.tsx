@@ -51,27 +51,15 @@ function PlayerName({ name }: { name: string }) {
   );
 }
 
-function getCall(seconds: number) {
-  if (seconds <= 5) return "Last call";
-  if (seconds <= 12) return "Going twice";
-  if (seconds <= 20) return "Going once";
-  return "Bidding open";
-}
-
 export function BiddingStage({
   player,
   bid,
   leadingTeam,
-  secondsLeft,
-  isPaused,
 }: {
   player: DisplayPlayer;
   bid: number;
   leadingTeam: DisplayTeam | null;
-  secondsLeft: number;
-  isPaused: boolean;
 }) {
-  const isUrgent = !isPaused && secondsLeft <= 5;
   return (
     <StageCard>
       <PlayerPhoto player={player} />
@@ -92,7 +80,7 @@ export function BiddingStage({
             key={bid}
             initial={{ scale: 1.12 }}
             animate={{ scale: 1 }}
-            className="text-[7rem] font-bold leading-[0.95] tabular-nums"
+            className="text-[8rem] font-bold leading-[0.95] tabular-nums"
           >
             {formatPoints(bid)}
           </motion.p>
@@ -112,19 +100,6 @@ export function BiddingStage({
             </>
           ) : (
             <p className="text-[2rem] font-bold uppercase text-slate-600">Waiting for the first bid</p>
-          )}
-        </div>
-
-        <div
-          className={`flex h-[4.5rem] items-center justify-between rounded-2xl px-5 text-white transition-colors ${
-            isUrgent ? "bg-red-600" : "bg-slate-900"
-          }`}
-        >
-          <span className="text-[1.9rem] font-bold uppercase italic">
-            {isPaused ? "Bidding paused" : getCall(secondsLeft)}
-          </span>
-          {!isPaused && (
-            <span className="text-[3rem] font-bold leading-none tabular-nums">{secondsLeft}</span>
           )}
         </div>
       </div>
