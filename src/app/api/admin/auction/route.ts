@@ -28,7 +28,7 @@ const PUBLIC_PLAYER_PROJECTION = {
 };
 
 export async function GET() {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const [playerRows, teamRows, existingStates, settingsRows] = await Promise.all([
@@ -139,7 +139,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const body = await req.json();

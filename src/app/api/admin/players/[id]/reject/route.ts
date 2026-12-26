@@ -8,7 +8,7 @@ export async function PATCH(
   _request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const data = await updatePlayerById(params.id, { status: "rejected" });

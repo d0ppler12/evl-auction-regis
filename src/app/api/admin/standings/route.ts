@@ -7,7 +7,7 @@ import { recalculateStandings } from "@/lib/standings";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const data = await db.query.teamStandings.findMany({
@@ -40,7 +40,7 @@ export async function GET() {
 }
 
 export async function POST() {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     await recalculateStandings();
@@ -52,7 +52,7 @@ export async function POST() {
 }
 
 export async function PUT(req: NextRequest) {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const body = await req.json();

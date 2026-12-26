@@ -46,7 +46,7 @@ async function getOrCreateSettings() {
 }
 
 export async function GET() {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const [settings, teamRows, archives] = await Promise.all([
@@ -86,7 +86,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const current = await getOrCreateSettings();
@@ -135,7 +135,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const body = await req.json();

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 type Context = { params: { id: string } };
 
 async function respond(getToken: () => Promise<string | null>) {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
   try {
     return NextResponse.json({ token: await getToken() });
   } catch (e: any) {
