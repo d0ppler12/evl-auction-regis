@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BiddingBar,
+  LastSeasonStrip,
   PointsLeftBoard,
   SoldCard,
   StatusTag,
@@ -13,6 +14,10 @@ import {
 } from "@/components/overlay/AuctionCards";
 import { watchAuction } from "@/lib/auction-live";
 import type { AuctionResult } from "@/lib/auction-realtime";
+import type { LastSeasonRecords } from "@/lib/last-season-records";
+
+const RECORDS_RETRY_MS = 15_000;
+const RECORDS_MAX_TRIES = 5;
 
 const RESULT_MS: Record<AuctionResult, number> = { sold: 8_000, unsold: 4_000 };
 
@@ -35,6 +40,8 @@ export default function YouTubeAuctionOverlay() {
   const [teams, setTeams] = useState<OverlayTeam[]>([]);
   const [players, setPlayers] = useState<OverlayPlayer[]>([]);
   const [result, setResult] = useState<ShownResult | null>(null);
+
+  const [records, setRecords] = useState<LastSeasonRecords | null>(null);
 
   const currentPlayerRef = useRef<OverlayPlayer | null>(null);
   currentPlayerRef.current = currentPlayer;
@@ -92,6 +99,30 @@ export default function YouTubeAuctionOverlay() {
     };
   }, []);
 
+  // Last season never changes during an auction, so load every player's record once.
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+    const load = async (triesLeft: number) => {
+      try {
+        const res = await fetch("/api/public/last-season-records");
+        if (!res.ok) throw new Error(`Request failed (${res.status})`);
+        const data = await res.json();
+        if (!cancelled) setRecords(data);
+      } catch (err) {
+        console.error("Last season records error:", err);
+        if (!cancelled && triesLeft > 1) {
+          timer = window.setTimeout(() => load(triesLeft - 1), RECORDS_RETRY_MS);
+        }
+      }
+    };
+    void load(RECORDS_MAX_TRIES);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   useEffect(() => {
     if (!currentPlayer) setResult((shown) => shown && { ...shown, offBlock: true });
   }, [currentPlayer]);
@@ -140,11 +171,14 @@ export default function YouTubeAuctionOverlay() {
   } else if (biddingPlayer) {
     cardKey = `bidding-${biddingPlayer.id}`;
     card = (
-      <BiddingBar
-        player={biddingPlayer}
-        bid={auctionState.current_bid ?? 0}
-        team={teams.find((t) => t.id === auctionState.current_bid_team_id) ?? null}
-      />
+      <>
+        {records && <LastSeasonStrip playerId={biddingPlayer.id} records={records} />}
+        <BiddingBar
+          player={biddingPlayer}
+          bid={auctionState.current_bid ?? 0}
+          team={teams.find((t) => t.id === auctionState.current_bid_team_id) ?? null}
+        />
+      </>
     );
   }
 

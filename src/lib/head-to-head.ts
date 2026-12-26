@@ -39,7 +39,7 @@ function hasTeam(match: PlayedMatch, teamId: string) {
   return match.team_a?.id === teamId || match.team_b?.id === teamId;
 }
 
-function getSeasonRecord(matches: PlayedMatch[], teamId: string): SeasonRecord {
+export function getSeasonRecord(matches: PlayedMatch[], teamId: string): SeasonRecord {
   const winners = matches.filter((match) => hasTeam(match, teamId)).map(getWinnerId);
   const won = winners.filter((id) => id === teamId).length;
   return { won, lost: winners.filter((id) => id !== null).length - won };
