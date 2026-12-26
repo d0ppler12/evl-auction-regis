@@ -9,7 +9,7 @@ export type DisplayPlayer = {
   base_price: number | null;
 };
 
-const formatPoints = (n: number) => n.toLocaleString("en-US");
+const formatPoints = (n: number) => n.toLocaleString("en-IN");
 
 function PlayerPhoto({ player, muted = false }: { player: DisplayPlayer; muted?: boolean }) {
   const hasPhoto = player.photo_url && player.photo_url !== "placeholder";
@@ -80,7 +80,7 @@ export function BiddingStage({
             key={bid}
             initial={{ scale: 1.12 }}
             animate={{ scale: 1 }}
-            className="text-[8rem] font-bold leading-[0.95] tabular-nums"
+            className="text-[7rem] font-bold leading-[0.95] tabular-nums"
           >
             {formatPoints(bid)}
           </motion.p>

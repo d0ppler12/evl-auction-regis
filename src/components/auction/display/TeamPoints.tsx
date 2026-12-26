@@ -51,7 +51,7 @@ export function TeamPointsPanel({
             <div className="min-w-0 leading-none">
               <div className="truncate text-[0.9rem] font-bold uppercase">{team.name}</div>
               <div className="text-[1.75rem] font-bold leading-[1.05] tabular-nums">
-                {team.pointsLeft.toLocaleString("en-US")}
+                {team.pointsLeft.toLocaleString("en-IN")}
               </div>
               <div className="text-[0.95rem] font-semibold text-slate-700">
                 {countPlayers(team.playerCount)}
@@ -79,7 +79,7 @@ export function TeamPointsBoard({ teams }: { teams: DisplayTeam[] }) {
             <div className="min-w-0 leading-none">
               <div className="text-[1.05rem] font-bold uppercase">{team.name}</div>
               <div className="my-1 text-[2.1rem] font-bold leading-none tabular-nums">
-                {team.pointsLeft.toLocaleString("en-US")}
+                {team.pointsLeft.toLocaleString("en-IN")}
               </div>
               <div className="text-[1.1rem] font-semibold text-slate-700">
                 {countPlayers(team.playerCount)}
