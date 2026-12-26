@@ -74,6 +74,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body,
       tag,
+      // Sounds again when a moved match replaces its earlier alert.
+      renotify: true,
       icon: OFFLINE_ICON,
       data: { url },
     })
