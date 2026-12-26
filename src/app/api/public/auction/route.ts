@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
-import { db, auctionState, players, teams } from "@/db";
+import { db, auctionState, leagueSettings, players, teams } from "@/db";
+import { DEFAULT_SQUAD_SIZE } from "@/lib/max-bid";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
     // reacting to the same event with one database read.
     const isEventRefresh = req.nextUrl.searchParams.has("t");
 
-    const [teamRows, playerRows, stateRows] = await Promise.all([
+    const [teamRows, playerRows, stateRows, settingsRows] = await Promise.all([
       db
         .select({
           id: teams.id,
@@ -45,6 +46,10 @@ export async function GET(req: NextRequest) {
         })
         .from(players),
       db.select().from(auctionState).where(eq(auctionState.id, 1)),
+      db
+        .select({ squad_size: leagueSettings.squad_size })
+        .from(leagueSettings)
+        .where(eq(leagueSettings.id, 1)),
     ]);
 
     const mappedTeams = teamRows.map((t) => ({
@@ -57,6 +62,7 @@ export async function GET(req: NextRequest) {
         teams: mappedTeams,
         players: playerRows,
         auctionState: stateRows[0] ?? null,
+        squadSize: settingsRows[0]?.squad_size ?? DEFAULT_SQUAD_SIZE,
       },
       {
         headers: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import type { TeamLimit } from "@/lib/max-bid";
 
 type Team = {
   id: string;
@@ -12,6 +13,8 @@ type Team = {
 
 interface AuctionTeamsPanelProps {
   teams: Team[];
+  teamLimits: Map<string, TeamLimit>;
+  squadSize: number;
   activeTeamId: string | null;
   selectedTeamId: string;
   onSelectTeam: (id: string) => void;
@@ -20,6 +23,8 @@ interface AuctionTeamsPanelProps {
 
 export function AuctionTeamsPanel({
   teams,
+  teamLimits,
+  squadSize,
   activeTeamId,
   selectedTeamId,
   onSelectTeam,
@@ -39,6 +44,8 @@ export function AuctionTeamsPanel({
             const isLeading = activeTeamId === t.id;
             const isSelected = selectedTeamId === t.id;
             const displayedPurse = isLeading ? (t.purse_remaining ?? 0) - (currentBid || 0) : t.purse_remaining ?? 0;
+            const limit = teamLimits.get(t.id);
+            const maxBid = limit?.maxBid ?? null;
             return (
               <motion.button
                 key={t.id}
@@ -69,6 +76,13 @@ export function AuctionTeamsPanel({
                     <p className="font-bold text-slate-900 text-sm truncate">{t.name}</p>
                     <p className="text-xs font-mono font-bold text-emerald-600">
                       {displayedPurse.toLocaleString()} pts left
+                    </p>
+                    <p className="text-xs font-bold text-slate-700">
+                      {maxBid === null ? "Squad full" : `Max bid ${maxBid.toLocaleString()}`}
+                      <span className="font-semibold text-slate-500">
+                        {" "}
+                        · {limit?.playerCount ?? 0}/{squadSize}
+                      </span>
                     </p>
                   </div>
                   {isLeading && (

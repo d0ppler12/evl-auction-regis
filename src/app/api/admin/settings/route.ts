@@ -15,6 +15,7 @@ import {
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { revalidatePastSeasons, revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { MAX_SQUAD_SIZE } from "@/lib/max-bid";
 import { toPublicLogoUrl } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +89,7 @@ export async function PUT(req: NextRequest) {
   if (!isAdminAuthenticated()) return unauthorizedResponse();
 
   try {
-    await getOrCreateSettings();
+    const current = await getOrCreateSettings();
     const body = await req.json();
     const updates: Partial<typeof leagueSettings.$inferInsert> = {
       updated_at: new Date().toISOString(),
@@ -106,6 +107,16 @@ export async function PUT(req: NextRequest) {
     if (typeof body.auction_title === "string" && body.auction_title.trim()) {
       updates.auction_title = body.auction_title.trim();
     }
+    if (body.squad_size !== undefined) {
+      const squadSize = Number(body.squad_size);
+      if (!Number.isInteger(squadSize) || squadSize < 1 || squadSize > MAX_SQUAD_SIZE) {
+        return NextResponse.json(
+          { error: `Players per team must be a whole number from 1 to ${MAX_SQUAD_SIZE}` },
+          { status: 400 }
+        );
+      }
+      updates.squad_size = squadSize;
+    }
 
     const [updated] = await db
       .update(leagueSettings)
@@ -114,6 +125,9 @@ export async function PUT(req: NextRequest) {
       .returning();
 
     revalidatePublicData();
+    if (updated.squad_size !== current.squad_size) {
+      await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "squad_size" });
+    }
     return NextResponse.json(updated);
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
