@@ -6,7 +6,7 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!isAdminAuthenticated()) return unauthorizedResponse();
+  if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
     const [teamCount, playerCount, soldCount, scheduledCount] = await Promise.all([
