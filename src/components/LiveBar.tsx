@@ -13,8 +13,8 @@ const BAR_HEIGHT = "3.5rem";
 // and messages, and those are for people watching the auction itself.
 const MATCH_POLL_MS = 10_000;
 const AUCTION_POLL_MS = 15_000;
-// The fixtures page already follows the live match by itself.
-const FIXTURES_POLL_MS = 60_000;
+// The fixtures page and the match's own page already follow the live match by themselves.
+const FOLLOWING_POLL_MS = 60_000;
 const IDLE_POLL_MS = 120_000;
 const MAX_BACKOFF_MS = 5 * 60_000;
 // After this many failed checks in a row the score could be old, so hide it.
@@ -32,17 +32,17 @@ function isExcluded(pathname: string) {
 export default function LiveBar() {
   const pathname = usePathname() ?? "";
   const excluded = isExcluded(pathname);
-  const onFixtures = pathname === "/fixtures";
   const { data, checkedAt, failures } = useLiveNow();
 
   const auction = data?.auction ?? null;
   const match = data?.match ?? null;
+  const isFollowing = pathname === "/fixtures" || pathname === `/match/${match?.id}`;
 
   const baseDelay = auction
     ? AUCTION_POLL_MS
     : match
-      ? onFixtures
-        ? FIXTURES_POLL_MS
+      ? isFollowing
+        ? FOLLOWING_POLL_MS
         : MATCH_POLL_MS
       : IDLE_POLL_MS;
   const delay = Math.min(baseDelay * 2 ** failures, MAX_BACKOFF_MS);
@@ -68,7 +68,7 @@ export default function LiveBar() {
     };
   }, [excluded, checkedAt, delay]);
 
-  const showMatch = !auction && match && !onFixtures;
+  const showMatch = !auction && match && !isFollowing;
   const visible = !excluded && failures < MAX_FAILURES && Boolean(auction || showMatch);
 
   // Leaves room below the page, so the bar never covers the end of it.
@@ -88,7 +88,7 @@ export default function LiveBar() {
 
   return (
     <Link
-      href={auction ? "/auction" : "/fixtures"}
+      href={auction ? "/auction" : `/match/${match?.id}`}
       prefetch={false}
       className="group fixed inset-x-0 bottom-0 z-40 border-t-2 border-amber-400 bg-slate-900 text-white shadow-[0_-10px_30px_-12px_rgba(15,23,42,0.45)] outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-amber-400"
       style={{

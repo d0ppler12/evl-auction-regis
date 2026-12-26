@@ -121,9 +121,18 @@ function MatchCard({ match, seasonName }: { match: PastSeasonMatch; seasonName: 
           {formatSetScores(match.set_scores)}
         </p>
       )}
-      {isCompleted && (
-        <ShareResultButton match={match} seasonLabel={seasonName} className="mt-3 w-full" />
-      )}
+      <div className="mt-3 flex gap-2">
+        <Link
+          href={`/match/${match.id}`}
+          prefetch={false}
+          className="min-h-11 flex-1 flex items-center justify-center rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white transition-colors"
+        >
+          View match
+        </Link>
+        {isCompleted && (
+          <ShareResultButton match={match} seasonLabel={seasonName} className="flex-1" />
+        )}
+      </div>
     </li>
   );
 }

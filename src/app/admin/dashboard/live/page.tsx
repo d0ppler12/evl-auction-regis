@@ -5,6 +5,13 @@ import { Radio, CheckCircle2, Flag, Undo2, Copy } from "lucide-react";
 import { usePolling } from "@/lib/use-polling";
 import { adminFetch } from "@/lib/admin-fetch";
 import { countSetsWon, swapSetScores, type SetScore } from "@/lib/set-scores";
+import {
+  addPoint,
+  clearSetPoints,
+  removePoint,
+  swapPointLog,
+  type PointLog,
+} from "@/lib/point-log";
 
 export default function LiveMatchController() {
   const [matches, setMatches] = useState<any[]>([]);
@@ -90,11 +97,20 @@ export default function LiveMatchController() {
     if (error) alert(`Not saved: ${error.message}. Check the score before you continue.`);
   };
 
+  const getPointLog = (match: any): PointLog => match.point_log ?? [];
+  const getRunningSetIndex = (match: any) => (match.set_scores ?? []).length;
+
   const updatePoints = (team: "a" | "b", delta: number) => {
     const match = getLatestMatch();
     if (!match) return;
     const field = team === "a" ? "points_team_a" : "points_team_b";
-    updateMatch({ [field]: Math.max(0, (match[field] || 0) + delta) });
+    const points = match[field] || 0;
+    if (points + delta < 0) return;
+    const change = delta > 0 ? addPoint : removePoint;
+    updateMatch({
+      [field]: points + delta,
+      point_log: change(getPointLog(match), getRunningSetIndex(match), team),
+    });
   };
 
   const getRunningSet = (match: any): SetScore => ({
@@ -139,6 +155,7 @@ export default function LiveMatchController() {
       ...countSetsWon(remaining),
       points_team_a: last.a,
       points_team_b: last.b,
+      point_log: clearSetPoints(getPointLog(match), sets.length),
       current_set: sets.length,
     });
   };
@@ -239,6 +256,7 @@ export default function LiveMatchController() {
                       sets_team_a: activeMatch.sets_team_b,
                       sets_team_b: activeMatch.sets_team_a,
                       set_scores: swapSetScores(setScores),
+                      point_log: swapPointLog(getPointLog(activeMatch)),
                       team_a: activeMatch.team_b,
                       team_b: activeMatch.team_a,
                     });
@@ -388,7 +406,14 @@ export default function LiveMatchController() {
               <button
                 onClick={() => {
                   if (confirm("Are you sure you want to reset the current set points to 0-0?")) {
-                    updateMatch({ points_team_a: 0, points_team_b: 0 });
+                    updateMatch({
+                      points_team_a: 0,
+                      points_team_b: 0,
+                      point_log: clearSetPoints(
+                        getPointLog(activeMatch),
+                        getRunningSetIndex(activeMatch)
+                      ),
+                    });
                   }
                 }}
                 className="px-6 py-3 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 text-xs font-bold rounded-full transition-colors border border-slate-200"
