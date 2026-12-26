@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { db, auctionOrder, auctionState, bids, players, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { queueSoldAlertSafely } from "@/lib/alert-queue";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
@@ -336,6 +337,12 @@ export async function POST(req: NextRequest) {
           team_id: updatedPlayer.team_id,
           sold_price: updatedPlayer.sold_price,
         },
+      });
+      await queueSoldAlertSafely({
+        playerId: updatedPlayer.id,
+        teamId: team.id,
+        price: finalPrice,
+        soldAt: now,
       });
 
       return NextResponse.json({

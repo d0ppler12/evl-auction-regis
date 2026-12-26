@@ -1,9 +1,38 @@
 {
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "git": {
     "deploymentEnabled": {
       "dev-branch": false,
       "claude/*": false
+    }
+  },
+  "functions": {
+    "src/app/api/queues/alerts/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "alerts",
+          "maxDeliveries": 5
+        }
+      ]
+    },
+    "src/app/api/queues/plan-reminders/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "plan-reminders",
+          "maxDeliveries": 5
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "plan-reminders": {
+      "schedule": "30 0 * * *",
+      "timezone": "Asia/Kolkata",
+      "topic": "plan-reminders"
     }
   }
 }

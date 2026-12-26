@@ -12,6 +12,7 @@ import {
   SESSION_URL,
 } from "@/lib/client-cache";
 import { installApp, useAppInstall } from "@/lib/app-install";
+import AlertsButton from "@/components/alerts/AlertsButton";
 import { useSignedIn } from "@/lib/use-signed-in";
 
 export default function Navbar() {
@@ -125,11 +126,16 @@ export default function Navbar() {
             </div>
           )}
 
+          <AlertsButton
+            iconOnly
+            className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-slate-900"
+          />
+
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle Menu"
-            className="p-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 lg:hidden text-slate-900 ml-1"
+            className="p-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 lg:hidden text-slate-900"
           >
             {isMobileMenuOpen ? (
               <X className="w-6 h-6" />

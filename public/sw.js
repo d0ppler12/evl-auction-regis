@@ -1,4 +1,4 @@
-// Shows a friendly page when a visitor opens the site without internet.
+// Shows match and auction alerts, and a friendly page when a visitor opens the site without internet.
 // Scores, bids and pages always come from the network and are never saved here.
 // Change the version whenever offline.html or the icon changes.
 const OFFLINE_CACHE = "evl-offline-v1";
@@ -66,4 +66,33 @@ async function loadPage(event) {
 async function fromOfflineCache(path) {
   const cache = await caches.open(OFFLINE_CACHE);
   return (await cache.match(path)) || Response.error();
+}
+
+self.addEventListener("push", (event) => {
+  const { title, body, url, tag } = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag,
+      icon: OFFLINE_ICON,
+      data: { url },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openPage(event.notification.data.url));
+});
+
+async function openPage(path) {
+  const windows = await self.clients.matchAll({ type: "window" });
+  // Leave admin pages and the stream overlays alone, because the admin may be using them.
+  const open = windows.find((client) => {
+    const { pathname } = new URL(client.url);
+    return !pathname.startsWith("/admin") && !STREAM_OVERLAYS.includes(pathname);
+  });
+  if (!open) return self.clients.openWindow(path);
+  await open.focus();
+  return open.navigate(path);
 }
