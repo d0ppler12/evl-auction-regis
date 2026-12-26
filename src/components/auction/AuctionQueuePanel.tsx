@@ -65,7 +65,7 @@ export function AuctionQueuePanel({
   );
 
   return (
-    <div className="flex flex-col h-full min-h-[420px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
+    <div className="flex flex-col max-h-[75vh] md:max-h-none md:h-full md:min-h-[420px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
       <div className="p-4 border-b border-amber-100 shrink-0 bg-amber-50/50">
         <div className="flex justify-between items-center mb-3 min-h-[2.25rem]">
           <h2 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em]">
@@ -75,7 +75,7 @@ export function AuctionQueuePanel({
             <button
               type="button"
               onClick={onShuffle}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:text-orange-700 hover:border-orange-300 transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:text-orange-700 hover:border-orange-300 transition-all shadow-sm"
             >
               <Shuffle className="w-3.5 h-3.5" /> Shuffle
             </button>

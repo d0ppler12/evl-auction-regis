@@ -98,14 +98,14 @@ export default function LiveMatchController() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-4">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
           <Radio className="w-8 h-8 text-rose-500 animate-pulse" />
           LIVE CONTROLLER
         </h1>
         <select
           value={liveMatchId}
           onChange={(e) => setLiveMatchId(e.target.value)}
-          className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 font-semibold outline-none focus:ring-2 focus:ring-orange-500 shadow-sm"
+          className="w-full sm:w-auto min-w-0 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 font-semibold outline-none focus:ring-2 focus:ring-orange-500 shadow-sm"
         >
           <option value="">-- Select Match to Control --</option>
           {matches.map((m) => (
@@ -124,7 +124,7 @@ export default function LiveMatchController() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Controller Board */}
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-8 relative overflow-hidden shadow-sm">
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 relative overflow-hidden shadow-sm">
             {updating && (
               <div className="absolute top-4 right-4 flex items-center gap-2 text-xs font-bold text-orange-600">
                 <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span> Syncing...
@@ -220,11 +220,11 @@ export default function LiveMatchController() {
                 : "bg-red-600 hover:bg-red-700 shadow-red-600/20";
 
               return (
-                <div className="grid grid-cols-2 gap-12">
+                <div className="grid grid-cols-2 gap-3 sm:gap-12">
                   {/* Left Team */}
-                  <div className="flex flex-col items-center gap-6">
+                  <div className="flex min-w-0 flex-col items-center gap-4 sm:gap-6">
                     <div className="text-center">
-                      <div className="text-2xl font-black text-slate-900">{leftTeam?.name}</div>
+                      <div className="min-h-[3.5rem] sm:min-h-0 flex items-center justify-center text-lg leading-tight sm:text-2xl font-black text-slate-900 break-words">{leftTeam?.name}</div>
                       <div className="text-sm font-bold text-slate-600">Sets Won: {leftSets || 0}</div>
                       <div className="flex gap-2 mt-2 justify-center">
                         <button onClick={() => updateSets(leftKey, -1)} className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">
@@ -237,13 +237,13 @@ export default function LiveMatchController() {
                     </div>
 
                     <div className={`w-full aspect-square max-w-[200px] rounded-3xl border-2 flex items-center justify-center relative ${leftColor}`}>
-                      <span className="text-8xl font-black text-slate-900 font-mono tabular-nums">{leftPoints || 0}</span>
+                      <span className="text-7xl sm:text-8xl font-black text-slate-900 font-mono tabular-nums">{leftPoints || 0}</span>
                     </div>
 
-                    <div className="flex gap-4 w-full justify-center">
+                    <div className="flex gap-2 sm:gap-4 w-full justify-center">
                       <button
                         onClick={() => updatePoints(leftKey, -1)}
-                        className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center text-2xl font-black transition-colors border border-slate-200"
+                        className="w-12 sm:w-16 h-16 shrink-0 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center text-2xl font-black transition-colors border border-slate-200"
                       >
                         -1
                       </button>
@@ -257,9 +257,9 @@ export default function LiveMatchController() {
                   </div>
 
                   {/* Right Team */}
-                  <div className="flex flex-col items-center gap-6">
+                  <div className="flex min-w-0 flex-col items-center gap-4 sm:gap-6">
                     <div className="text-center">
-                      <div className="text-2xl font-black text-slate-900">{rightTeam?.name}</div>
+                      <div className="min-h-[3.5rem] sm:min-h-0 flex items-center justify-center text-lg leading-tight sm:text-2xl font-black text-slate-900 break-words">{rightTeam?.name}</div>
                       <div className="text-sm font-bold text-slate-600">Sets Won: {rightSets || 0}</div>
                       <div className="flex gap-2 mt-2 justify-center">
                         <button onClick={() => updateSets(rightKey, -1)} className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">
@@ -272,13 +272,13 @@ export default function LiveMatchController() {
                     </div>
 
                     <div className={`w-full aspect-square max-w-[200px] rounded-3xl border-2 flex items-center justify-center relative ${rightColor}`}>
-                      <span className="text-8xl font-black text-slate-900 font-mono tabular-nums">{rightPoints || 0}</span>
+                      <span className="text-7xl sm:text-8xl font-black text-slate-900 font-mono tabular-nums">{rightPoints || 0}</span>
                     </div>
 
-                    <div className="flex gap-4 w-full justify-center">
+                    <div className="flex gap-2 sm:gap-4 w-full justify-center">
                       <button
                         onClick={() => updatePoints(rightKey, -1)}
-                        className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center text-2xl font-black transition-colors border border-slate-200"
+                        className="w-12 sm:w-16 h-16 shrink-0 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center text-2xl font-black transition-colors border border-slate-200"
                       >
                         -1
                       </button>

@@ -15,7 +15,7 @@ type Player = {
   team_id?: string | null;
 };
 
-type Team = { id: string; name: string; logo_url?: string };
+type Team = { id: string; name: string; logo_url?: string; purse_remaining?: number };
 
 interface AuctionStagePanelProps {
   currentPlayer: Player | null;
@@ -28,6 +28,7 @@ interface AuctionStagePanelProps {
   selectedTeamId: string;
   bidAmount: string;
   banner: "sold" | "unsold" | null;
+  onSelectTeam: (id: string) => void;
   onBidAmountChange: (v: string) => void;
   onIncrement: (n: number) => void;
   onCustomBid: () => void;
@@ -47,6 +48,7 @@ export function AuctionStagePanel({
   selectedTeamId,
   bidAmount,
   banner,
+  onSelectTeam,
   onBidAmountChange,
   onIncrement,
   onCustomBid,
@@ -75,13 +77,13 @@ export function AuctionStagePanel({
     : null;
 
   return (
-    <div className="relative flex flex-col min-h-[520px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white overflow-hidden shadow-sm">
-      <div className="absolute inset-0 pointer-events-none">
+    <div className="relative flex flex-col md:min-h-[520px] lg:min-h-[calc(100vh-10rem)] rounded-2xl border border-amber-200 bg-white md:overflow-hidden shadow-sm">
+      <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-40 bg-amber-100/60 blur-[80px]" />
         <div className="absolute bottom-0 right-0 w-64 h-64 bg-orange-100/50 blur-[100px]" />
       </div>
 
-      <div className="relative px-4 py-3 border-b border-amber-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="relative px-4 py-3 rounded-t-2xl border-b border-amber-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           <span className={`w-2.5 h-2.5 rounded-full ${isActive ? "bg-red-600 animate-pulse" : "bg-amber-500"}`} />
           <span className="text-xs font-black uppercase tracking-widest text-slate-900">
@@ -129,22 +131,22 @@ export function AuctionStagePanel({
         )}
       </AnimatePresence>
 
-      <div className="relative flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto">
+      <div className="relative flex-1 flex flex-col p-4 sm:p-6 md:overflow-y-auto">
         {!currentPlayer ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
+          <div className="flex-1 flex flex-col items-center justify-center text-center py-4 md:py-12">
             <motion.div
               animate={{ scale: [1, 1.05, 1], opacity: [0.6, 1, 0.6] }}
               transition={{ repeat: Infinity, duration: 3 }}
-              className="w-32 h-32 rounded-full border-2 border-dashed border-amber-300 bg-amber-50 flex items-center justify-center mb-6"
+              className="w-20 h-20 md:w-32 md:h-32 rounded-full border-2 border-dashed border-amber-300 bg-amber-50 flex items-center justify-center mb-4 md:mb-6"
             >
-              <Gavel className="w-14 h-14 text-orange-600" />
+              <Gavel className="w-9 h-9 md:w-14 md:h-14 text-orange-600" />
             </motion.div>
             <h3 className="text-xl font-black text-slate-900 uppercase tracking-widest mb-2">Auction Stage Ready</h3>
             <p className="text-slate-600 text-sm max-w-xs">
               Select a player from the queue to begin the live draft broadcast.
             </p>
             <motion.div
-              className="mt-8 flex gap-2"
+              className="hidden md:flex mt-8 gap-2"
               animate={{ opacity: [0.4, 1, 0.4] }}
               transition={{ repeat: Infinity, duration: 2 }}
             >
@@ -155,7 +157,7 @@ export function AuctionStagePanel({
           </div>
         ) : (
           <>
-            <div className="relative flex flex-col sm:flex-row items-center gap-6 mb-6">
+            <div className="relative flex flex-row items-center gap-4 sm:gap-6 mb-4 sm:mb-6">
               {currentPlayer.jersey_number != null && (
                 <span className="absolute right-4 top-0 text-[100px] sm:text-[140px] font-black text-orange-900/[0.06] font-display leading-none pointer-events-none select-none">
                   {currentPlayer.jersey_number}
@@ -163,7 +165,7 @@ export function AuctionStagePanel({
               )}
               <div className="relative shrink-0">
                 <div className="absolute -inset-2 bg-amber-200/70 blur-xl rounded-3xl" />
-                <div className="relative w-36 h-44 sm:w-44 sm:h-52 rounded-2xl border-2 border-amber-200 overflow-hidden bg-amber-50 shadow-md">
+                <div className="relative w-24 h-28 sm:w-44 sm:h-52 rounded-2xl border-2 border-amber-200 overflow-hidden bg-amber-50 shadow-md">
                   {currentPlayer.photo_url && currentPlayer.photo_url !== "placeholder" ? (
                     <img src={currentPlayer.photo_url} alt="" className="w-full h-full object-cover" />
                   ) : (
@@ -173,16 +175,16 @@ export function AuctionStagePanel({
                   )}
                 </div>
               </div>
-              <div className="flex-1 text-center sm:text-left z-10">
+              <div className="flex-1 min-w-0 text-left z-10">
                 <p className="text-[10px] font-bold text-orange-600 uppercase tracking-[0.3em] mb-1">On the block</p>
-                <h2 className="text-3xl sm:text-4xl font-black text-slate-900 uppercase tracking-tight mb-2">
+                <h2 className="text-2xl leading-tight sm:text-4xl font-black text-slate-900 uppercase tracking-tight break-words mb-1 sm:mb-2">
                   {currentPlayer.full_name}
                 </h2>
-                <p className="text-sm text-slate-600 mb-4 font-semibold">
+                <p className="text-sm text-slate-600 mb-2 sm:mb-4 font-semibold">
                   Player · Base {currentPlayer.base_price?.toLocaleString() ?? 0} pts
                 </p>
                 {(playerFranchise || leadingTeam) && (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
+                  <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
                     {(playerFranchise?.logo_url || leadingTeam?.logo_url) && (
                       <img
                         src={playerFranchise?.logo_url || leadingTeam?.logo_url}
@@ -198,8 +200,8 @@ export function AuctionStagePanel({
               </div>
             </div>
 
-            <div className="relative rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-amber-50 p-6 mb-6 text-center shadow-sm">
-              <p className="text-xs font-bold text-amber-700 uppercase tracking-[0.2em] mb-2">Current highest bid</p>
+            <div className="relative rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-amber-50 p-3 sm:p-6 mb-4 sm:mb-6 text-center shadow-sm">
+              <p className="text-xs font-bold text-amber-700 uppercase tracking-[0.2em] mb-1 sm:mb-2">Current highest bid</p>
               <motion.p
                 key={auctionState.current_bid}
                 initial={{ scale: 1.08 }}
@@ -210,12 +212,45 @@ export function AuctionStagePanel({
               >
                 {(auctionState.current_bid ?? 0).toLocaleString()}
               </motion.p>
-              <p className="text-sm font-bold text-slate-700 mt-3">
+              <p className="text-sm font-bold text-slate-700 mt-1 sm:mt-3">
                 Leading: <span className="text-emerald-600">{leadingTeam?.name || "—"}</span>
               </p>
             </div>
 
-            <div className="mt-auto space-y-4 border-t border-slate-100 pt-4">
+            <div className="mt-auto flex flex-col gap-3 sm:gap-4 border-t border-slate-100 pt-4">
+              {/* From xl up, teams are picked in the panel beside the stage. */}
+              <div className="xl:hidden">
+                <p className="mb-2 text-xs font-bold text-slate-600">Tap the team that is bidding</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {teams.map((t) => {
+                    const isLeading = t.id === auctionState.current_bid_team_id;
+                    const purse = (t.purse_remaining ?? 0) - (isLeading ? auctionState.current_bid ?? 0 : 0);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        aria-pressed={selectedTeamId === t.id}
+                        onClick={() => onSelectTeam(t.id)}
+                        className={`min-w-0 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                          isLeading ? "bg-emerald-50" : selectedTeamId === t.id ? "bg-amber-50" : "bg-white"
+                        } ${
+                          selectedTeamId === t.id
+                            ? "border-orange-500 ring-2 ring-orange-500/30"
+                            : isLeading
+                            ? "border-emerald-400"
+                            : "border-slate-200"
+                        }`}
+                      >
+                        <span className="block truncate text-sm font-bold text-slate-900">{t.name}</span>
+                        <span className="block text-xs font-mono font-bold text-emerald-700">
+                          {purse.toLocaleString()} left
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="flex flex-wrap gap-2">
                 {auctionState.is_active ? (
                   <button
@@ -243,46 +278,48 @@ export function AuctionStagePanel({
                 </button>
               </div>
 
-              <div className="w-full">
-                <button
-                  type="button"
-                  onClick={() => onIncrement(1000)}
-                  className="w-full py-3.5 rounded-xl bg-amber-50 border border-amber-300 font-mono font-bold text-amber-900 hover:border-orange-400 hover:bg-amber-100 active:scale-95 transition-all text-center"
-                >
-                  +1000 Points
-                </button>
-              </div>
-
-              <div className="flex gap-2">
+              <div className="flex gap-2 md:order-2">
                 <input
                   type="number"
                   value={bidAmount}
                   onChange={(e) => onBidAmountChange(e.target.value)}
                   placeholder="Custom bid"
-                  className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-mono focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none"
+                  className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-mono focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none"
                 />
                 <Button variant="primary" onClick={onCustomBid}>
                   Set Bid
                 </Button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className="h-14 bg-emerald-500 hover:bg-emerald-600 border-none text-white text-lg font-black tracking-wider shadow-md shadow-emerald-500/20"
-                  onClick={onSold}
-                >
-                  <Gavel className="w-5 h-5 inline mr-2" /> SOLD
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="h-14 bg-rose-500 hover:bg-rose-600 text-white border-none font-bold shadow-md shadow-rose-500/20"
-                  onClick={onUnsold}
-                >
-                  <XCircle className="w-5 h-5 inline mr-2" /> UNSOLD
-                </Button>
+              {/* On phones the main actions stay on screen while the team buttons scroll. */}
+              <div className="sticky bottom-0 z-20 -mx-4 -mb-4 space-y-2 rounded-b-2xl border-t border-amber-200 bg-white p-3 md:contents">
+                <div className="w-full md:order-1">
+                  <button
+                    type="button"
+                    onClick={() => onIncrement(1000)}
+                    className="w-full py-3.5 rounded-xl bg-amber-50 border border-amber-300 font-mono font-bold text-amber-900 hover:border-orange-400 hover:bg-amber-100 active:scale-95 transition-all text-center"
+                  >
+                    +1000 Points
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3 md:order-3">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    className="h-12 md:h-14 px-2 sm:px-8 bg-emerald-500 hover:bg-emerald-600 border-none text-white text-lg font-black tracking-wider shadow-md shadow-emerald-500/20"
+                    onClick={onSold}
+                  >
+                    <Gavel className="w-5 h-5 shrink-0 inline mr-2" /> SOLD
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    className="h-12 md:h-14 px-2 sm:px-8 bg-rose-500 hover:bg-rose-600 text-white border-none font-bold shadow-md shadow-rose-500/20"
+                    onClick={onUnsold}
+                  >
+                    <XCircle className="w-5 h-5 shrink-0 inline mr-2" /> UNSOLD
+                  </Button>
+                </div>
               </div>
             </div>
           </>

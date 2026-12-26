@@ -122,10 +122,10 @@ export default function SettingsManagement() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
             MULTI-SEASON SETTINGS
           </h1>
           <p className="text-sm text-slate-600 mt-1">
@@ -134,11 +134,11 @@ export default function SettingsManagement() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
         {/* Global Season & Registration Config */}
         <form
           onSubmit={handleSaveSettings}
-          className="bg-white border border-amber-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5"
+          className="bg-white border border-amber-200 rounded-3xl p-4 sm:p-8 shadow-sm space-y-5"
         >
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
             <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-orange-600">
@@ -178,7 +178,7 @@ export default function SettingsManagement() {
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+          <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
             <div>
               <p className="text-sm font-black text-slate-900">Player Registrations</p>
               <p className="text-xs text-slate-600">
@@ -190,7 +190,7 @@ export default function SettingsManagement() {
             <button
               type="button"
               onClick={() => setRegistrationOpen((v) => !v)}
-              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+              className={`shrink-0 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
                 registrationOpen
                   ? "bg-emerald-500 text-white shadow-sm"
                   : "bg-slate-200 text-slate-700"
@@ -234,7 +234,7 @@ export default function SettingsManagement() {
         </form>
 
         {/* Archive & Next Season Rollover */}
-        <div className="bg-white border border-amber-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+        <div className="bg-white border border-amber-200 rounded-3xl p-4 sm:p-8 shadow-sm space-y-5">
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
             <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-600">
               <RotateCcw className="w-5 h-5" />
@@ -334,7 +334,7 @@ export default function SettingsManagement() {
       </div>
 
       {/* Archived Seasons Overview */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
+      <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-8 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <Archive className="w-5 h-5 text-orange-600" />
           <h2 className="text-lg font-black text-slate-900 uppercase">

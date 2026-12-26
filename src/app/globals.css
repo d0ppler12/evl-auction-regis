@@ -36,6 +36,14 @@
   }
 }
 
+/* iPhones zoom the page in when a focused field's text is smaller than 16px. */
+@media (max-width: 1023px) {
+  .admin-console input,
+  .admin-console select {
+    font-size: 16px;
+  }
+}
+
 @layer components {
   .card-base {
     @apply bg-white/95 border border-amber-200/80 rounded-2xl backdrop-blur-md shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] transition-all duration-300 relative overflow-hidden;
