@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { CalendarDays, Plus, Pencil, X } from "lucide-react";
+import { CalendarDays, Plus, Pencil, Trash2, X } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import type { PosterStanding } from "@/lib/day-results-poster";
+import { formatDate, formatTime } from "@/lib/format-datetime";
 import { countSetsWon, formatSetScores, type SetScore } from "@/lib/set-scores";
+import ClockTimeField from "@/components/fixtures/ClockTimeField";
 import DayResultsButton from "@/components/fixtures/DayResultsButton";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
 
@@ -33,6 +35,7 @@ export default function MatchManagement() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const teamsFetchedRef = useRef(false);
   const pageTopRef = useRef<HTMLDivElement>(null);
 
@@ -86,6 +89,13 @@ export default function MatchManagement() {
     requestAnimationFrame(() => pageTopRef.current?.scrollIntoView({ block: "start" }));
   };
 
+  // Saving answers with team ids only, so the names come from the list already loaded.
+  const withTeams = (match: any) => ({
+    ...match,
+    team_a: teams.find((t) => t.id === match.team_a_id) ?? match.team_a,
+    team_b: teams.find((t) => t.id === match.team_b_id) ?? match.team_b,
+  });
+
   const handleSave = async () => {
     if (!form.team_a_id || !form.team_b_id) return alert("Select both teams");
     const filledSets = form.set_scores.filter((set) => set.a !== "" || set.b !== "");
@@ -110,14 +120,14 @@ export default function MatchManagement() {
           body: JSON.stringify(payload),
         });
         setMatches((prev) =>
-          prev.map((m) => (m.id === editingId ? { ...m, ...(updated as any) } : m))
+          prev.map((m) => (m.id === editingId ? withTeams({ ...m, ...updated }) : m))
         );
       } else {
         const created = await adminFetch<any>("/api/admin/matches", {
           method: "POST",
           body: JSON.stringify(payload),
         });
-        setMatches((prev) => [created, ...prev]);
+        setMatches((prev) => [withTeams(created), ...prev]);
       }
       setShowForm(false);
     } catch (e: any) {
@@ -126,14 +136,38 @@ export default function MatchManagement() {
     setSaving(false);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this match?")) return;
+  const handleDelete = async (match: any) => {
+    const teamNames = `${match.team_a?.name || "TBD"} vs ${match.team_b?.name || "TBD"}`;
+    const when = [
+      match.match_date && formatDate(match.match_date),
+      match.match_time && formatTime(match.match_time),
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const lost =
+      match.status === "scheduled"
+        ? ""
+        : match.status === "completed" && match.match_type !== "knockout"
+          ? " Its score will be deleted and the points table will change."
+          : " Its score will be deleted.";
+    if (
+      !confirm(`Delete ${teamNames}${when ? ` (${when})` : ""}?${lost} This can't be undone.`)
+    ) {
+      return;
+    }
+
+    setDeletingId(match.id);
     try {
-      await adminFetch(`/api/admin/matches/${id}`, { method: "DELETE" });
-      setMatches((prev) => prev.filter((m) => m.id !== id));
+      await adminFetch(`/api/admin/matches/${match.id}`, { method: "DELETE" });
+      setMatches((prev) => prev.filter((m) => m.id !== match.id));
+      if (editingId === match.id) {
+        setShowForm(false);
+        setEditingId(null);
+      }
     } catch (e: any) {
       alert(e.message);
     }
+    setDeletingId(null);
   };
 
   const enteredSets = form.set_scores
@@ -197,10 +231,9 @@ export default function MatchManagement() {
               onChange={(e) => setForm({ ...form, match_date: e.target.value })}
               className={fieldClass}
             />
-            <input
-              placeholder="Time (e.g. 05:00 PM)"
+            <ClockTimeField
               value={form.match_time}
-              onChange={(e) => setForm({ ...form, match_time: e.target.value })}
+              onChange={(match_time) => setForm({ ...form, match_time })}
               className={fieldClass}
             />
             <input
@@ -403,6 +436,14 @@ export default function MatchManagement() {
                   className="p-3.5 sm:p-2 rounded-lg text-slate-500 hover:text-orange-700 hover:bg-amber-50 transition-colors"
                 >
                   <Pencil className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => handleDelete(m)}
+                  disabled={deletingId === m.id}
+                  aria-label="Delete fixture"
+                  className="p-3.5 sm:p-2 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors disabled:opacity-40"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
