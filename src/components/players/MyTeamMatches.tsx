@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
+import ShareResultButton from "@/components/fixtures/ShareResultButton";
 import TeamMatchRow, { type TeamMatch } from "@/components/players/TeamMatchRow";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
 import { parseMatchTime } from "@/lib/format-datetime";
@@ -56,6 +57,9 @@ function MatchList({
         {(showAll ? matches : matches.slice(0, COLLAPSED_COUNT)).map((match) => (
           <TeamMatchRow key={match.id} match={match} teamId={teamId}>
             {match.status === "scheduled" && <AddToCalendarLink match={match} />}
+            {match.status === "completed" && (
+              <ShareResultButton match={{ ...match, date: match.match_date }} className="mt-3 w-full" />
+            )}
           </TeamMatchRow>
         ))}
       </div>
