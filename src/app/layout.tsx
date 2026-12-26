@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Rajdhani } from "next/font/google";
 import AppShell from "@/components/app/AppShell";
 import "./globals.css";
+import LiveBar from "@/components/LiveBar";
 
 const rajdhani = Rajdhani({
   subsets: ["latin"],
@@ -33,6 +34,7 @@ export default function RootLayout({
       >
         <AppShell />
         {children}
+        <LiveBar />
       </body>
     </html>
   );
