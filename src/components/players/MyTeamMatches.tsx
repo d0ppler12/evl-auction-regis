@@ -56,7 +56,7 @@ function MatchList({
       <div className="space-y-2.5">
         {(showAll ? matches : matches.slice(0, COLLAPSED_COUNT)).map((match) => (
           <TeamMatchRow key={match.id} match={match} teamId={teamId}>
-            {match.status === "scheduled" && <AddToCalendarLink match={match} />}
+            {match.status === "scheduled" && <AddToCalendarLink match={match} className="mt-5" />}
             {match.status === "completed" && (
               <ShareResultButton match={{ ...match, date: match.match_date }} className="mt-3 w-full" />
             )}

@@ -43,7 +43,7 @@ async function alertFollowers(match: DayMatch, when: string, ttlSeconds: number)
   const teamNames = `${match.team_a.name} vs ${match.team_b.name}`;
   const time = parseMatchTime(match.match_time)?.label;
   const details = [time && `Scheduled for ${time}`, match.venue].filter(Boolean).join(", ");
-  const link = { url: "/fixtures", tag: `match-${match.id}` };
+  const link = { url: `/match/${match.id}`, tag: `match-${match.id}` };
 
   await Promise.all([
     sendPush(

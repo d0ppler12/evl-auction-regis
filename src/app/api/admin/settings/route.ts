@@ -197,6 +197,7 @@ export async function POST(req: NextRequest) {
         sets_team_a: m.sets_team_a ?? 0,
         sets_team_b: m.sets_team_b ?? 0,
         set_scores: m.set_scores,
+        point_log: m.point_log,
         match_type: m.match_type,
         bracket_round: m.bracket_round,
         team_a: ta

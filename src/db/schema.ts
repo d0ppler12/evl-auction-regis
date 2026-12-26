@@ -9,6 +9,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import type { PointLog } from "@/lib/point-log";
 import type { SetScore } from "@/lib/set-scores";
 
 export const teams = pgTable("teams", {
@@ -109,6 +110,7 @@ export const matches = pgTable("matches", {
   points_team_b: integer("points_team_b").default(0),
   current_set: integer("current_set").default(1),
   set_scores: jsonb("set_scores").$type<SetScore[]>().notNull().default([]),
+  point_log: jsonb("point_log").$type<PointLog>().notNull().default([]),
   match_type: text("match_type").default("league"),
   bracket_round: text("bracket_round"),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow(),
