@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Bell, CalendarCheck, Check, Mail, MapPin, Sparkles, Youtube, Instagram } from "lucide-react";
-import { YOUTUBE_CHANNEL_URL } from "@/lib/youtube";
 import "./launch.css";
 
 // Target: February 27, 2027 at 00:00:00 IST (+05:30)
@@ -589,7 +588,7 @@ export default function LaunchLandingPage() {
                 EVL · Feb 27, 2027
               </p>
               <a
-                href={YOUTUBE_CHANNEL_URL}
+                href="https://www.youtube.com/@EterniaVolleyball"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Eternia Volleyball League on YouTube"
