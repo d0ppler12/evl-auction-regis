@@ -9,8 +9,8 @@ import { refreshLiveNow, useLiveNow, type LiveNow } from "@/lib/live-now";
 
 const BAR_HEIGHT = "3.5rem";
 
-// Plain checks through Vercel's shared cache, not Ably: its free plan allows 200
-// connections at once, and those are for people watching the auction itself.
+// Plain checks through Vercel's shared cache, not Ably: its free plan limits connections
+// and messages, and those are for people watching the auction itself.
 const MATCH_POLL_MS = 10_000;
 const AUCTION_POLL_MS = 15_000;
 // The fixtures page already follows the live match by itself.
