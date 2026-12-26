@@ -1,328 +1,172 @@
-"use client"
-import { useEffect, useState } from 'react';
-import { watchAuction } from '@/lib/auction-live';
-import { motion, AnimatePresence } from 'framer-motion';
+"use client";
 
-export default function YouTubeOverlay() {
-  const [auctionState, setAuctionState] = useState<any>(null);
-  const [currentPlayer, setCurrentPlayer] = useState<any>(null);
-  const [biddingTeam, setBiddingTeam] = useState<any>(null);
-  const [teams, setTeams] = useState<any[]>([]);
-  const [allPlayers, setAllPlayers] = useState<any[]>([]);
-  const [animationOverlay, setAnimationOverlay] = useState<'sold' | 'unsold' | null>(null);
-  
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  BiddingBar,
+  PointsLeftBoard,
+  SoldCard,
+  StatusTag,
+  UnsoldCard,
+  type OverlayPlayer,
+  type OverlayTeam,
+} from "@/components/overlay/AuctionCards";
+import { watchAuction } from "@/lib/auction-live";
+import type { AuctionResult } from "@/lib/auction-realtime";
+
+const RESULT_MS: Record<AuctionResult, number> = { sold: 8_000, unsold: 4_000 };
+
+type AuctionState = {
+  is_active: boolean | null;
+  current_bid: number | null;
+  current_bid_team_id: string | null;
+};
+
+type ShownResult = {
+  type: AuctionResult;
+  player: OverlayPlayer;
+  /** The control room has cleared the player, so seeing them again means a new round. */
+  offBlock: boolean;
+};
+
+export default function YouTubeAuctionOverlay() {
+  const [auctionState, setAuctionState] = useState<AuctionState | null>(null);
+  const [currentPlayer, setCurrentPlayer] = useState<OverlayPlayer | null>(null);
+  const [teams, setTeams] = useState<OverlayTeam[]>([]);
+  const [players, setPlayers] = useState<OverlayPlayer[]>([]);
+  const [result, setResult] = useState<ShownResult | null>(null);
+
+  const currentPlayerRef = useRef<OverlayPlayer | null>(null);
+  currentPlayerRef.current = currentPlayer;
+
   useEffect(() => {
-    async function init(eventTimestamp?: number) {
+    let resultTimer: number | undefined;
+
+    const loadAll = async (eventTimestamp?: number) => {
       try {
         const res = await fetch(
-          eventTimestamp ? `/api/public/auction?t=${eventTimestamp}` : '/api/public/auction'
+          eventTimestamp ? `/api/public/auction?t=${eventTimestamp}` : "/api/public/auction"
         );
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`Request failed (${res.status})`);
         const data = await res.json();
-        const t = data.teams || [];
-        const p = data.players || [];
-        const s = data.auctionState;
+        const loadedPlayers: OverlayPlayer[] = data.players ?? [];
 
-        setTeams(t);
-        setAllPlayers(p);
-
-        if (s) {
-          setAuctionState(s);
-          if (s.current_player_id) {
-            const pl = p.find((x: any) => x.id === s.current_player_id);
-            if (pl) setCurrentPlayer(pl);
-          }
-          if (s.current_bid_team_id) {
-            const team = t.find((x: any) => x.id === s.current_bid_team_id);
-            setBiddingTeam(team);
-          }
+        setTeams(data.teams ?? []);
+        setPlayers(loadedPlayers);
+        if (data.auctionState) {
+          setAuctionState(data.auctionState);
+          setCurrentPlayer(
+            loadedPlayers.find((p) => p.id === data.auctionState.current_player_id) ?? null
+          );
         }
+        // The sale on screen was undone.
+        setResult((shown) => {
+          const latest = loadedPlayers.find((p) => p.id === shown?.player.id);
+          return shown?.type === "sold" && latest?.auction_status !== "sold" ? null : shown;
+        });
       } catch (err) {
-        console.error('YouTube overlay init error:', err);
+        console.error("Auction overlay load error:", err);
       }
-    }
+    };
 
-    return watchAuction({
+    const stopWatching = watchAuction({
       setAuctionState,
       setTeams,
-      setPlayers: setAllPlayers,
+      setPlayers,
       setCurrentPlayer,
-      onFullSync: init,
-      onResult: (result) => {
-        setAnimationOverlay(result);
-        setTimeout(() => setAnimationOverlay(null), 1000);
+      onFullSync: loadAll,
+      onResult: (type) => {
+        const player = currentPlayerRef.current;
+        if (!player) return;
+        setResult({ type, player, offBlock: false });
+        window.clearTimeout(resultTimer);
+        resultTimer = window.setTimeout(() => setResult(null), RESULT_MS[type]);
       },
       livePollMs: 2_000,
       pollWhenHidden: true,
     });
-  }, []);
 
-  useEffect(() => {
-      if (auctionState?.current_bid_team_id && teams.length > 0) {
-          const team = teams.find(t => t.id === auctionState.current_bid_team_id);
-          setBiddingTeam(team);
-      } else if (!auctionState?.current_bid_team_id) {
-          setBiddingTeam(null);
-      }
-  }, [auctionState?.current_bid_team_id, teams]);
-
-  // Enforce transparent body background for OBS
-  useEffect(() => {
-    document.body.style.backgroundColor = 'transparent';
-    document.body.style.backgroundImage = 'none';
-    document.documentElement.style.backgroundColor = 'transparent';
     return () => {
-      document.body.style.backgroundColor = '';
-      document.documentElement.style.backgroundColor = '';
+      stopWatching();
+      window.clearTimeout(resultTimer);
     };
   }, []);
 
-  const isPlayerDone = currentPlayer?.auction_status === 'sold' || currentPlayer?.auction_status === 'unsold';
+  useEffect(() => {
+    if (!currentPlayer) setResult((shown) => shown && { ...shown, offBlock: true });
+  }, [currentPlayer]);
 
-  // Transparent background for OBS
+  const playerCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { auction_status, team_id } of players) {
+      if (auction_status === "sold" && team_id) counts.set(team_id, (counts.get(team_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [players]);
+
+  if (!auctionState || teams.length === 0) return null;
+
+  const biddingPlayer = currentPlayer?.auction_status === "in_auction" ? currentPlayer : null;
+  const nextRoundStarted =
+    biddingPlayer && result && (biddingPlayer.id !== result.player.id || result.offBlock);
+  const shownResult = nextRoundStarted ? null : result;
+
+  let cardKey = "points-left";
+  let card: ReactNode = <PointsLeftBoard teams={teams} playerCounts={playerCounts} />;
+
+  if (shownResult?.type === "unsold") {
+    cardKey = `unsold-${shownResult.player.id}`;
+    card = <UnsoldCard player={shownResult.player} />;
+  } else if (shownResult) {
+    const latest = players.find((p) => p.id === shownResult.player.id);
+    // The result can arrive a moment before the player and team totals do.
+    const totalsUpdated = latest?.auction_status === "sold";
+    const teamId = totalsUpdated ? latest.team_id : auctionState.current_bid_team_id;
+    const price = (totalsUpdated ? latest.sold_price : auctionState.current_bid) ?? 0;
+    const team = teams.find((t) => t.id === teamId);
+    if (team) {
+      const pending = totalsUpdated ? 0 : 1;
+      cardKey = `sold-${shownResult.player.id}`;
+      card = (
+        <SoldCard
+          player={shownResult.player}
+          price={price}
+          team={team}
+          playerCount={(playerCounts.get(team.id) ?? 0) + pending}
+          pointsLeft={(team.purse_remaining ?? 0) - pending * price}
+        />
+      );
+    }
+  } else if (biddingPlayer) {
+    cardKey = `bidding-${biddingPlayer.id}`;
+    card = (
+      <BiddingBar
+        player={biddingPlayer}
+        bid={auctionState.current_bid ?? 0}
+        team={teams.find((t) => t.id === auctionState.current_bid_team_id) ?? null}
+      />
+    );
+  }
+
   return (
-    <div className="w-screen h-screen overflow-hidden flex flex-col justify-between pointer-events-none p-8 font-sans" style={{ backgroundColor: 'transparent' }}>
-      
-      {/* Top Left: LIVE Badge */}
-      <div className="flex items-center gap-4">
-        {auctionState?.is_active ? (
-          <div className="bg-red-600 text-white px-4 py-1.5 rounded flex items-center gap-2 font-black tracking-widest text-sm shadow-lg">
-            <span className="w-2 h-2 bg-white rounded-full animate-pulse" /> LIVE
-          </div>
-        ) : (
-          <div className="bg-gray-800 text-white px-4 py-1.5 rounded flex items-center gap-2 font-black tracking-widest text-sm shadow-lg">
-            PAUSED
-          </div>
-        )}
-        <div className="bg-blue-600/90 backdrop-blur text-white px-4 py-1.5 rounded flex items-center gap-2 font-black tracking-widest text-sm shadow-[0_0_15px_rgba(37,99,235,0.4)] uppercase">
-          <img src="/evl-logo.png" alt="EVL" className="h-5 drop-shadow-md" /> EVL Auction
-        </div>
-      </div>
-
-      {/* Main Display Area (Lower Thirds) */}
-      <div className="flex-1 flex flex-col items-center justify-end pb-12 overflow-hidden relative">
-        <div className="relative w-[1000px] h-[140px] overflow-hidden rounded-xl">
-          <AnimatePresence mode="wait">
-            {currentPlayer && !isPlayerDone ? (
-              <motion.div
-                key={currentPlayer.id}
-                initial={{ y: 100, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 100, opacity: 0 }}
-                transition={{ type: "spring", damping: 20 }}
-                className="w-full h-full bg-gradient-to-r from-gray-900 via-[#0b1221] to-gray-900 border border-gray-700/50 rounded-xl shadow-2xl flex items-center overflow-hidden relative backdrop-blur-md"
-              >
-                {/* Player Photo */}
-                <div className="w-[140px] h-[140px] bg-blue-900/40 shrink-0 relative overflow-hidden flex items-end justify-center">
-                  {currentPlayer.photo_url && currentPlayer.photo_url !== 'placeholder' ? (
-                    <img src={currentPlayer.photo_url} alt="" className="w-full h-full object-cover object-top filter contrast-125" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-blue-500/20 text-4xl font-black">EVL</div>
-                  )}
-                  {/* Fade gradient on the right side of the image */}
-                  <div className="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-gray-900 to-transparent" />
-                </div>
-
-                {/* Player Info */}
-                <div className="flex-1 flex flex-col justify-center px-6">
-                  <h1 className="text-4xl font-black text-white uppercase tracking-tighter truncate leading-none mb-2 drop-shadow-md">
-                    {currentPlayer.full_name}
-                  </h1>
-                  <div className="flex items-center gap-4 text-sm font-bold text-gray-400 uppercase tracking-widest">
-                    <span className="text-amber-500">PLAYER</span>
-                    <span className="w-1 h-1 bg-gray-600 rounded-full" />
-                    <span>#{currentPlayer.jersey_number || '--'}</span>
-                  </div>
-                </div>
-
-                {/* Bid Info */}
-                <div className="w-[320px] bg-black/40 h-full flex flex-col items-center justify-center border-l border-white/10 px-6 relative">
-                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1">Current Bid</p>
-                  <motion.div 
-                    key={auctionState?.current_bid}
-                    initial={{ scale: 1.2, color: '#fff' }}
-                    animate={{ scale: 1, color: '#FBBF24' }}
-                    className="text-5xl font-black font-mono text-amber-400 leading-none drop-shadow-[0_0_10px_rgba(251,191,36,0.3)]"
-                  >
-                    {auctionState?.current_bid?.toLocaleString() || '0'}
-                  </motion.div>
-                </div>
-
-                {/* Leading Team */}
-                <div className="w-[200px] h-full flex flex-col items-center justify-center bg-white/5 px-4 border-l border-white/10">
-                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-2">Leading</p>
-                  {biddingTeam ? (
-                    <>
-                      {biddingTeam.logo_url ? (
-                        <img src={biddingTeam.logo_url} className="h-10 object-contain mb-1 drop-shadow-lg" alt="" />
-                      ) : (
-                        <div className="text-xl font-black text-white">{biddingTeam.name.charAt(0)}</div>
-                      )}
-                      <p className="text-[10px] font-bold text-white uppercase tracking-wider truncate w-full text-center mt-1">{biddingTeam.name}</p>
-                    </>
-                  ) : (
-                    <p className="text-sm font-bold text-gray-600 uppercase tracking-widest">No Bid</p>
-                  )}
-                </div>
-
-              </motion.div>
-            ) : (
-              <motion.div
-                key="waiting"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="absolute inset-x-0 bottom-0 h-[60px]"
-              />
-            )}
-          </AnimatePresence>
-
-          <AnimatePresence>
-            {animationOverlay === 'sold' && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="absolute inset-0 z-[100] flex items-center justify-center bg-[#0a0e1a]/90 backdrop-blur-sm rounded-xl overflow-hidden pointer-events-none"
-              >
-                {/* CSS Confetti */}
-                <div className="absolute inset-0 overflow-hidden flex items-center justify-center">
-                  {Array.from({ length: 60 }).map((_, i) => {
-                    const angle = Math.random() * Math.PI * 2;
-                    const distance = 30 + Math.random() * 80;
-                    const tx = Math.cos(angle) * distance;
-                    const ty = Math.sin(angle) * distance;
-                    const color = ['#f5c518', '#00d4ff', '#ff0055', '#00ffaa', '#aa00ff', '#ffffff'][Math.floor(Math.random() * 6)];
-                    const size = Math.random() * 8 + 4;
-                    return (
-                      <div 
-                        key={i} 
-                        className="absolute rounded-full confetti-particle"
-                        style={{ 
-                          width: size, height: size, backgroundColor: color, boxShadow: `0 0 10px ${color}`,
-                          '--tx': `${tx}vw`, '--ty': `${ty}vh`, animationDelay: `${Math.random() * 0.2}s`
-                        } as any}
-                      />
-                    );
-                  })}
-                </div>
-                
-                <div className="flex items-center justify-center gap-6 z-10">
-                  <div
-                    className="text-6xl font-black text-[#f5c518] uppercase tracking-widest drop-shadow-[0_0_20px_rgba(245,197,24,0.8)] leading-none animate-sold-scale"
-                    style={{ fontFamily: 'Impact, sans-serif' }}
-                  >
-                    SOLD!
-                  </div>
-                  
-                  <div className="flex items-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.2s', opacity: 0, animationFillMode: 'forwards' }}>
-                    <div className="text-3xl font-black text-[#00d4ff] uppercase tracking-widest drop-shadow-[0_0_10px_rgba(0,212,255,0.6)]">
-                      TO
-                    </div>
-                    
-                    {biddingTeam && (
-                      <div
-                        className="flex items-center justify-center gap-3 bg-[#11111a] border-2 rounded-xl px-6 py-2 overflow-hidden relative animate-sold-pulse"
-                        style={{ borderColor: biddingTeam.color_theme || '#f5c518', '--team-color': biddingTeam.color_theme || '#f5c518' } as any}
-                      >
-                        <div className="absolute inset-0 bg-white/10" />
-                        {biddingTeam.logo_url && <img src={biddingTeam.logo_url} className="h-8 object-contain z-10 drop-shadow-lg" alt="" />}
-                        <span className="text-3xl font-black text-white uppercase tracking-wider z-10 drop-shadow-md">{biddingTeam.name}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {/* UNSOLD Overlay */}
-            {animationOverlay === 'unsold' && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.5 }}
-                className="absolute inset-0 z-[100] flex items-center justify-center bg-[radial-gradient(circle_at_center,rgba(50,55,65,0.95)_0%,rgba(10,14,26,0.98)_100%)] backdrop-blur-md rounded-xl pointer-events-none overflow-hidden"
-              >
-                <div className="absolute inset-0 shadow-[inset_0_0_30px_rgba(255,255,255,0.05)] rounded-xl pointer-events-none" />
-                
-                <div className="relative w-full max-w-lg flex flex-col items-center justify-center">
-                  <motion.div
-                    initial={{ scaleX: 0, opacity: 0 }}
-                    animate={{ scaleX: 1, opacity: [0, 1, 0] }}
-                    transition={{ duration: 1.0, times: [0, 0.5, 1], ease: "easeInOut" }}
-                    className="absolute top-[40%] -translate-y-1/2 h-[1px] w-3/4 bg-gradient-to-r from-transparent via-slate-400 to-transparent z-0"
-                  />
-
-                  <motion.div 
-                    initial={{ opacity: 0, filter: "blur(5px)", scale: 0.95 }}
-                    animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
-                    transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
-                    className="flex flex-col items-center justify-center z-10"
-                  >
-                    <div className="text-4xl font-black text-slate-100 uppercase tracking-[0.4em] leading-none drop-shadow-lg">
-                      UNSOLD
-                    </div>
-                  </motion.div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-
+    <div className="pointer-events-none fixed inset-0 overflow-hidden font-sans">
       <style>{`
-        @keyframes fade-in-up {
-          0% { opacity: 0; transform: translateY(10px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in-up {
-          animation: fade-in-up 0.2s ease-out forwards;
-        }
-
-        /* Sold/Unsold Overlays */
-        @keyframes confetti-explode {
-          0% { transform: translate(0, 0) scale(0); opacity: 1; }
-          80% { opacity: 1; }
-          100% { transform: translate(var(--tx), var(--ty)) scale(1); opacity: 0; }
-        }
-        .confetti-particle {
-          animation: confetti-explode 1s ease-out forwards;
-        }
-        
-        @keyframes sold-scale {
-          0% { transform: scale(0); opacity: 0; }
-          60% { transform: scale(1.2); opacity: 1; }
-          100% { transform: scale(1); opacity: 1; }
-        }
-        .animate-sold-scale {
-          animation: sold-scale 0.3s ease-out forwards;
-        }
-        
-        @keyframes sold-pulse {
-          0% { transform: scale(1); box-shadow: 0 0 20px var(--team-color); }
-          25% { transform: scale(1.05); box-shadow: 0 0 60px var(--team-color); }
-          50% { transform: scale(1); box-shadow: 0 0 20px var(--team-color); }
-          75% { transform: scale(1.05); box-shadow: 0 0 60px var(--team-color); }
-          100% { transform: scale(1); box-shadow: 0 0 20px var(--team-color); }
-        }
-        .animate-sold-pulse {
-          animation: sold-pulse 0.5s ease-in-out infinite;
-          animation-delay: 0.3s;
-        }
-        
-        @keyframes unsold-shake {
-          0% { transform: translateX(-100px); opacity: 0; }
-          40% { transform: translateX(0); opacity: 1; }
-          55% { transform: translateX(-15px); }
-          70% { transform: translateX(15px); }
-          85% { transform: translateX(-15px); }
-          100% { transform: translateX(0); opacity: 1; }
-        }
-        .animate-unsold-shake {
-          animation: unsold-shake 0.4s ease-out forwards;
-        }
+        @keyframes overlay-pop { from { transform: scale(1.25); } to { transform: scale(1); } }
+        .overlay-pop { animation: overlay-pop 0.3s ease-out; }
       `}</style>
+      <StatusTag paused={Boolean(biddingPlayer) && !shownResult && !auctionState.is_active} />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={cardKey}
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 30 }}
+          transition={{ duration: 0.25 }}
+          className="absolute inset-0"
+        >
+          {card}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

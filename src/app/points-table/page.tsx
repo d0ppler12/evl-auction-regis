@@ -255,7 +255,7 @@ export default function PointsTablePage() {
             POINTS <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 pr-1">TABLE</span>
           </h1>
           <p className="text-sm md:text-base text-slate-600 leading-relaxed">
-            Track live team wins, losses, set differences, and overall points standing throughout the tournament.
+            Track live team wins, losses, set differences, and overall points standing throughout the league stage. Knockout matches don&apos;t add points.
           </p>
         </div>
 

@@ -5,6 +5,7 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { recalculateStandings } from "@/lib/standings";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { countSetsWon, parseSetScores } from "@/lib/set-scores";
 
 export async function PUT(
   request: NextRequest,
@@ -26,12 +27,28 @@ export async function PUT(
     if ("status" in body) updates.status = body.status;
     if ("sets_team_a" in body) updates.sets_team_a = Number(body.sets_team_a) || 0;
     if ("sets_team_b" in body) updates.sets_team_b = Number(body.sets_team_b) || 0;
+    if ("set_scores" in body) {
+      try {
+        updates.set_scores = parseSetScores(body.set_scores);
+      } catch (e: any) {
+        return NextResponse.json({ error: e.message }, { status: 400 });
+      }
+      // Set scores decide the sets won. Without any, the admin can still enter the totals.
+      if (updates.set_scores.length > 0) Object.assign(updates, countSetsWon(updates.set_scores));
+    }
     if ("points_team_a" in body) updates.points_team_a = Number(body.points_team_a) || 0;
     if ("points_team_b" in body) updates.points_team_b = Number(body.points_team_b) || 0;
     if ("current_set" in body) updates.current_set = Number(body.current_set) || 1;
-    if ("live_feed" in body) updates.live_feed = body.live_feed;
     if ("match_type" in body) updates.match_type = body.match_type;
     if ("bracket_round" in body) updates.bracket_round = body.bracket_round || null;
+
+    // Reopening a completed match has to take its result back out of the points table.
+    const wasCompleted =
+      "status" in body &&
+      body.status !== "completed" &&
+      (
+        await db.select({ status: matches.status }).from(matches).where(eq(matches.id, params.id))
+      )[0]?.status === "completed";
 
     const [updated] = await db
       .update(matches)
@@ -48,7 +65,10 @@ export async function PUT(
       match: updated,
     });
 
-    if (body.status === "completed") {
+    const changesResult = ["status", "set_scores", "sets_team_a", "sets_team_b"].some(
+      (field) => field in body
+    );
+    if (wasCompleted || (updated.status === "completed" && changesResult)) {
       await recalculateStandings();
     }
 
