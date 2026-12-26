@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Pause, RotateCcw, Gavel, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -39,8 +38,6 @@ interface AuctionStagePanelProps {
   onResetLot: () => void;
 }
 
-const TIMER_SECONDS = 30;
-
 export function AuctionStagePanel({
   currentPlayer,
   auctionState,
@@ -58,19 +55,8 @@ export function AuctionStagePanel({
   onResume,
   onResetLot,
 }: AuctionStagePanelProps) {
-  const [timer, setTimer] = useState(TIMER_SECONDS);
   const leadingTeam = teams.find((t) => t.id === auctionState.current_bid_team_id);
   const isActive = auctionState.is_active && currentPlayer;
-
-  useEffect(() => {
-    if (currentPlayer && auctionState.is_active) setTimer(TIMER_SECONDS);
-  }, [currentPlayer?.id, auctionState.is_active, auctionState.current_bid, auctionState.current_bid_team_id]);
-
-  useEffect(() => {
-    if (!isActive) return;
-    const t = setInterval(() => setTimer((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(t);
-  }, [isActive, currentPlayer?.id]);
 
   const playerFranchise = currentPlayer?.team_id
     ? teams.find((t) => t.id === currentPlayer.team_id)
@@ -90,18 +76,6 @@ export function AuctionStagePanel({
             {isActive ? "Live Auction" : currentPlayer ? "Paused" : "Standby"}
           </span>
         </div>
-        {currentPlayer && (
-          <div className="flex items-center gap-2 font-mono">
-            <span className="text-[10px] text-slate-500 uppercase font-bold">Timer</span>
-            <span
-              className={`text-lg font-black tabular-nums ${
-                timer <= 5 && isActive ? "text-red-600 animate-pulse" : "text-orange-600"
-              }`}
-            >
-              {String(Math.floor(timer / 60)).padStart(2, "0")}:{String(timer % 60).padStart(2, "0")}
-            </span>
-          </div>
-        )}
       </div>
 
       <AnimatePresence>

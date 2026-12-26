@@ -148,7 +148,7 @@ export default function AuctionPage() {
             <div className="flex items-center gap-3 bg-red-600 text-white px-5 py-2 rounded-full shadow-md shadow-red-600/25">
               <span className="w-3 h-3 bg-white rounded-full animate-pulse" />
               <span className="font-black text-sm uppercase tracking-[0.2em]">
-                LIVE <span className="opacity-85 ml-1">00:24</span>
+                LIVE
               </span>
             </div>
           ) : (
