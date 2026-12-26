@@ -18,6 +18,7 @@ export const loadFixtures = cachePublicData(
         status: true,
         sets_team_a: true,
         sets_team_b: true,
+        set_scores: true,
         current_set: true,
         points_team_a: true,
         points_team_b: true,

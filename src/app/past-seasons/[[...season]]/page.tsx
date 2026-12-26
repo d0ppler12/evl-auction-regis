@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Medal, Trophy } from "lucide-react";
+import { formatSetScores } from "@/lib/set-scores";
 import Navbar from "@/components/navbar";
 import { formatDate } from "@/lib/format-datetime";
 import {
@@ -114,6 +115,11 @@ function MatchCard({ match }: { match: PastSeasonMatch }) {
         )}
         <MatchTeam team={match.team_b} won={bWon} />
       </div>
+      {isCompleted && match.set_scores.length > 0 && (
+        <p className="mt-3 text-center text-xs font-bold font-mono tabular-nums text-slate-600">
+          {formatSetScores(match.set_scores)}
+        </p>
+      )}
     </li>
   );
 }

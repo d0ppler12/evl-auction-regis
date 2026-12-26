@@ -21,6 +21,7 @@ const loadMatches = cachePublicData(
         status: true,
         sets_team_a: true,
         sets_team_b: true,
+        set_scores: true,
         points_team_a: true,
         points_team_b: true,
         match_type: true,

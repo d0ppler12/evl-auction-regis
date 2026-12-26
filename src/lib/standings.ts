@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, matches, teams, teamStandings } from "@/db";
 
+/** Rebuilds the points table from completed league matches. Knockout results don't count. */
 export async function recalculateStandings() {
   const [allTeams, completedMatches] = await Promise.all([
     db.select({ id: teams.id }).from(teams),
@@ -31,6 +32,7 @@ export async function recalculateStandings() {
   }
 
   for (const match of completedMatches) {
+    if (match.match_type === "knockout") continue;
     const a = standings.get(match.team_a_id);
     const b = standings.get(match.team_b_id);
     if (!a || !b) continue;
@@ -58,24 +60,22 @@ export async function recalculateStandings() {
   }
 
   const now = new Date().toISOString();
-  for (const [teamId, row] of Array.from(standings.entries())) {
+  const rows = Array.from(standings, ([team_id, row]) => ({ team_id, ...row, updated_at: now }));
+  if (rows.length > 0) {
+    // One statement for the whole table, so a finished match costs Neon a single write.
     await db
       .insert(teamStandings)
-      .values({
-        team_id: teamId,
-        ...row,
-        updated_at: now,
-      })
+      .values(rows)
       .onConflictDoUpdate({
         target: teamStandings.team_id,
         set: {
-          played: row.played,
-          wins: row.wins,
-          losses: row.losses,
-          sets_won: row.sets_won,
-          sets_lost: row.sets_lost,
-          points: row.points,
-          updated_at: now,
+          played: sql`excluded.played`,
+          wins: sql`excluded.wins`,
+          losses: sql`excluded.losses`,
+          sets_won: sql`excluded.sets_won`,
+          sets_lost: sql`excluded.sets_lost`,
+          points: sql`excluded.points`,
+          updated_at: sql`excluded.updated_at`,
         },
       });
   }

@@ -7,6 +7,7 @@ import Navbar from "@/components/navbar";
 import Image from "next/image";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
+import { formatSetScores, type SetScore } from "@/lib/set-scores";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
 
 const formatDate = (dateString: string) => {
@@ -54,6 +55,7 @@ type Match = {
   status: string;
   sets_team_a: number;
   sets_team_b: number;
+  set_scores?: SetScore[];
   points_team_a: number;
   points_team_b: number;
   current_set?: number;
@@ -253,6 +255,12 @@ export default function FixturesPage() {
             </h3>
           </div>
         </div>
+
+        {isCompleted && Boolean(m.set_scores?.length) && (
+          <p className="mt-5 pt-3 border-t border-amber-100 text-center text-sm font-bold font-mono tabular-nums text-slate-600">
+            {formatSetScores(m.set_scores)}
+          </p>
+        )}
 
         {m.status === "scheduled" && <AddToCalendarLink match={m} />}
       </div>
@@ -474,6 +482,11 @@ export default function FixturesPage() {
                           Sets
                         </span>
                       </div>
+                      {Boolean(liveMatch.set_scores?.length) && (
+                        <p className="mt-3 text-sm font-bold font-mono tabular-nums text-slate-600">
+                          {formatSetScores(liveMatch.set_scores)}
+                        </p>
+                      )}
                     </div>
 
                     <div className="w-full md:w-[35%] flex flex-col items-center gap-2 md:gap-4">

@@ -4,6 +4,8 @@ import { db, matches } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { recalculateStandings } from "@/lib/standings";
+import { countSetsWon, parseSetScores, type SetScore } from "@/lib/set-scores";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    let setScores: SetScore[];
+    try {
+      setScores = parseSetScores(body.set_scores ?? []);
+    } catch (e: any) {
+      return NextResponse.json({ error: e.message }, { status: 400 });
+    }
+
     const [created] = await db
       .insert(matches)
       .values({
@@ -44,8 +53,17 @@ export async function POST(request: NextRequest) {
         status: body.status || "scheduled",
         match_type: body.match_type || "league",
         bracket_round: body.bracket_round || null,
+        set_scores: setScores,
+        ...(setScores.length > 0
+          ? countSetsWon(setScores)
+          : {
+              sets_team_a: Number(body.sets_team_a) || 0,
+              sets_team_b: Number(body.sets_team_b) || 0,
+            }),
       })
       .returning();
+
+    if (created.status === "completed") await recalculateStandings();
 
     revalidatePublicData();
     await publishAblyEvent("evl_fixtures_sync", "match_updated", { id: created.id });
