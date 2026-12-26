@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Medal, Trophy } from "lucide-react";
 import { formatSetScores } from "@/lib/set-scores";
+import ShareResultButton from "@/components/fixtures/ShareResultButton";
 import Navbar from "@/components/navbar";
 import { formatDate } from "@/lib/format-datetime";
 import {
@@ -87,7 +88,7 @@ function MatchTeam({ team, won }: { team: PastSeasonTeam | null; won: boolean })
   );
 }
 
-function MatchCard({ match }: { match: PastSeasonMatch }) {
+function MatchCard({ match, seasonName }: { match: PastSeasonMatch; seasonName: string }) {
   const isCompleted = match.status === "completed";
   const aWon = isCompleted && match.sets_team_a > match.sets_team_b;
   const bWon = isCompleted && match.sets_team_b > match.sets_team_a;
@@ -120,6 +121,18 @@ function MatchCard({ match }: { match: PastSeasonMatch }) {
           {formatSetScores(match.set_scores)}
         </p>
       )}
+      <div className="mt-3 flex gap-2">
+        <Link
+          href={`/match/${match.id}`}
+          prefetch={false}
+          className="min-h-11 flex-1 flex items-center justify-center rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white transition-colors"
+        >
+          View match
+        </Link>
+        {isCompleted && (
+          <ShareResultButton match={match} seasonLabel={seasonName} className="flex-1" />
+        )}
+      </div>
     </li>
   );
 }
@@ -198,7 +211,7 @@ export default async function PastSeasonsPage({
                 </h2>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   {section.matches.map((match) => (
-                    <MatchCard key={match.id} match={match} />
+                    <MatchCard key={match.id} match={match} seasonName={season.name} />
                   ))}
                 </ul>
               </section>

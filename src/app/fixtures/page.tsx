@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Calendar, Clock, Trophy, PlayCircle } from "lucide-react";
+import { Calendar, ChevronRight, Clock, Trophy, PlayCircle } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
+import AlertsButton from "@/components/alerts/AlertsButton";
+import Link from "next/link";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
+import ShareResultButton from "@/components/fixtures/ShareResultButton";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
 import { formatSetScores, type SetScore } from "@/lib/set-scores";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
@@ -80,6 +83,143 @@ const sortFixturesList = (data: Match[]) => {
   });
 };
 
+function MatchCard({ m }: { m: Match }) {
+  const isCompleted = m.status === "completed";
+  const teamAColor = m.team_a?.color_theme || "#EA580C";
+  const teamBColor = m.team_b?.color_theme || "#F59E0B";
+
+  return (
+    <div className="bg-white border border-amber-200/80 rounded-2xl p-5 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] relative overflow-hidden group hover:border-orange-400 hover:shadow-[0_16px_32px_-12px_rgba(234,88,12,0.2)] transition-all">
+      {/* Top bar info */}
+      <div className="flex justify-between items-center mb-6">
+        <div className="flex gap-2.5 text-xs font-bold text-slate-600">
+          <span className="flex items-center gap-1 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-md text-amber-900">
+            <Calendar className="w-3.5 h-3.5 text-orange-600" /> {formatDate(m.match_date)}
+          </span>
+          <span className="flex items-center gap-1 bg-orange-50 border border-orange-200/70 px-2.5 py-1 rounded-md text-orange-900">
+            <Clock className="w-3.5 h-3.5 text-orange-600" /> {formatTime(m.match_time)}
+          </span>
+        </div>
+        {m.match_type === "knockout" && (
+          <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest bg-amber-100 text-amber-800 border border-amber-300">
+            {m.bracket_round?.replace("_", " ")}
+          </span>
+        )}
+      </div>
+
+      {/* Teams Matchup */}
+      <div className="flex items-center justify-between">
+        {/* Team A */}
+        <div className="flex flex-col items-center gap-3 w-[40%] text-center">
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl overflow-hidden shadow-sm"
+            style={{
+              backgroundColor: `${teamAColor}15`,
+              border: `2px solid ${teamAColor}`,
+              color: teamAColor,
+            }}
+          >
+            {m.team_a?.logo_url ? (
+              <div className="relative w-full h-full">
+                <Image
+                  src={m.team_a.logo_url}
+                  alt={m.team_a.name}
+                  fill
+                  className="object-cover"
+                  sizes="64px"
+                />
+              </div>
+            ) : (
+              m.team_a?.name?.charAt(0) || "?"
+            )}
+          </div>
+          <h3 className="font-bold text-slate-900 leading-tight">
+            {m.team_a?.name || "TBD"}
+          </h3>
+        </div>
+
+        {/* VS or Score */}
+        <div className="flex flex-col items-center justify-center w-[20%]">
+          {isCompleted ? (
+            <div className="flex items-center gap-2 text-2xl font-black font-mono tabular-nums">
+              <span
+                className={
+                  m.sets_team_a > m.sets_team_b
+                    ? "text-emerald-600"
+                    : "text-slate-400"
+                }
+              >
+                {m.sets_team_a}
+              </span>
+              <span className="text-slate-300">-</span>
+              <span
+                className={
+                  m.sets_team_b > m.sets_team_a
+                    ? "text-emerald-600"
+                    : "text-slate-400"
+                }
+              >
+                {m.sets_team_b}
+              </span>
+            </div>
+          ) : (
+            <span className="text-xs font-black text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-lg italic">
+              VS
+            </span>
+          )}
+        </div>
+
+        {/* Team B */}
+        <div className="flex flex-col items-center gap-3 w-[40%] text-center">
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl overflow-hidden shadow-sm"
+            style={{
+              backgroundColor: `${teamBColor}15`,
+              border: `2px solid ${teamBColor}`,
+              color: teamBColor,
+            }}
+          >
+            {m.team_b?.logo_url ? (
+              <div className="relative w-full h-full">
+                <Image
+                  src={m.team_b.logo_url}
+                  alt={m.team_b.name}
+                  fill
+                  className="object-cover"
+                  sizes="64px"
+                />
+              </div>
+            ) : (
+              m.team_b?.name?.charAt(0) || "?"
+            )}
+          </div>
+          <h3 className="font-bold text-slate-900 leading-tight">
+            {m.team_b?.name || "TBD"}
+          </h3>
+        </div>
+      </div>
+
+      {isCompleted && Boolean(m.set_scores?.length) && (
+        <p className="mt-5 pt-3 border-t border-amber-100 text-center text-sm font-bold font-mono tabular-nums text-slate-600">
+          {formatSetScores(m.set_scores)}
+        </p>
+      )}
+
+      <div className="mt-5 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+        <Link
+          href={`/match/${m.id}`}
+          prefetch={false}
+          className="min-h-11 flex items-center justify-center gap-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white transition-colors"
+        >
+          View match <ChevronRight className="w-4 h-4" />
+        </Link>
+        {m.status === "scheduled" && <AddToCalendarLink match={m} />}
+        {isCompleted && <ShareResultButton match={{ ...m, date: m.match_date }} />}
+      </div>
+    </div>
+  );
+}
+
 export default function FixturesPage() {
   const initialFixtures = getCachedData<Match[]>("/api/public/fixtures");
   const [matches, setMatches] = useState<Match[]>(() =>
@@ -139,133 +279,6 @@ export default function FixturesPage() {
       finals: knockout.filter((m) => m.bracket_round === "final"),
     };
   }, [matches]);
-
-  const MatchCard = ({ m }: { m: Match }) => {
-    const isCompleted = m.status === "completed";
-    const teamAColor = m.team_a?.color_theme || "#EA580C";
-    const teamBColor = m.team_b?.color_theme || "#F59E0B";
-
-    return (
-      <div className="bg-white border border-amber-200/80 rounded-2xl p-5 shadow-[0_12px_32px_-12px_rgba(234,88,12,0.12)] relative overflow-hidden group hover:border-orange-400 hover:shadow-[0_16px_32px_-12px_rgba(234,88,12,0.2)] transition-all">
-        {/* Top bar info */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex gap-2.5 text-xs font-bold text-slate-600">
-            <span className="flex items-center gap-1 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-md text-amber-900">
-              <Calendar className="w-3.5 h-3.5 text-orange-600" /> {formatDate(m.match_date)}
-            </span>
-            <span className="flex items-center gap-1 bg-orange-50 border border-orange-200/70 px-2.5 py-1 rounded-md text-orange-900">
-              <Clock className="w-3.5 h-3.5 text-orange-600" /> {formatTime(m.match_time)}
-            </span>
-          </div>
-          {m.match_type === "knockout" && (
-            <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest bg-amber-100 text-amber-800 border border-amber-300">
-              {m.bracket_round?.replace("_", " ")}
-            </span>
-          )}
-        </div>
-
-        {/* Teams Matchup */}
-        <div className="flex items-center justify-between">
-          {/* Team A */}
-          <div className="flex flex-col items-center gap-3 w-[40%] text-center">
-            <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl overflow-hidden shadow-sm"
-              style={{
-                backgroundColor: `${teamAColor}15`,
-                border: `2px solid ${teamAColor}`,
-                color: teamAColor,
-              }}
-            >
-              {m.team_a?.logo_url ? (
-                <div className="relative w-full h-full">
-                  <Image
-                    src={m.team_a.logo_url}
-                    alt={m.team_a.name}
-                    fill
-                    className="object-cover"
-                    sizes="64px"
-                  />
-                </div>
-              ) : (
-                m.team_a?.name?.charAt(0) || "?"
-              )}
-            </div>
-            <h3 className="font-bold text-slate-900 leading-tight">
-              {m.team_a?.name || "TBD"}
-            </h3>
-          </div>
-
-          {/* VS or Score */}
-          <div className="flex flex-col items-center justify-center w-[20%]">
-            {isCompleted ? (
-              <div className="flex items-center gap-2 text-2xl font-black font-mono tabular-nums">
-                <span
-                  className={
-                    m.sets_team_a > m.sets_team_b
-                      ? "text-emerald-600"
-                      : "text-slate-400"
-                  }
-                >
-                  {m.sets_team_a}
-                </span>
-                <span className="text-slate-300">-</span>
-                <span
-                  className={
-                    m.sets_team_b > m.sets_team_a
-                      ? "text-emerald-600"
-                      : "text-slate-400"
-                  }
-                >
-                  {m.sets_team_b}
-                </span>
-              </div>
-            ) : (
-              <span className="text-xs font-black text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-lg italic">
-                VS
-              </span>
-            )}
-          </div>
-
-          {/* Team B */}
-          <div className="flex flex-col items-center gap-3 w-[40%] text-center">
-            <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl overflow-hidden shadow-sm"
-              style={{
-                backgroundColor: `${teamBColor}15`,
-                border: `2px solid ${teamBColor}`,
-                color: teamBColor,
-              }}
-            >
-              {m.team_b?.logo_url ? (
-                <div className="relative w-full h-full">
-                  <Image
-                    src={m.team_b.logo_url}
-                    alt={m.team_b.name}
-                    fill
-                    className="object-cover"
-                    sizes="64px"
-                  />
-                </div>
-              ) : (
-                m.team_b?.name?.charAt(0) || "?"
-              )}
-            </div>
-            <h3 className="font-bold text-slate-900 leading-tight">
-              {m.team_b?.name || "TBD"}
-            </h3>
-          </div>
-        </div>
-
-        {isCompleted && Boolean(m.set_scores?.length) && (
-          <p className="mt-5 pt-3 border-t border-amber-100 text-center text-sm font-bold font-mono tabular-nums text-slate-600">
-            {formatSetScores(m.set_scores)}
-          </p>
-        )}
-
-        {m.status === "scheduled" && <AddToCalendarLink match={m} />}
-      </div>
-    );
-  };
 
   const BracketNode = ({
     match,
@@ -400,6 +413,7 @@ export default function FixturesPage() {
             Follow the journey to the championship. Live match updates, knockout
             brackets, and match schedules.
           </p>
+          <AlertsButton className="evl-gold-btn inline-flex items-center gap-2 min-h-12 px-6 rounded-xl" />
         </div>
 
         {loading ? (
@@ -487,6 +501,13 @@ export default function FixturesPage() {
                           {formatSetScores(liveMatch.set_scores)}
                         </p>
                       )}
+                      <Link
+                        href={`/match/${liveMatch.id}`}
+                        prefetch={false}
+                        className="mt-4 min-h-11 px-5 flex items-center gap-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white transition-colors"
+                      >
+                        View match <ChevronRight className="w-4 h-4" />
+                      </Link>
                     </div>
 
                     <div className="w-full md:w-[35%] flex flex-col items-center gap-2 md:gap-4">

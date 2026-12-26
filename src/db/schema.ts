@@ -9,6 +9,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import type { PointLog } from "@/lib/point-log";
 import type { SetScore } from "@/lib/set-scores";
 
 export const teams = pgTable("teams", {
@@ -109,6 +110,7 @@ export const matches = pgTable("matches", {
   points_team_b: integer("points_team_b").default(0),
   current_set: integer("current_set").default(1),
   set_scores: jsonb("set_scores").$type<SetScore[]>().notNull().default([]),
+  point_log: jsonb("point_log").$type<PointLog>().notNull().default([]),
   match_type: text("match_type").default("league"),
   bracket_round: text("bracket_round"),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow(),
@@ -211,4 +213,21 @@ export const seasonArchives = pgTable("season_archives", {
   matches_snapshot: jsonb("matches_snapshot").$type<unknown[]>().default([]),
   rosters_snapshot: jsonb("rosters_snapshot").$type<unknown[]>().default([]),
   archived_at: timestamp("archived_at", { withTimezone: true, mode: "string" }).defaultNow(),
+});
+
+/** Phones that asked for alerts. No team means alerts for every team. */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  endpoint: text("endpoint").primaryKey(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  team_id: uuid("team_id").references(() => teams.id, { onDelete: "cascade" }),
+  match_alerts: boolean("match_alerts").notNull(),
+  sold_alerts: boolean("sold_alerts").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
+});
+
+/** Alerts already sent, so a repeated delivery never alerts anyone twice. */
+export const sentAlerts = pgTable("sent_alerts", {
+  key: text("key").primaryKey(),
+  sent_at: timestamp("sent_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
 });

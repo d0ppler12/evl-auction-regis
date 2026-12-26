@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, auctionState, bids, players, teams } from "@/db";
+import { isAuctionLive } from "@/lib/auction-window";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
-
-// Every admin auction action stamps `updated_at`. After this long without one, the
-// auction is over (or on a long break) and pages stop reading the database.
-const LIVE_WINDOW_MS = 20 * 60 * 1000;
 
 /** Just what changes during bidding: kept small because open pages ask for it every few seconds. */
 async function queryLiveAuction() {
@@ -73,12 +70,10 @@ export async function GET(req: NextRequest) {
     const isLiveRequest = req.nextUrl.searchParams.has("live");
     const data = isLiveRequest ? await queryLiveAuction() : await loadIdleAuction();
 
-    const updatedAt = Date.parse(data.auctionState?.updated_at ?? "");
-
     return NextResponse.json(
       {
         ...data,
-        live: Date.now() - updatedAt < LIVE_WINDOW_MS,
+        live: isAuctionLive(data.auctionState?.updated_at),
         realtime: Boolean(process.env.ABLY_API_KEY),
       },
       {

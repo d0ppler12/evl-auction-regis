@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader } from "@/components/ui/Loader";
-import { X, Trophy, History, Gavel } from "lucide-react";
+import { X, Trophy, History, Gavel, ImageDown } from "lucide-react";
 import { formatSetScores, swapSetScores } from "@/lib/set-scores";
 import Navbar from "@/components/navbar";
+import { ShareCardModal } from "@/components/ShareCardModal";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
+import { getSeasonLabel } from "@/lib/season-label";
+import { toFileSlug } from "@/lib/share-card";
+import { createSquadPoster } from "@/lib/squad-poster";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -46,6 +50,9 @@ export default function TeamsPage() {
 
   // The API leaves `players` out until an admin publishes the squads.
   const squadsPublished = teams.some((team) => Array.isArray(team.players));
+
+  const [posterTeam, setPosterTeam] = useState<any>(null);
+  const closePoster = useCallback(() => setPosterTeam(null), []);
 
   const [selectedRecordTeam, setSelectedRecordTeam] = useState<any>(null);
   const [teamRecords, setTeamRecords] = useState<any[]>([]);
@@ -244,6 +251,17 @@ export default function TeamsPage() {
                             </p>
                           </div>
                         )}
+
+                        {team.players?.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setPosterTeam(team)}
+                            aria-label={`Get the squad poster for ${team.name}`}
+                            className="evl-gold-btn w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl"
+                          >
+                            <ImageDown className="w-5 h-5" /> Squad poster
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -253,6 +271,28 @@ export default function TeamsPage() {
           </div>
         )}
       </main>
+
+      {posterTeam && (
+        <ShareCardModal
+          title="Squad poster"
+          alt={`${posterTeam.name} squad: ${posterTeam.players
+            .map((p: any) => p.full_name)
+            .join(", ")}`}
+          fileName={`squad-${toFileSlug(posterTeam.name) || "team"}.jpg`}
+          createCard={async () =>
+            createSquadPoster({
+              teamName: posterTeam.name,
+              teamLogoUrl: posterTeam.logo_url,
+              teamColor: posterTeam.color_theme,
+              ownerName: posterTeam.owner_name,
+              isPlayingOwner: posterTeam.is_playing_owner,
+              players: posterTeam.players,
+              seasonLabel: await getSeasonLabel(),
+            })
+          }
+          onClose={closePoster}
+        />
+      )}
 
       {/* Record Modal */}
       <AnimatePresence>

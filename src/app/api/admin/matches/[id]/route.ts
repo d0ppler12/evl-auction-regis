@@ -5,7 +5,9 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { recalculateStandings } from "@/lib/standings";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { queueMatchCompletedSafely, queueMatchReminderSafely } from "@/lib/alert-queue";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
+import { parsePointLog } from "@/lib/point-log";
 
 export async function PUT(
   request: NextRequest,
@@ -35,6 +37,11 @@ export async function PUT(
       }
       // Set scores decide the sets won. Without any, the admin can still enter the totals.
       if (updates.set_scores.length > 0) Object.assign(updates, countSetsWon(updates.set_scores));
+    }
+    try {
+      if ("point_log" in body) updates.point_log = parsePointLog(body.point_log);
+    } catch (e: any) {
+      return NextResponse.json({ error: e.message }, { status: 400 });
     }
     if ("points_team_a" in body) updates.points_team_a = Number(body.points_team_a) || 0;
     if ("points_team_b" in body) updates.points_team_b = Number(body.points_team_b) || 0;
@@ -71,6 +78,11 @@ export async function PUT(
     if (wasCompleted || (updated.status === "completed" && changesResult)) {
       await recalculateStandings();
     }
+
+    if ("match_date" in body || "match_time" in body || "status" in body) {
+      await queueMatchReminderSafely(updated);
+    }
+    if (body.status === "completed") await queueMatchCompletedSafely(updated.id);
 
     revalidatePublicData();
     return NextResponse.json(updated);

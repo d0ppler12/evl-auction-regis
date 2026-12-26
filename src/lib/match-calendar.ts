@@ -28,21 +28,26 @@ const LEAGUE_MINUTES = 30;
 const KNOCKOUT_MINUTES = 60;
 
 /** Returns null until the match has both a date and a readable time (in India). */
-export function getCalendarEvent(match: CalendarMatch, siteOrigin: string): CalendarEvent | null {
+export function getMatchStart(match: Pick<CalendarMatch, "match_date" | "match_time">): Date | null {
   const time = parseMatchTime(match.match_time);
   const midnight = new Date(`${match.match_date}T00:00:00+05:30`).getTime();
   if (!time || isNaN(midnight)) return null;
+  return new Date(midnight + time.minutes * 60_000);
+}
+
+export function getCalendarEvent(match: CalendarMatch, siteOrigin: string): CalendarEvent | null {
+  const start = getMatchStart(match);
+  if (!start) return null;
 
   const isKnockout = match.match_type === "knockout";
   const round = isKnockout ? ROUND_TITLES[match.bracket_round ?? ""] : undefined;
-  const start = midnight + time.minutes * 60_000;
   const minutes = isKnockout ? KNOCKOUT_MINUTES : LEAGUE_MINUTES;
 
   return {
     title: `EVL${round ? ` ${round}` : ""}: ${match.team_a?.name ?? "TBD"} vs ${match.team_b?.name ?? "TBD"}`,
     details: `Check for schedule changes: ${siteOrigin}/fixtures`,
-    start: new Date(start),
-    end: new Date(start + minutes * 60_000),
+    start,
+    end: new Date(start.getTime() + minutes * 60_000),
   };
 }
 
