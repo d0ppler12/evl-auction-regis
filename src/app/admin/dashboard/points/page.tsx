@@ -61,7 +61,7 @@ export default function PointsManagement() {
   const handleAutoCalculate = async () => {
     if (
       !confirm(
-        "This will overwrite your manual changes with automatically calculated standings from matches. Are you sure?"
+        "This will overwrite your manual changes with standings calculated from completed league matches. Knockout matches don't count. Are you sure?"
       )
     )
       return;
@@ -84,7 +84,7 @@ export default function PointsManagement() {
             onClick={handleAutoCalculate}
             className="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-xl text-sm whitespace-nowrap transition-colors border border-slate-200 shadow-sm"
           >
-            Auto-Calculate from Matches
+            Auto-Calculate from League Matches
           </button>
           <button
             onClick={handleSave}

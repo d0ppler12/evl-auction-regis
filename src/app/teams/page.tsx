@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader } from "@/components/ui/Loader";
 import { X, Trophy, History, Gavel } from "lucide-react";
+import { formatSetScores, swapSetScores } from "@/lib/set-scores";
 import Navbar from "@/components/navbar";
 import { fetchCached, getCachedData } from "@/lib/client-cache";
 
@@ -363,6 +364,13 @@ export default function TeamsPage() {
                                 <span className="text-slate-400 text-sm">-</span>
                                 <span className="text-slate-600">{oppSets}</span>
                               </div>
+                            )}
+                            {match.status !== "scheduled" && match.set_scores?.length > 0 && (
+                              <span className="text-xs font-bold font-mono tabular-nums text-slate-600">
+                                {formatSetScores(
+                                  isTeamA ? match.set_scores : swapSetScores(match.set_scores)
+                                )}
+                              </span>
                             )}
                           </div>
                         </div>

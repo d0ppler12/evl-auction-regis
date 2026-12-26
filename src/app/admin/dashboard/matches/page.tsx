@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { CalendarDays, Plus, Pencil } from "lucide-react";
+import { CalendarDays, Plus, Pencil, X } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
+import { countSetsWon, formatSetScores, type SetScore } from "@/lib/set-scores";
 
 const emptyForm = {
   team_a_id: "",
@@ -13,6 +14,7 @@ const emptyForm = {
   status: "scheduled",
   sets_team_a: "0",
   sets_team_b: "0",
+  set_scores: [] as { a: string; b: string }[],
   match_type: "league",
   bracket_round: "",
 };
@@ -66,6 +68,10 @@ export default function MatchManagement() {
       status: match.status || "scheduled",
       sets_team_a: String(match.sets_team_a || 0),
       sets_team_b: String(match.sets_team_b || 0),
+      set_scores: (match.set_scores ?? []).map((set: SetScore) => ({
+        a: String(set.a),
+        b: String(set.b),
+      })),
       match_type: match.match_type || "league",
       bracket_round: match.bracket_round || "",
     });
@@ -76,12 +82,18 @@ export default function MatchManagement() {
 
   const handleSave = async () => {
     if (!form.team_a_id || !form.team_b_id) return alert("Select both teams");
+    const filledSets = form.set_scores.filter((set) => set.a !== "" || set.b !== "");
+    if (filledSets.some((set) => set.a === "" || set.b === "")) {
+      return alert("Enter both teams' points for each set");
+    }
+    const setScores = filledSets.map((set) => ({ a: Number(set.a), b: Number(set.b) }));
     setSaving(true);
     try {
       const payload = {
         ...form,
         sets_team_a: parseInt(form.sets_team_a),
         sets_team_b: parseInt(form.sets_team_b),
+        set_scores: setScores,
         match_type: form.match_type,
         bracket_round: form.bracket_round || null,
       };
@@ -117,6 +129,11 @@ export default function MatchManagement() {
       alert(e.message);
     }
   };
+
+  const enteredSets = form.set_scores
+    .filter((set) => set.a !== "" && set.b !== "")
+    .map((set) => ({ a: Number(set.a), b: Number(set.b) }));
+  const setsWon = enteredSets.length > 0 ? countSetsWon(enteredSets) : null;
 
   const fieldClass =
     "bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white";
@@ -212,17 +229,78 @@ export default function MatchManagement() {
             <input
               type="number"
               placeholder="Sets Team A"
-              value={form.sets_team_a}
+              aria-label="Sets won by Team A"
+              value={setsWon ? setsWon.sets_team_a : form.sets_team_a}
+              disabled={Boolean(setsWon)}
               onChange={(e) => setForm({ ...form, sets_team_a: e.target.value })}
               className={fieldClass}
             />
             <input
               type="number"
               placeholder="Sets Team B"
-              value={form.sets_team_b}
+              aria-label="Sets won by Team B"
+              value={setsWon ? setsWon.sets_team_b : form.sets_team_b}
+              disabled={Boolean(setsWon)}
               onChange={(e) => setForm({ ...form, sets_team_b: e.target.value })}
               className={fieldClass}
             />
+          </div>
+          <div className="space-y-3">
+            <p className="text-sm font-bold text-slate-700">
+              Set scores{" "}
+              <span className="font-medium text-slate-500">
+                (sets won are counted from these)
+              </span>
+            </p>
+            {form.set_scores.map((set, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <span className="w-12 shrink-0 text-sm font-bold text-slate-600">
+                  Set {index + 1}
+                </span>
+                {(["a", "b"] as const).map((team) => (
+                  <input
+                    key={team}
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder={`Team ${team.toUpperCase()}`}
+                    aria-label={`Set ${index + 1} points for Team ${team.toUpperCase()}`}
+                    value={set[team]}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        set_scores: form.set_scores.map((s, i) =>
+                          i === index ? { ...s, [team]: e.target.value } : s
+                        ),
+                      })
+                    }
+                    className={`${fieldClass} w-24 min-w-0`}
+                  />
+                ))}
+                <button
+                  type="button"
+                  aria-label={`Remove set ${index + 1}`}
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      set_scores: form.set_scores.filter((_, i) => i !== index),
+                    })
+                  }
+                  className="p-3 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                setForm({ ...form, set_scores: [...form.set_scores, { a: "", b: "" }] })
+              }
+              className="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold py-2 px-4 rounded-xl border border-slate-200"
+            >
+              <Plus className="w-4 h-4" /> Add set score
+            </button>
           </div>
           <div className="flex gap-3">
             <button
@@ -295,6 +373,11 @@ export default function MatchManagement() {
                 {(m.status === "completed" || m.status === "live") && (
                   <p className="text-lg font-mono font-black text-emerald-600 mt-1">
                     {m.sets_team_a} - {m.sets_team_b}
+                    {m.set_scores?.length > 0 && (
+                      <span className="block text-xs font-bold text-slate-600">
+                        {formatSetScores(m.set_scores)}
+                      </span>
+                    )}
                   </p>
                 )}
               </div>

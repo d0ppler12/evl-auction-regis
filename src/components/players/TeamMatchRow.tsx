@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Calendar, Clock } from "lucide-react";
 import { formatDate, formatTime } from "@/lib/format-datetime";
+import { formatSetScores, type SetScore } from "@/lib/set-scores";
 
 type MatchTeam = { id: string | null; name: string; logo_url: string | null };
 
@@ -13,6 +14,7 @@ export type TeamMatch = {
   status: string | null;
   sets_team_a: number | null;
   sets_team_b: number | null;
+  set_scores?: SetScore[] | null;
   team_a: MatchTeam | null;
   team_b: MatchTeam | null;
 };
@@ -100,6 +102,11 @@ export default function TeamMatchRow({
 
         <StatusBadge match={match} isTeamA={isTeamA} />
       </div>
+      {hasScore && Boolean(match.set_scores?.length) && (
+        <p className="mt-2 text-center text-xs font-bold font-mono tabular-nums text-slate-600">
+          {formatSetScores(match.set_scores)}
+        </p>
+      )}
       {children}
     </div>
   );

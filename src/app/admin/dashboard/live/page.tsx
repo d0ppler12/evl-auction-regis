@@ -1,32 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Radio, Plus, Minus, Send, CheckCircle2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Radio, CheckCircle2, Flag, Undo2 } from "lucide-react";
 import { usePolling } from "@/lib/use-polling";
 import { adminFetch } from "@/lib/admin-fetch";
+import { countSetsWon, swapSetScores, type SetScore } from "@/lib/set-scores";
 
 export default function LiveMatchController() {
   const [matches, setMatches] = useState<any[]>([]);
   const [liveMatchId, setLiveMatchId] = useState<string>("");
   const [loading, setLoading] = useState(true);
-  const [feedText, setFeedText] = useState("");
   const [updating, setUpdating] = useState(false);
 
+  // Edits show at once and are saved in order, so quick taps on +1 are never lost.
+  const matchesRef = useRef<any[]>([]);
+  const pendingSaves = useRef(0);
+  const saveFailed = useRef(false);
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const showMatches = (next: any[]) => {
+    matchesRef.current = next;
+    setMatches(next);
+  };
+
   const loadMatches = async () => {
+    if (pendingSaves.current > 0) return;
+    const queueAtStart = saveQueue.current;
     try {
       const data = await adminFetch<any[]>("/api/admin/matches");
-      setMatches((prev) => {
-        if (JSON.stringify(prev) === JSON.stringify(data)) return prev;
+      // A save that started meanwhile makes this answer out of date.
+      if (saveQueue.current !== queueAtStart) return;
+      if (JSON.stringify(matchesRef.current) !== JSON.stringify(data)) {
+        showMatches(data);
         const live = data.find((m) => m.status === "live");
-        if (live && !liveMatchId) {
-          setLiveMatchId(live.id);
-        }
-        return data;
-      });
+        if (live) setLiveMatchId((current) => current || live.id);
+      }
     } catch (e) {
       console.error(e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -35,60 +48,112 @@ export default function LiveMatchController() {
   usePolling(loadMatches, 10_000);
 
   const activeMatch = matches.find((m) => m.id === liveMatchId);
+  const setScores: SetScore[] = activeMatch?.set_scores ?? [];
+  // Teams change ends every set, so Team B is on the left in even sets.
+  const boardFlipped = (activeMatch?.current_set || 1) % 2 === 0;
+
+  const getLatestMatch = () => matchesRef.current.find((m) => m.id === liveMatchId);
 
   const updateMatch = async (updates: any) => {
-    if (!activeMatch) return;
+    const matchId = liveMatchId;
+    if (!matchId) return;
+
+    showMatches(matchesRef.current.map((m) => (m.id === matchId ? { ...m, ...updates } : m)));
+    pendingSaves.current += 1;
     setUpdating(true);
-    try {
-      await adminFetch(`/api/admin/matches/${activeMatch.id}`, {
+
+    const save = saveQueue.current.then(() =>
+      adminFetch(`/api/admin/matches/${matchId}`, {
         method: "PUT",
         body: JSON.stringify(updates),
-      });
-      await loadMatches();
-    } catch (e: any) {
-      alert(e.message);
+      })
+    );
+    saveQueue.current = save.catch(() => {});
+
+    let error: any = null;
+    try {
+      await save;
+    } catch (e) {
+      error = e;
+      saveFailed.current = true;
     }
-    setUpdating(false);
+    pendingSaves.current -= 1;
+    if (pendingSaves.current === 0) {
+      setUpdating(false);
+      // The screen already shows what was saved. Reload only to drop an edit that failed.
+      if (saveFailed.current) {
+        saveFailed.current = false;
+        await loadMatches();
+      }
+    }
+    if (error) alert(`Not saved: ${error.message}. Check the score before you continue.`);
   };
 
   const updatePoints = (team: "a" | "b", delta: number) => {
-    if (!activeMatch) return;
-    const currentA = activeMatch.points_team_a || 0;
-    const currentB = activeMatch.points_team_b || 0;
-
-    if (team === "a") {
-      updateMatch({ points_team_a: Math.max(0, currentA + delta) });
-    } else {
-      updateMatch({ points_team_b: Math.max(0, currentB + delta) });
-    }
+    const match = getLatestMatch();
+    if (!match) return;
+    const field = team === "a" ? "points_team_a" : "points_team_b";
+    updateMatch({ [field]: Math.max(0, (match[field] || 0) + delta) });
   };
 
-  const updateSets = (team: "a" | "b", delta: number) => {
-    if (!activeMatch) return;
-    const currentA = activeMatch.sets_team_a || 0;
-    const currentB = activeMatch.sets_team_b || 0;
+  const getRunningSet = (match: any): SetScore => ({
+    a: match.points_team_a || 0,
+    b: match.points_team_b || 0,
+  });
 
-    if (team === "a") {
-      updateMatch({ sets_team_a: Math.max(0, currentA + delta) });
-    } else {
-      updateMatch({ sets_team_b: Math.max(0, currentB + delta) });
-    }
+  /** Changes that move the running set into the finished sets. */
+  const finishSet = (match: any) => {
+    const sets = [...(match.set_scores ?? []), getRunningSet(match)];
+    return { set_scores: sets, ...countSetsWon(sets), points_team_a: 0, points_team_b: 0 };
   };
 
-  const addFeedEvent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!feedText.trim() || !activeMatch) return;
+  const endSet = () => {
+    const match = getLatestMatch();
+    if (!match) return;
+    const { a, b } = getRunningSet(match);
+    if (a === b) {
+      alert(`The score is ${a}-${b}. One team must be ahead to end the set.`);
+      return;
+    }
+    const setNumber = match.current_set || 1;
+    const winner = (a > b ? match.team_a : match.team_b)?.name;
+    if (!confirm(`End set ${setNumber}? ${winner} wins it ${Math.max(a, b)}-${Math.min(a, b)}.`)) {
+      return;
+    }
+    const changes = finishSet(match);
+    updateMatch({ ...changes, current_set: changes.set_scores.length + 1 });
+  };
 
-    const newEvent = {
-      id: Date.now().toString(),
-      text: feedText,
-      score: `${activeMatch.points_team_a || 0}-${activeMatch.points_team_b || 0}`,
-      timestamp: new Date().toISOString(),
-    };
+  const undoLastSet = () => {
+    const match = getLatestMatch();
+    const sets: SetScore[] = match?.set_scores ?? [];
+    const last = sets[sets.length - 1];
+    if (!last) return;
+    const { a, b } = getRunningSet(match);
+    const warning = a || b ? ` The current ${a}-${b} will be lost.` : "";
+    if (!confirm(`Reopen set ${sets.length} at ${last.a}-${last.b}?${warning}`)) return;
+    const remaining = sets.slice(0, -1);
+    updateMatch({
+      set_scores: remaining,
+      ...countSetsWon(remaining),
+      points_team_a: last.a,
+      points_team_b: last.b,
+      current_set: sets.length,
+    });
+  };
 
-    const currentFeed = activeMatch.live_feed || [];
-    updateMatch({ live_feed: [newEvent, ...currentFeed] });
-    setFeedText("");
+  const endMatch = () => {
+    const match = getLatestMatch();
+    if (!match) return;
+    const { a, b } = getRunningSet(match);
+    if (a !== 0 && a === b) {
+      alert(`The current set is level at ${a}-${b}. Finish it or reset it to 0-0 first.`);
+      return;
+    }
+    const changes = a !== b ? finishSet(match) : {};
+    const note = a !== b ? ` The current ${a}-${b} will be saved as the last set.` : "";
+    if (!confirm(`End this match and mark as completed?${note}`)) return;
+    updateMatch({ ...changes, status: "completed" });
   };
 
   if (loading && !matches.length) {
@@ -122,9 +187,9 @@ export default function LiveMatchController() {
           Select a match from the dropdown above to start live tracking.
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div>
           {/* Main Controller Board */}
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 relative overflow-hidden shadow-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 relative overflow-hidden shadow-sm">
             {updating && (
               <div className="absolute top-4 right-4 flex items-center gap-2 text-xs font-bold text-orange-600">
                 <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span> Syncing...
@@ -133,23 +198,9 @@ export default function LiveMatchController() {
 
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
               <div className="flex items-center gap-4 bg-amber-50 rounded-full px-6 py-2 border border-amber-200">
-                <button
-                  onClick={() =>
-                    updateMatch({ current_set: Math.max(1, (activeMatch.current_set || 1) - 1) })
-                  }
-                  className="text-slate-600 hover:text-slate-900"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
                 <span className="font-black text-amber-900 tracking-widest text-sm">
                   SET {activeMatch.current_set || 1}
                 </span>
-                <button
-                  onClick={() => updateMatch({ current_set: (activeMatch.current_set || 1) + 1 })}
-                  className="text-slate-600 hover:text-slate-900"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
               </div>
 
               <button
@@ -162,6 +213,9 @@ export default function LiveMatchController() {
                       points_team_b: activeMatch.points_team_a,
                       sets_team_a: activeMatch.sets_team_b,
                       sets_team_b: activeMatch.sets_team_a,
+                      set_scores: swapSetScores(setScores),
+                      team_a: activeMatch.team_b,
+                      team_b: activeMatch.team_a,
                     });
                   }
                 }}
@@ -183,11 +237,7 @@ export default function LiveMatchController() {
                 </button>
               ) : (
                 <button
-                  onClick={() => {
-                    if (confirm("End this match and mark as completed?")) {
-                      updateMatch({ status: "completed" });
-                    }
-                  }}
+                  onClick={endMatch}
                   className="px-6 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold uppercase tracking-wider rounded-full transition-all flex items-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" /> End Match
@@ -196,8 +246,7 @@ export default function LiveMatchController() {
             </div>
 
             {(() => {
-              const currentSet = activeMatch.current_set || 1;
-              const isEvenSet = currentSet % 2 === 0;
+              const isEvenSet = boardFlipped;
               const leftKey = isEvenSet ? "b" : "a";
               const rightKey = isEvenSet ? "a" : "b";
               const leftTeam = isEvenSet ? activeMatch.team_b : activeMatch.team_a;
@@ -226,14 +275,6 @@ export default function LiveMatchController() {
                     <div className="text-center">
                       <div className="min-h-[3.5rem] sm:min-h-0 flex items-center justify-center text-lg leading-tight sm:text-2xl font-black text-slate-900 break-words">{leftTeam?.name}</div>
                       <div className="text-sm font-bold text-slate-600">Sets Won: {leftSets || 0}</div>
-                      <div className="flex gap-2 mt-2 justify-center">
-                        <button onClick={() => updateSets(leftKey, -1)} className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <button onClick={() => updateSets(leftKey, 1)} className="p-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-emerald-700">
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
                     </div>
 
                     <div className={`w-full aspect-square max-w-[200px] rounded-3xl border-2 flex items-center justify-center relative ${leftColor}`}>
@@ -261,14 +302,6 @@ export default function LiveMatchController() {
                     <div className="text-center">
                       <div className="min-h-[3.5rem] sm:min-h-0 flex items-center justify-center text-lg leading-tight sm:text-2xl font-black text-slate-900 break-words">{rightTeam?.name}</div>
                       <div className="text-sm font-bold text-slate-600">Sets Won: {rightSets || 0}</div>
-                      <div className="flex gap-2 mt-2 justify-center">
-                        <button onClick={() => updateSets(rightKey, -1)} className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <button onClick={() => updateSets(rightKey, 1)} className="p-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-emerald-700">
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
                     </div>
 
                     <div className={`w-full aspect-square max-w-[200px] rounded-3xl border-2 flex items-center justify-center relative ${rightColor}`}>
@@ -294,61 +327,49 @@ export default function LiveMatchController() {
               );
             })()}
 
-            <div className="mt-8 flex justify-center">
+            {setScores.length > 0 && (
+              <ol className="mt-8 flex flex-wrap justify-center gap-2">
+                {setScores.map((set, index) => (
+                  <li
+                    key={index}
+                    className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center"
+                  >
+                    <span className="block text-xs font-bold text-slate-600">Set {index + 1}</span>
+                    <span className="font-mono font-black tabular-nums text-slate-900">
+                      {boardFlipped ? `${set.b}-${set.a}` : `${set.a}-${set.b}`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              {activeMatch.status === "live" && (
+                <button
+                  onClick={endSet}
+                  className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-full transition-colors flex items-center gap-2"
+                >
+                  <Flag className="w-4 h-4" /> End Set {activeMatch.current_set || 1}
+                </button>
+              )}
+              {activeMatch.status === "live" && setScores.length > 0 && (
+                <button
+                  onClick={undoLastSet}
+                  className="px-6 py-3 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-full border border-slate-300 transition-colors flex items-center gap-2"
+                >
+                  <Undo2 className="w-4 h-4" /> Undo Last Set
+                </button>
+              )}
               <button
                 onClick={() => {
                   if (confirm("Are you sure you want to reset the current set points to 0-0?")) {
                     updateMatch({ points_team_a: 0, points_team_b: 0 });
                   }
                 }}
-                className="px-6 py-2 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 text-xs font-bold rounded-full transition-colors border border-slate-200"
+                className="px-6 py-3 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 text-xs font-bold rounded-full transition-colors border border-slate-200"
               >
                 RESET SET POINTS TO 0-0
               </button>
-            </div>
-          </div>
-
-          {/* Live Feed Commentary */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col h-[600px] shadow-sm">
-            <h2 className="text-xl font-black text-slate-900 mb-4">LIVE FEED UPDATE</h2>
-
-            <form onSubmit={addFeedEvent} className="mb-6 flex gap-2">
-              <input
-                type="text"
-                value={feedText}
-                onChange={(e) => setFeedText(e.target.value)}
-                placeholder="e.g., Monster block by Aryan!"
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-orange-500 focus:bg-white"
-              />
-              <button
-                type="submit"
-                disabled={!feedText.trim() || updating}
-                className="bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white p-3 rounded-xl flex items-center justify-center transition-colors"
-              >
-                <Send className="w-5 h-5" />
-              </button>
-            </form>
-
-            <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-              {!activeMatch.live_feed?.length ? (
-                <div className="text-center text-slate-400 mt-10 text-sm">No live feed events yet.</div>
-              ) : (
-                activeMatch.live_feed.map((event: any) => (
-                  <div key={event.id} className="bg-amber-50/50 rounded-xl p-3 border border-amber-100 relative group">
-                    <button
-                      onClick={() => {
-                        const newFeed = activeMatch.live_feed.filter((e: any) => e.id !== event.id);
-                        updateMatch({ live_feed: newFeed });
-                      }}
-                      className="absolute top-2 right-2 text-xs font-bold text-rose-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      Delete
-                    </button>
-                    <div className="text-xs font-mono font-bold text-orange-700 mb-1">Score: {event.score}</div>
-                    <div className="text-sm text-slate-800">{event.text}</div>
-                  </div>
-                ))
-              )}
             </div>
           </div>
         </div>
