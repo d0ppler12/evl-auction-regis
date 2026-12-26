@@ -27,7 +27,8 @@ const loadSettings = cachePublicData(
       squads_published: false,
       auction_title: "EVL 4.0 MEGA AUCTION",
     };
-  }
+  },
+  { usesMatches: false }
 );
 
 export async function GET() {

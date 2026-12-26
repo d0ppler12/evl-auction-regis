@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq, or, sql } from "drizzle-orm";
 import { db, leagueSettings, players } from "@/db";
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
-import { toPublicPhotoUrl } from "@/lib/media-url";
 import { normalizePhone } from "@/lib/phone";
+import { LIGHT_PLAYER_PROJECTION } from "@/lib/player-db";
 
 export async function POST(req: NextRequest) {
   try {
@@ -145,16 +145,12 @@ export async function POST(req: NextRequest) {
         email: cleanEmail,
         gender: gender || null,
       })
-      .returning();
+      .returning(LIGHT_PLAYER_PROJECTION);
 
-    const { password: _password, age: _age, ...safePlayer } = inserted;
     return NextResponse.json(
       {
         message: "Registration successful!",
-        player: {
-          ...safePlayer,
-          photo_url: toPublicPhotoUrl(safePlayer.id, safePlayer.photo_url),
-        },
+        player: inserted,
       },
       { status: 201 }
     );

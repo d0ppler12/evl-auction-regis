@@ -61,7 +61,9 @@ async function queryLiveAuction() {
   };
 }
 
-const loadIdleAuction = cachePublicData("auction-live", queryLiveAuction);
+const loadIdleAuction = cachePublicData("auction-live", queryLiveAuction, {
+  usesMatches: false,
+});
 
 export async function GET(req: NextRequest) {
   try {

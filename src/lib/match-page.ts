@@ -1,4 +1,4 @@
-import { loadFixtures } from "@/lib/fixtures";
+import { loadFixtures, loadPointLog } from "@/lib/fixtures";
 import { formatRound, getSeasonRecord, loadMeetings } from "@/lib/head-to-head";
 import { loadPastSeason, loadPastSeasonNames } from "@/lib/past-seasons";
 import type { PointLog } from "@/lib/point-log";
@@ -37,7 +37,7 @@ export async function loadMatch(id: string): Promise<MatchPageMatch | null> {
   const current = (await loadFixtures()).find((match) => match.id === id);
   if (current) {
     const { team_a_id, team_b_id, ...match } = current;
-    return { ...match, season: null };
+    return { ...match, point_log: await loadPointLog(id), season: null };
   }
 
   const seasons = await Promise.all(
