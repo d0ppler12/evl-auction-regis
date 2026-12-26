@@ -20,12 +20,12 @@ const MAX_BACKOFF_MS = 5 * 60_000;
 // After this many failed checks in a row the score could be old, so hide it.
 const MAX_FAILURES = 3;
 
-/** Admin pages, video overlays, the big screen, the launch page and the live auction itself. */
+/** Admin pages, volunteer scorer links, video overlays, the big screen, the launch page and the live auction itself. */
 function isExcluded(pathname: string) {
   return (
     ["/auction", "/auction/display", "/auction-youtube", "/live-score-youtube", "/launch"].includes(
       pathname
-    ) || /^\/admin(\/|$)/.test(pathname)
+    ) || /^\/(admin|score)(\/|$)/.test(pathname)
   );
 }
 
