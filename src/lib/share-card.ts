@@ -112,21 +112,41 @@ export function drawImageContained(
   ctx.drawImage(img, centerX - w / 2, centerY - h / 2, w, h);
 }
 
+/** Draws the team's logo, or the first letter of its name when it has none. */
+export function drawTeamLogo(
+  ctx: CanvasRenderingContext2D,
+  font: string,
+  logo: HTMLImageElement | null,
+  teamName: string,
+  centerX: number,
+  centerY: number,
+  size: number
+) {
+  if (logo) {
+    drawImageContained(ctx, logo, centerX, centerY, size);
+    return;
+  }
+  ctx.fillStyle = "#EA580C";
+  ctx.font = `700 ${Math.round(size * 0.7)}px ${font}`;
+  ctx.fillText(teamName.trim().charAt(0).toUpperCase(), centerX, centerY);
+}
+
 function drawBackground(ctx: CanvasRenderingContext2D) {
-  const gradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  const { height } = ctx.canvas;
+  const gradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, height);
   gradient.addColorStop(0, "#F59E0B");
   gradient.addColorStop(0.5, "#EA580C");
   gradient.addColorStop(1, "#B91C1C");
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  ctx.fillRect(0, 0, CARD_WIDTH, height);
 
   ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
   for (const [x, w] of [[-260, 150], [40, 50], [700, 230], [1010, 60], [1180, 120]]) {
     ctx.beginPath();
     ctx.moveTo(x + 420, 0);
     ctx.lineTo(x + 420 + w, 0);
-    ctx.lineTo(x + w, CARD_HEIGHT);
-    ctx.lineTo(x, CARD_HEIGHT);
+    ctx.lineTo(x + w, height);
+    ctx.lineTo(x, height);
     ctx.closePath();
     ctx.fill();
   }
@@ -155,11 +175,11 @@ function drawFooter(ctx: CanvasRenderingContext2D, font: string) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `700 34px ${font}`;
-  ctx.fillText("ETERNIA VOLLEYBALL LEAGUE", CARD_WIDTH / 2, 1302);
+  ctx.fillText("ETERNIA VOLLEYBALL LEAGUE", CARD_WIDTH / 2, ctx.canvas.height - 48);
 }
 
 /** Draws the background, league logo, title and footer that every card has. */
-export async function startCard(title: string) {
+export async function startCard(title: string, height = CARD_HEIGHT) {
   const font = getComputedStyle(document.body).fontFamily;
   const [leagueLogo] = await Promise.all([
     loadImage("/evl-logo.png"),
@@ -168,7 +188,7 @@ export async function startCard(title: string) {
 
   const canvas = document.createElement("canvas");
   canvas.width = CARD_WIDTH;
-  canvas.height = CARD_HEIGHT;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("This browser can't draw images");
   ctx.imageSmoothingQuality = "high";
@@ -187,6 +207,14 @@ export function exportCard(canvas: HTMLCanvasElement): Promise<Blob> {
       JPEG_QUALITY
     );
   });
+}
+
+/** "2027-01-10" becomes "10 JAN 2027". */
+export function formatCardDate(date: string | null): string {
+  const [year, month, day] = (date ?? "").split("-").map(Number);
+  if (!year || !month || !day) return "";
+  const monthName = new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short" });
+  return `${day} ${monthName.toUpperCase()} ${year}`;
 }
 
 /** "Smash Titans" becomes "smash-titans". Empty when the text has no Latin letters or digits. */

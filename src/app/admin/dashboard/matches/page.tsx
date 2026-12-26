@@ -3,8 +3,13 @@
 import { useEffect, useState, useRef } from "react";
 import { CalendarDays, Plus, Pencil, X } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
+import type { PosterStanding } from "@/lib/day-results-poster";
 import { countSetsWon, formatSetScores, type SetScore } from "@/lib/set-scores";
+import DayResultsButton from "@/components/fixtures/DayResultsButton";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
+
+// Read straight from the database, so a table corrected by hand is on the poster right away.
+const loadAdminStandings = () => adminFetch<PosterStanding[]>("/api/admin/standings");
 
 const emptyForm = {
   team_a_id: "",
@@ -152,6 +157,12 @@ export default function MatchManagement() {
           <Plus className="w-4 h-4" /> Create Fixture
         </button>
       </div>
+
+      <DayResultsButton
+        matches={matches}
+        loadStandings={loadAdminStandings}
+        className="w-full sm:w-auto px-4"
+      />
 
       {showForm && (
         <div className="bg-white border border-amber-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-sm">

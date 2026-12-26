@@ -4,8 +4,9 @@ import type { SetScore } from "./set-scores";
 import {
   CARD_WIDTH,
   drawFittedText,
-  drawImageContained,
+  drawTeamLogo,
   exportCard,
+  formatCardDate,
   hexagonPath,
   loadImage,
   roundedRectPath,
@@ -50,32 +51,6 @@ function getRoundLabel({ match_type, bracket_round }: ResultMatch): string {
   return bracket_round.replace(/_/g, " ").toUpperCase();
 }
 
-/** "2027-01-10" becomes "10 JAN 2027". */
-function formatCardDate(date: string | null): string {
-  const [year, month, day] = (date ?? "").split("-").map(Number);
-  if (!year || !month || !day) return "";
-  const monthName = new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short" });
-  return `${day} ${monthName.toUpperCase()} ${year}`;
-}
-
-function drawLogo(
-  ctx: CanvasRenderingContext2D,
-  font: string,
-  logo: HTMLImageElement | null,
-  teamName: string,
-  centerX: number,
-  centerY: number,
-  size: number
-) {
-  if (logo) {
-    drawImageContained(ctx, logo, centerX, centerY, size);
-    return;
-  }
-  ctx.fillStyle = "#EA580C";
-  ctx.font = `700 ${Math.round(size * 0.7)}px ${font}`;
-  ctx.fillText(teamName.trim().charAt(0).toUpperCase(), centerX, centerY);
-}
-
 export async function createMatchResultCard(
   match: ResultMatch,
   { teamA, teamB, winner, setsA, setsB }: MatchResult,
@@ -102,7 +77,7 @@ export async function createMatchResultCard(
   ctx.shadowColor = "transparent";
   ctx.save();
   ctx.clip();
-  drawLogo(ctx, font, winner === teamA ? logoA : logoB, winner.name, centerX, logoY - 12, 400);
+  drawTeamLogo(ctx, font, winner === teamA ? logoA : logoB, winner.name, centerX, logoY - 12, 400);
   ctx.restore();
 
   // Winners stamp
@@ -151,7 +126,7 @@ export async function createMatchResultCard(
     { team: teamB, logo: logoB, x: panel.x + panel.w - 175 },
   ];
   for (const { team, logo, x } of teams) {
-    drawLogo(ctx, font, logo, team.name, x, panel.y + 88, 146);
+    drawTeamLogo(ctx, font, logo, team.name, x, panel.y + 88, 146);
     ctx.fillStyle = "#0F172A";
     drawFittedText(ctx, team.name.trim().toUpperCase(), x, panel.y + 200, {
       font,
