@@ -529,7 +529,7 @@ export default function AuctionPage() {
       </AnimatePresence>
 
       {/* Bottom Ticker */}
-      <footer className="z-20 h-11 bg-slate-900 border-t-2 border-amber-400 flex items-center overflow-hidden shrink-0 sticky bottom-0 w-full">
+      <footer className="z-20 box-content h-11 pb-[env(safe-area-inset-bottom)] bg-slate-900 border-t-2 border-amber-400 flex items-center overflow-hidden shrink-0 sticky bottom-0 w-full">
         <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-slate-900 to-transparent z-10" />
         <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-slate-900 to-transparent z-10" />
 

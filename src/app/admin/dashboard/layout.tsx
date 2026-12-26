@@ -52,7 +52,7 @@ export default function AdminDashboardLayout({
   ];
 
   return (
-    <div className="admin-console flex flex-col lg:flex-row h-screen supports-[height:100dvh]:h-[100dvh] bg-[#FFFBF5] text-slate-900 font-sans selection:bg-amber-300 overflow-hidden">
+    <div className="admin-console pb-[env(safe-area-inset-bottom)] flex flex-col lg:flex-row h-screen supports-[height:100dvh]:h-[100dvh] bg-[#FFFBF5] text-slate-900 font-sans selection:bg-amber-300 overflow-hidden">
       {/* Phone and tablet top bar */}
       <header className="lg:hidden shrink-0 h-14 px-4 flex items-center justify-between border-b border-amber-200/80 bg-white shadow-sm">
         <Link href="/admin/dashboard" className="flex items-center gap-2.5">
