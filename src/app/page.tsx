@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import LiveStream from "@/components/home/LiveStream";
 import Navbar from "@/components/navbar";
 import {
   Trophy,
@@ -17,6 +18,7 @@ import {
 import { fetchCached, getCachedData, prefetchRouteData } from "@/lib/client-cache";
 import { getScorePollDelay, usePolling } from "@/lib/use-polling";
 import { useSignedIn } from "@/lib/use-signed-in";
+import { YOUTUBE_CHANNEL_URL } from "@/lib/youtube";
 
 const formatDate = (dateString: string) => {
   if (!dateString) return "TBD";
@@ -287,7 +289,7 @@ export default function Home() {
                 </Link>
                 <button
                   onClick={() =>
-                    window.open("https://www.youtube.com/@EterniaVolleyball", "_blank")
+                    window.open(YOUTUBE_CHANNEL_URL, "_blank")
                   }
                   className="px-7 py-3.5 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 hover:border-orange-400 text-slate-900 text-sm sm:text-base font-extrabold uppercase tracking-wider shadow-sm transition-all flex items-center gap-2 hover:-translate-y-0.5"
                 >
@@ -310,7 +312,7 @@ export default function Home() {
         {/* LIVE MATCH TICKER BANNER (Crimson Header Strip) */}
         {liveMatch && (
           <section className="rounded-2xl border border-red-200 bg-white shadow-[0_14px_34px_-12px_rgba(220,38,38,0.2)] overflow-hidden">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 pr-4">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:pr-4">
               <div className="w-full md:w-auto px-5 py-3.5 bg-gradient-to-r from-red-700 via-red-600 to-orange-600 text-white flex items-center justify-center md:justify-start gap-2.5 shrink-0">
                 <Radio className="w-4 h-4 animate-pulse" />
                 <span className="text-xs sm:text-sm font-black tracking-widest uppercase">
@@ -321,7 +323,7 @@ export default function Home() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 font-display py-2 md:py-0">
+              <div className="flex items-center gap-3 sm:gap-4 font-display px-3 md:px-0 py-2 md:py-0">
                 <div className="flex items-center gap-2">
                   {liveMatch.team_a?.logo_url && (
                     <img
@@ -335,7 +337,7 @@ export default function Home() {
                   </span>
                 </div>
 
-                <div className="px-4 py-1 rounded-xl bg-amber-50 border border-amber-300 font-mono font-black text-xl text-slate-900 tabular-nums">
+                <div className="shrink-0 whitespace-nowrap px-3 sm:px-4 py-1 rounded-xl bg-amber-50 border border-amber-300 font-mono font-black text-xl text-slate-900 tabular-nums">
                   {liveMatch.points_team_a ?? 0} - {liveMatch.points_team_b ?? 0}
                 </div>
 
@@ -360,18 +362,12 @@ export default function Home() {
                 >
                   Live Score
                 </Link>
-                <button
-                  onClick={() =>
-                    window.open("https://www.youtube.com/@EterniaVolleyball", "_blank")
-                  }
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-slate-950 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" /> Watch Live
-                </button>
               </div>
             </div>
           </section>
         )}
+
+        <LiveStream isLive={Boolean(liveMatch)} />
 
         {/* 2. DASHBOARD GRID */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
