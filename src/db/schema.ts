@@ -197,6 +197,7 @@ export const leagueSettings = pgTable("league_settings", {
   registration_open: boolean("registration_open").notNull().default(true),
   auction_title: text("auction_title").notNull().default("EVL AUCTION"),
   squads_published: boolean("squads_published").notNull().default(false),
+  squad_size: integer("squad_size").notNull().default(7),
   updated_at: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
 

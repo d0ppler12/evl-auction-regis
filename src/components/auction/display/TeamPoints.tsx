@@ -5,6 +5,8 @@ export type DisplayTeam = {
   color_theme: string | null;
   pointsLeft: number;
   playerCount: number;
+  /** Null once the squad is full. */
+  maxBid: number | null;
 };
 
 export function TeamLogo({ team, className }: { team: DisplayTeam; className: string }) {
@@ -24,14 +26,17 @@ export function TeamLogo({ team, className }: { team: DisplayTeam; className: st
   );
 }
 
-const countPlayers = (n: number) => `${n} ${n === 1 ? "player" : "players"}`;
+const formatMaxBid = (maxBid: number | null) =>
+  maxBid === null ? "Squad full" : `Max bid ${maxBid.toLocaleString("en-IN")}`;
 
 /** Every team beside the player on the block. Rows share the height, so none is ever cut off. */
 export function TeamPointsPanel({
   teams,
+  squadSize,
   highlightedId,
 }: {
   teams: DisplayTeam[];
+  squadSize: number;
   highlightedId: string | null;
 }) {
   return (
@@ -50,12 +55,13 @@ export function TeamPointsPanel({
             <TeamLogo team={team} className="h-[3rem] w-[3rem]" />
             <div className="min-w-0 leading-none">
               <div className="truncate text-[0.9rem] font-bold uppercase">{team.name}</div>
-              <div className="text-[1.75rem] font-bold leading-[1.05] tabular-nums">
+              <div className="flex items-baseline gap-1.5 text-[1.75rem] font-bold leading-[1.05] tabular-nums">
                 {team.pointsLeft.toLocaleString("en-IN")}
+                <span className="text-[1rem] font-semibold text-slate-700">
+                  {team.playerCount}/{squadSize}
+                </span>
               </div>
-              <div className="text-[0.95rem] font-semibold text-slate-700">
-                {countPlayers(team.playerCount)}
-              </div>
+              <div className="whitespace-nowrap text-[0.95rem] font-bold">{formatMaxBid(team.maxBid)}</div>
             </div>
           </div>
         ))}
@@ -65,7 +71,7 @@ export function TeamPointsPanel({
 }
 
 /** The full-width version for the wait between two players. */
-export function TeamPointsBoard({ teams }: { teams: DisplayTeam[] }) {
+export function TeamPointsBoard({ teams, squadSize }: { teams: DisplayTeam[]; squadSize: number }) {
   return (
     <section className="flex h-full flex-col rounded-3xl border border-amber-200 bg-white p-6 shadow-xl">
       <h2 className="mb-4 text-[2.2rem] font-bold uppercase italic leading-none">Points left</h2>
@@ -81,8 +87,9 @@ export function TeamPointsBoard({ teams }: { teams: DisplayTeam[] }) {
               <div className="my-1 text-[2.1rem] font-bold leading-none tabular-nums">
                 {team.pointsLeft.toLocaleString("en-IN")}
               </div>
-              <div className="text-[1.1rem] font-semibold text-slate-700">
-                {countPlayers(team.playerCount)}
+              <div className="whitespace-nowrap text-[1.05rem] font-bold">{formatMaxBid(team.maxBid)}</div>
+              <div className="mt-0.5 text-[1rem] font-semibold text-slate-700">
+                {team.playerCount} of {squadSize} players
               </div>
             </div>
           </div>
