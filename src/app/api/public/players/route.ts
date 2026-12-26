@@ -97,7 +97,8 @@ const loadPlayersPage = cachePublicData(
       teams: teamRows,
       auctionState: auctionRows[0] ?? null,
     };
-  }
+  },
+  { usesMatches: false }
 );
 
 export async function GET() {

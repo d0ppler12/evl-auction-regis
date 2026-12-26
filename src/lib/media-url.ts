@@ -22,16 +22,6 @@ export function sqlPublicPhotoExpr(idCol: AnyColumn, photoCol: AnyColumn) {
  * Replaces bulky `data:image/...` base64 strings with a versioned, immutable-cached endpoint URL.
  * External URLs or local static paths are returned as-is.
  */
-export function toPublicPhotoUrl(
-  playerId: string,
-  photoUrl: string | null | undefined
-): string | null {
-  if (!photoUrl) return null;
-  if (!photoUrl.startsWith("data:image/")) return photoUrl;
-  const hash = getMediaHash(photoUrl);
-  return `/api/players/${playerId}/photo/${hash}`;
-}
-
 export function toPublicLogoUrl(
   teamId: string,
   logoUrl: string | null | undefined

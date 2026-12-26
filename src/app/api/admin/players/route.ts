@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db, players } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
-import { pickPlayerFields } from "@/lib/player-db";
+import { LIGHT_PLAYER_PROJECTION, pickPlayerFields } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     const [created] = await db
       .insert(players)
       .values(row as typeof players.$inferInsert)
-      .returning();
+      .returning(LIGHT_PLAYER_PROJECTION);
 
     revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "player_created" });

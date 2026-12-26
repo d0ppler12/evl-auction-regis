@@ -74,7 +74,8 @@ const loadTeams = cachePublicData(
       logo_url: toPublicLogoUrl(t.id, t.logo_url),
       players: playersByTeam.get(t.id) ?? [],
     }));
-  }
+  },
+  { usesMatches: false }
 );
 
 export async function GET() {

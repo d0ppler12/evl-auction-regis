@@ -5,7 +5,16 @@ import { db, matches, teams, teamStandings } from "@/db";
 export async function recalculateStandings() {
   const [allTeams, completedMatches] = await Promise.all([
     db.select({ id: teams.id }).from(teams),
-    db.select().from(matches).where(eq(matches.status, "completed")),
+    db
+      .select({
+        team_a_id: matches.team_a_id,
+        team_b_id: matches.team_b_id,
+        match_type: matches.match_type,
+        sets_team_a: matches.sets_team_a,
+        sets_team_b: matches.sets_team_b,
+      })
+      .from(matches)
+      .where(eq(matches.status, "completed")),
   ]);
 
   const standings = new Map<

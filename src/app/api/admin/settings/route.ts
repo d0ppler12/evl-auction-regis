@@ -166,7 +166,20 @@ export async function POST(req: NextRequest) {
         .select()
         .from(matches)
         .orderBy(asc(matches.match_date), asc(matches.match_time)),
-      db.select().from(players),
+      // Named columns, because every player's photo is stored in the row too.
+      db
+        .select({
+          id: players.id,
+          full_name: players.full_name,
+          jersey_number: players.jersey_number,
+          status: players.status,
+          auction_status: players.auction_status,
+          team_id: players.team_id,
+          base_price: players.base_price,
+          sold_price: players.sold_price,
+          season_history: players.season_history,
+        })
+        .from(players),
     ]);
 
     const teamMap = new Map(allTeams.map((t) => [t.id, t]));

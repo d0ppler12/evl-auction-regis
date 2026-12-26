@@ -42,7 +42,7 @@ const loadAuctionSummary = cachePublicData("auction-summary", async () => {
     teams: teamRows.map((t) => ({ ...t, logo_url: toPublicLogoUrl(t.id, t.logo_url) })),
     soldPlayers,
   };
-});
+}, { usesMatches: false });
 
 export async function GET() {
   try {

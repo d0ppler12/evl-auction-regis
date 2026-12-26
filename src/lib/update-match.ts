@@ -3,7 +3,7 @@ import { db, matches } from "@/db";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { queueMatchCompletedSafely, queueMatchReminderSafely } from "@/lib/alert-queue";
 import { parsePointLog } from "@/lib/point-log";
-import { revalidatePublicData } from "@/lib/public-cache";
+import { revalidateMatchData } from "@/lib/public-cache";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
 import { recalculateStandings } from "@/lib/standings";
 
@@ -89,6 +89,6 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
   }
   if (body.status === "completed") await queueMatchCompletedSafely(updated.id);
 
-  revalidatePublicData();
+  revalidateMatchData();
   return updated;
 }
