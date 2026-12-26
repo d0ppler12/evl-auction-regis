@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Radio, CheckCircle2, Flag, Undo2 } from "lucide-react";
+import { Radio, CheckCircle2, Flag, Undo2, Copy } from "lucide-react";
 import { usePolling } from "@/lib/use-polling";
 import { adminFetch } from "@/lib/admin-fetch";
 import { countSetsWon, swapSetScores, type SetScore } from "@/lib/set-scores";
@@ -11,6 +11,7 @@ export default function LiveMatchController() {
   const [liveMatchId, setLiveMatchId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [overlayCopied, setOverlayCopied] = useState(false);
 
   // Edits show at once and are saved in order, so quick taps on +1 are never lost.
   const matchesRef = useRef<any[]>([]);
@@ -156,6 +157,17 @@ export default function LiveMatchController() {
     updateMatch({ ...changes, status: "completed" });
   };
 
+  const copyOverlayLink = async () => {
+    const link = `${window.location.origin}/live-score-youtube`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setOverlayCopied(true);
+      window.setTimeout(() => setOverlayCopied(false), 2000);
+    } catch {
+      prompt("Copy this link:", link);
+    }
+  };
+
   if (loading && !matches.length) {
     return <div className="text-center text-slate-500 p-12 font-semibold">Loading Live Matches...</div>;
   }
@@ -180,6 +192,19 @@ export default function LiveMatchController() {
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+        <p className="text-sm font-semibold text-slate-700">
+          YouTube scoreboard: add this link as a web page or browser source in your streaming app.
+          It is see-through and appears when a match is live.
+        </p>
+        <button
+          onClick={copyOverlayLink}
+          className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-full border border-slate-200 transition-colors flex items-center gap-2"
+        >
+          <Copy className="w-4 h-4" /> {overlayCopied ? "Copied" : "Copy link"}
+        </button>
       </div>
 
       {!activeMatch ? (
