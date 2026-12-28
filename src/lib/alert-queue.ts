@@ -10,6 +10,8 @@ export type SoldAlert = {
   price: number;
   soldAt: string;
 };
+/** Not an alert: looks for finished matches in the YouTube stream. */
+export type MatchVideoSearch = { type: "video" };
 export type Alert = MatchReminder | MatchCompleted | SoldAlert;
 
 type ReminderMatch = {
@@ -71,6 +73,17 @@ async function queueSoonSafely(alert: MatchCompleted | SoldAlert) {
 /** Alerts the teams that play after the next match. Safe to call again for the same result. */
 export function queueMatchCompletedSafely(matchId: string) {
   return queueSoonSafely({ type: "completed", matchId });
+}
+
+/** Asks YouTube outside the request, so ending a match never waits for it. */
+export async function queueMatchVideoSafely() {
+  if (!process.env.YOUTUBE_API_KEY) return;
+  const search: MatchVideoSearch = { type: "video" };
+  try {
+    await send("alerts", search, { delaySeconds: UNDO_DELAY_SECONDS, retentionSeconds: 1800 });
+  } catch (err) {
+    console.error("Failed to queue the match video search:", err);
+  }
 }
 
 export function queueSoldAlertSafely(sale: Omit<SoldAlert, "type">) {

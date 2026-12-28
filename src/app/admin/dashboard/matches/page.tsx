@@ -13,6 +13,13 @@ import ShareResultButton from "@/components/fixtures/ShareResultButton";
 // Read straight from the database, so a table corrected by hand is on the poster right away.
 const loadAdminStandings = () => adminFetch<PosterStanding[]>("/api/admin/standings");
 
+const formatClock = (timestamp: string) =>
+  new Date(timestamp).toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
+
 const emptyForm = {
   team_a_id: "",
   team_b_id: "",
@@ -25,6 +32,7 @@ const emptyForm = {
   set_scores: [] as { a: string; b: string }[],
   match_type: "league",
   bracket_round: "",
+  video_url: "",
 };
 
 export default function MatchManagement() {
@@ -83,6 +91,7 @@ export default function MatchManagement() {
       })),
       match_type: match.match_type || "league",
       bracket_round: match.bracket_round || "",
+      video_url: match.video_url || "",
     });
     setShowForm(true);
     // The form opens above the list, out of view from a match further down.
@@ -105,8 +114,12 @@ export default function MatchManagement() {
     const setScores = filledSets.map((set) => ({ a: Number(set.a), b: Number(set.b) }));
     setSaving(true);
     try {
+      const { video_url, ...fields } = form;
+      const savedVideoUrl = matches.find((m) => m.id === editingId)?.video_url || "";
       const payload = {
-        ...form,
+        ...fields,
+        // Sent only when edited, so saving never removes a link found since this page loaded.
+        ...(form.status === "completed" && video_url !== savedVideoUrl && { video_url }),
         sets_team_a: parseInt(form.sets_team_a),
         sets_team_b: parseInt(form.sets_team_b),
         set_scores: setScores,
@@ -347,6 +360,24 @@ export default function MatchManagement() {
               <Plus className="w-4 h-4" /> Add set score
             </button>
           </div>
+          {editingId && form.status === "completed" && (
+            <label className="block space-y-2">
+              <span className="block text-sm font-bold text-slate-700">
+                YouTube link{" "}
+                <span className="font-medium text-slate-500">
+                  (on a computer, pause the video where the match begins, click Share and tick
+                  &quot;Start at&quot;)
+                </span>
+              </span>
+              <input
+                type="url"
+                placeholder="https://youtu.be/...?t=1234"
+                value={form.video_url}
+                onChange={(e) => setForm({ ...form, video_url: e.target.value })}
+                className={`${fieldClass} w-full`}
+              />
+            </label>
+          )}
           <div className="flex gap-3">
             <button
               onClick={handleSave}
@@ -424,6 +455,22 @@ export default function MatchManagement() {
                       </span>
                     )}
                   </p>
+                )}
+                {m.started_at && (
+                  <p className="text-xs text-slate-500 mt-1 font-medium">
+                    Started {formatClock(m.started_at)}
+                    {m.status === "completed" && m.ended_at && `, ended ${formatClock(m.ended_at)}`}
+                  </p>
+                )}
+                {m.status === "completed" && m.video_url && (
+                  <a
+                    href={m.video_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block py-1 text-xs font-bold text-orange-700 hover:underline"
+                  >
+                    Check the YouTube link
+                  </a>
                 )}
                 {m.status === "completed" && (
                   <ShareResultButton match={{ ...m, date: m.match_date }} className="mt-3 px-4" />
