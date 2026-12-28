@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Play } from "lucide-react";
 import AddToCalendarLink from "@/components/fixtures/AddToCalendarLink";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
 import HeadToHeadSection from "@/components/match/HeadToHeadSection";
@@ -191,6 +191,18 @@ export default function MatchView({
         {(isLive || (isCompleted && match.set_scores.length > 0)) && <SetTable match={match} />}
 
         <div className="mt-7 flex flex-wrap items-stretch justify-center gap-3">
+          {(isCompleted ? match.video_urls : []).map((url, index, urls) => (
+            <a
+              key={index}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-11 px-5 flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 text-sm font-bold text-white transition-colors"
+            >
+              <Play className="w-4 h-4 fill-current" aria-hidden="true" />{" "}
+              {urls.length > 1 ? `Watch part ${index + 1}` : "Watch this match"}
+            </a>
+          ))}
           <ShareMatchButton title={title} />
           {isCompleted && (
             <ShareResultButton

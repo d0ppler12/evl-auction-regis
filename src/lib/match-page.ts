@@ -1,4 +1,4 @@
-import { loadFixtures, loadPointLog } from "@/lib/fixtures";
+import { loadFixtures, loadMatchExtras } from "@/lib/fixtures";
 import { formatRound, getSeasonRecord, loadMeetings } from "@/lib/head-to-head";
 import { loadPastSeason, loadPastSeasonNames } from "@/lib/past-seasons";
 import type { PointLog } from "@/lib/point-log";
@@ -26,6 +26,8 @@ export type MatchPageMatch = {
   points_team_a: number | null;
   points_team_b: number | null;
   point_log: PointLog;
+  /** Where to watch the match on YouTube, in order: more than one when the stream restarted. */
+  video_urls: string[];
 };
 
 const MATCH_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -37,7 +39,7 @@ export async function loadMatch(id: string): Promise<MatchPageMatch | null> {
   const current = (await loadFixtures()).find((match) => match.id === id);
   if (current) {
     const { team_a_id, team_b_id, ...match } = current;
-    return { ...match, point_log: await loadPointLog(id), season: null };
+    return { ...match, ...(await loadMatchExtras(id)), season: null };
   }
 
   const seasons = await Promise.all(

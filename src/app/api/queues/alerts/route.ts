@@ -1,10 +1,11 @@
 import { handleCallback } from "@vercel/queue";
-import type { Alert } from "@/lib/alert-queue";
+import type { Alert, MatchVideoSearch } from "@/lib/alert-queue";
+import { saveMatchVideos } from "@/lib/match-video";
 import { sendAfterNextAlert, sendMatchReminder, sendSoldAlert } from "@/lib/send-alerts";
 
 export const dynamic = "force-dynamic";
 
-const handle = handleCallback<Alert>((alert) => {
+const handle = handleCallback<Alert | MatchVideoSearch>((alert) => {
   switch (alert.type) {
     case "match":
       return sendMatchReminder(alert);
@@ -12,6 +13,8 @@ const handle = handleCallback<Alert>((alert) => {
       return sendAfterNextAlert(alert);
     case "sold":
       return sendSoldAlert(alert);
+    case "video":
+      return saveMatchVideos();
   }
 });
 

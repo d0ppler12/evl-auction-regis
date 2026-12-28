@@ -1,7 +1,12 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { publishAblyEvent } from "@/lib/ably-server";
-import { queueMatchCompletedSafely, queueMatchReminderSafely } from "@/lib/alert-queue";
+import {
+  queueMatchCompletedSafely,
+  queueMatchReminderSafely,
+  queueMatchVideoSafely,
+} from "@/lib/alert-queue";
+import { parseVideoUrls } from "@/lib/match-video";
 import { parsePointLog } from "@/lib/point-log";
 import { revalidateMatchData } from "@/lib/public-cache";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
@@ -22,6 +27,28 @@ function parseOrReject<T>(parse: () => T): T {
     return parse();
   } catch (e: any) {
     throw new MatchUpdateError(e.message, 400);
+  }
+}
+
+/**
+ * Notes when the match starts and ends. The old status is read inside the update, so saving a
+ * match again, or reopening it to fix a score, keeps its start.
+ */
+function getTimeUpdates(status: unknown) {
+  switch (status) {
+    case "live":
+      return {
+        started_at: sql`CASE WHEN ${matches.status} IN ('live', 'completed') THEN ${matches.started_at} ELSE now() END`,
+      };
+    case "completed":
+      return {
+        ended_at: sql`CASE WHEN ${matches.status} = 'live' THEN now() ELSE ${matches.ended_at} END`,
+      };
+    case "scheduled":
+      // Started by mistake, so what was noted belongs to no match.
+      return { started_at: null, ended_at: null, video_urls: [] };
+    default:
+      return {};
   }
 }
 
@@ -55,6 +82,9 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
   if ("current_set" in body) updates.current_set = Number(body.current_set) || 1;
   if ("match_type" in body) updates.match_type = body.match_type;
   if ("bracket_round" in body) updates.bracket_round = body.bracket_round || null;
+  if ("video_urls" in body) {
+    updates.video_urls = parseOrReject(() => parseVideoUrls(body.video_urls));
+  }
 
   // Reopening a completed match has to take its result back out of the points table.
   const wasCompleted =
@@ -66,7 +96,7 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
 
   const [updated] = await db
     .update(matches)
-    .set(updates)
+    .set({ ...updates, ...getTimeUpdates(body.status) })
     .where(eq(matches.id, matchId))
     .returning();
 
@@ -87,7 +117,10 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
   if ("match_date" in body || "match_time" in body || "status" in body) {
     await queueMatchReminderSafely(updated);
   }
-  if (body.status === "completed") await queueMatchCompletedSafely(updated.id);
+  if (body.status === "completed") {
+    await queueMatchCompletedSafely(updated.id);
+    if (updated.started_at && updated.video_urls.length === 0) await queueMatchVideoSafely();
+  }
 
   revalidateMatchData();
   return updated;
