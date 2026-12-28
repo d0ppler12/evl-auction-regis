@@ -91,7 +91,7 @@ export default function AdminOverview() {
           <ClipboardList className="w-8 h-8 text-emerald-600 mb-2 sm:mb-4 group-hover:scale-110 transition-transform" />
           <h3 className="text-lg font-bold text-slate-900 mb-2">Review Registrations</h3>
           <p className="text-sm text-slate-600">
-            Approve or reject pending new player registrations.
+            Approve new player registrations or remove mistaken ones.
           </p>
         </Link>
         <Link

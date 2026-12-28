@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-fetch";
-import { ClipboardList, Search, CheckCircle, XCircle, Edit, Shield, User, Download, ArrowLeft } from "lucide-react";
+import { ClipboardList, Search, CheckCircle, UserMinus, Edit, Shield, User, Download, ArrowLeft } from "lucide-react";
 import { toPhotoThumbUrl } from "@/lib/photo-thumb";
 import { downloadJerseyList, selectJerseyPlayers } from "@/lib/jersey-export";
+
+/** Without a confirmed season the player has no entry this season, whatever their old status says. */
+function entryStatus(player: any): string {
+  if (!player.confirmed_season) return "not registered";
+  return ["approved", "rejected"].includes(player.status) ? player.status : "pending";
+}
 
 export default function RegistrationsManagement() {
   const [players, setPlayers] = useState<any[]>([]);
@@ -50,9 +56,19 @@ export default function RegistrationsManagement() {
     }
   };
 
-  const handleReject = async (id: string) => {
+  const handleRemoveFromSeason = async (player: any) => {
+    if (
+      !confirm(
+        `Remove ${player.full_name} from ${seasonLabel}?\n\n` +
+          "Their account and past seasons stay. Their profile will say they are not registered this season."
+      )
+    )
+      return;
+    const id = player.id;
     try {
-      const saved = await adminFetch<any>(`/api/admin/players/${id}/reject`, { method: "POST" });
+      const saved = await adminFetch<any>(`/api/admin/players/${id}/remove-from-season`, {
+        method: "POST",
+      });
       setPlayers(players.map((p) => (p.id === id ? { ...p, ...saved } : p)));
       if (selectedPlayer?.id === id) {
         setSelectedPlayer({ ...selectedPlayer, ...saved });
@@ -117,13 +133,10 @@ export default function RegistrationsManagement() {
       p.full_name?.toLowerCase().includes(q) ||
       p.phone_number?.includes(searchTerm) ||
       p.email?.toLowerCase().includes(q);
-    const playerStatus = p.status || "pending";
     const matchesStatus =
       statusFilter === "all" ||
       (statusFilter === "confirmed" && p.confirmed_season === seasonLabel) ||
-      playerStatus === statusFilter ||
-      (statusFilter === "pending" &&
-        ["pending", "pending_payment", "pending_approval"].includes(playerStatus));
+      entryStatus(p) === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -131,7 +144,7 @@ export default function RegistrationsManagement() {
     if (status === "approved") return "bg-emerald-50 text-emerald-700 border-emerald-200";
     if (status === "rejected") return "bg-rose-50 text-rose-700 border-rose-200";
     if (status === "pending") return "bg-amber-50 text-amber-800 border-amber-200";
-    return "bg-orange-50 text-orange-700 border-orange-200";
+    return "bg-slate-100 text-slate-600 border-slate-200";
   };
 
   const inputClass =
@@ -164,8 +177,8 @@ export default function RegistrationsManagement() {
             <option value="pending">Pending Approval</option>
             <option value="confirmed">{seasonLabel} Entries (All)</option>
             <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-            <option value="all">All Statuses</option>
+            <option value="not registered">Not Registered</option>
+            <option value="all">All Players</option>
           </select>
           <button
             onClick={handleDownload}
@@ -233,10 +246,10 @@ export default function RegistrationsManagement() {
                     </div>
                     <span
                       className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase border ${getStatusColor(
-                        player.status || "pending"
+                        entryStatus(player)
                       )}`}
                     >
-                      {player.status || "pending"}
+                      {entryStatus(player)}
                     </span>
                   </div>
 
@@ -286,10 +299,10 @@ export default function RegistrationsManagement() {
                 </h2>
                 <span
                   className={`px-3 py-1 rounded text-xs font-bold uppercase border ${getStatusColor(
-                    selectedPlayer.status || "pending"
+                    entryStatus(selectedPlayer)
                   )}`}
                 >
-                  {selectedPlayer.status || "pending"}
+                  {entryStatus(selectedPlayer)}
                 </span>
               </div>
               <div className="flex flex-col items-center mb-6 border-b border-slate-100 pb-6">
@@ -436,43 +449,25 @@ export default function RegistrationsManagement() {
                   </button>
                 </div>
 
-                {["pending", "pending_payment", "pending_approval"].includes(selectedPlayer.status) ||
-                !selectedPlayer.status ? (
-                  <div className="grid grid-cols-2 gap-2 lg:pt-4 lg:border-t border-slate-100">
-                    <button
-                      onClick={() => handleApprove(selectedPlayer.id)}
-                      className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
-                    >
-                      <CheckCircle className="w-4 h-4" /> Approve
-                    </button>
-                    <button
-                      onClick={() => handleReject(selectedPlayer.id)}
-                      className="bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
-                    >
-                      <XCircle className="w-4 h-4" /> Reject
-                    </button>
-                  </div>
-                ) : null}
-                {selectedPlayer.status === "approved" && (
-                  <div className="lg:pt-4 lg:border-t border-slate-100">
-                    <button
-                      onClick={() => handleReject(selectedPlayer.id)}
-                      className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
-                    >
-                      <XCircle className="w-4 h-4" /> Reject / Revoke Approval
-                    </button>
-                  </div>
-                )}
-                {selectedPlayer.status === "rejected" && (
-                  <div className="lg:pt-4 lg:border-t border-slate-100">
+                <div className="space-y-2 lg:pt-4 lg:border-t border-slate-100">
+                  {entryStatus(selectedPlayer) !== "approved" && (
                     <button
                       onClick={() => handleApprove(selectedPlayer.id)}
                       className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
                     >
-                      <CheckCircle className="w-4 h-4" /> Re-Approve
+                      <CheckCircle className="w-4 h-4" />{" "}
+                      {selectedPlayer.confirmed_season ? "Approve" : `Add to ${seasonLabel}`}
                     </button>
-                  </div>
-                )}
+                  )}
+                  {selectedPlayer.confirmed_season && (
+                    <button
+                      onClick={() => handleRemoveFromSeason(selectedPlayer)}
+                      className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
+                    >
+                      <UserMinus className="w-4 h-4" /> Remove from this season
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           ) : (
