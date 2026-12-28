@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Settings, Trophy, Save, RotateCcw, Archive } from "lucide-react";
+import { Settings, Trophy, Save, RotateCcw, Archive, RefreshCw } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { DEFAULT_SQUAD_SIZE, MAX_SQUAD_SIZE } from "@/lib/max-bid";
 
@@ -17,6 +17,7 @@ export default function SettingsManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rollingOver, setRollingOver] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
   const [auctionTitle, setAuctionTitle] = useState("EVL 4.0 MEGA AUCTION");
@@ -79,6 +80,18 @@ export default function SettingsManagement() {
       alert(err?.message || "Failed saving settings");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRefreshPastSeasons = async () => {
+    setRefreshing(true);
+    try {
+      await adminFetch("/api/admin/past-seasons/refresh", { method: "POST" });
+      alert("Past seasons refreshed! Reload the match page to see your changes.");
+    } catch (err: any) {
+      alert(err?.message || "Refresh failed");
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -369,6 +382,23 @@ export default function SettingsManagement() {
             Archived Seasons ({archives.length})
           </h2>
         </div>
+
+        {archives.length > 0 && (
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={handleRefreshPastSeasons}
+              disabled={refreshing}
+              className="min-h-11 shrink-0 px-5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-sm font-bold text-orange-700 flex items-center gap-2 transition-colors disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+              {refreshing ? "Refreshing..." : "Refresh past seasons"}
+            </button>
+            <p className="text-sm text-slate-600">
+              Press this after changing past matches in the database, such as adding YouTube links.
+            </p>
+          </div>
+        )}
 
         {archives.length === 0 ? (
           <p className="text-sm text-slate-500">No seasons archived yet.</p>
