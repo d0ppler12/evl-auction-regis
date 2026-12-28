@@ -4,6 +4,15 @@ import { db, leagueSettings, players } from "@/db";
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
 import { normalizePhone } from "@/lib/phone";
 import { LIGHT_PLAYER_PROJECTION } from "@/lib/player-db";
+import { revalidatePublicData } from "@/lib/public-cache";
+import {
+  fillPlaces,
+  getWaitlistPosition,
+  lockPlaces,
+  NEW_ENTRY,
+  REGISTRATION_FULL,
+  WAITLISTED,
+} from "@/lib/waitlist";
 
 export async function POST(req: NextRequest) {
   try {
@@ -124,9 +133,11 @@ export async function POST(req: NextRequest) {
         ? Number(jersey_number)
         : null;
 
-    const [inserted] = await db
+    const id = crypto.randomUUID();
+    const newPlayer = db
       .insert(players)
       .values({
+        id,
         full_name: String(full_name).trim(),
         phone_number: cleanPhone,
         wing_building: wing_building ? String(wing_building).trim() : null,
@@ -139,18 +150,29 @@ export async function POST(req: NextRequest) {
         previous_tournament_experience: previous_tournament_experience || null,
         photo_url: photoUrl,
         instagram_id: instagram_id ? String(instagram_id).trim() : null,
-        status: "pending",
+        ...NEW_ENTRY,
         auction_status: "unsold",
         confirmed_season: activeSeasonLabel,
         email: cleanEmail,
         gender: gender || null,
-      })
-      .returning(LIGHT_PLAYER_PROJECTION);
+      });
+    const [, , , [inserted], [places]] = await db.batch([
+      lockPlaces(),
+      newPlayer,
+      fillPlaces(),
+      db.select(LIGHT_PLAYER_PROJECTION).from(players).where(eq(players.id, id)),
+      db.select({ full: REGISTRATION_FULL }).from(leagueSettings).where(eq(leagueSettings.id, 1)),
+    ]);
+
+    const waitlisted = inserted.status === WAITLISTED;
+    // This player took the last place, so the register page has to start mentioning the waitlist.
+    if (places?.full && !waitlisted) revalidatePublicData();
 
     return NextResponse.json(
       {
         message: "Registration successful!",
         player: inserted,
+        waitlistPosition: waitlisted ? await getWaitlistPosition(id) : null,
       },
       { status: 201 }
     );

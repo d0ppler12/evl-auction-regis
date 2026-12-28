@@ -44,7 +44,9 @@ export async function POST(req: NextRequest) {
           error:
             player.status === "rejected"
               ? "Your registration was not approved."
-              : "Your registration is pending admin approval.",
+              : player.status === "waitlisted"
+                ? "You are on the waitlist for this season."
+                : "Your registration is pending admin approval.",
         },
         { status: 403 }
       );

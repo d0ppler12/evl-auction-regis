@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { invalidateCached, SESSION_URL } from "@/lib/client-cache";
 import { normalizePhone } from "@/lib/phone";
+import { WaitlistNotice, WaitlistResult } from "@/components/register/waitlist-messages";
 import { ReturningPlayerPortal } from "@/components/register/returning-player-portal";
 import {
   JERSEY_SIZE_OPTIONS,
@@ -43,6 +44,8 @@ export default function RegisterPage() {
   const [photoPreview, setPhotoPreview] = useState("");
   const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
   const [registrationOpen, setRegistrationOpen] = useState(true);
+  const [seasonFull, setSeasonFull] = useState(false);
+  const [waitlistPosition, setWaitlistPosition] = useState<number | null>(null);
 
   useEffect(() => {
     const emailParam = new URLSearchParams(window.location.search).get("email");
@@ -56,6 +59,7 @@ export default function RegisterPage() {
       .then((d) => {
         if (d?.current_season_label) setSeasonLabel(d.current_season_label);
         if (typeof d?.registration_open === "boolean") setRegistrationOpen(d.registration_open);
+        setSeasonFull(d?.registration_full === true);
       })
       .catch(() => {});
   }, []);
@@ -269,8 +273,10 @@ export default function RegisterPage() {
       });
       const data = await res.json();
       setIsSubmitting(false);
-      if (res.ok) setStep(3);
-      else alert(data.error || "Error submitting registration");
+      if (res.ok) {
+        setWaitlistPosition(data.waitlistPosition ?? null);
+        setStep(3);
+      } else alert(data.error || "Error submitting registration");
     } catch {
       setIsSubmitting(false);
       alert("Error submitting registration");
@@ -362,6 +368,8 @@ export default function RegisterPage() {
                       : `Registrations for ${seasonLabel} are closed. If you have played or registered before, enter your email to open your profile.`}
                   </p>
                 </div>
+
+                {registrationOpen && seasonFull && <WaitlistNotice seasonLabel={seasonLabel} />}
 
                 {loginError && (
                   <div
@@ -463,6 +471,7 @@ export default function RegisterPage() {
               <ReturningPlayerPortal
                 initialPlayer={returningPlayer}
                 seasonLabel={seasonLabel}
+                seasonFull={seasonFull}
                 inputClass={inputClass}
                 onResetToLogin={resetToEmailGate}
               />
@@ -833,29 +842,31 @@ export default function RegisterPage() {
 
                   <JerseySizeChart />
 
-                  {/* Cash Details Alert */}
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-left relative overflow-hidden mt-6">
-                    <div className="flex items-start gap-4">
-                      <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0 font-black">
-                        💵
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900 mb-1">
-                          CONFIRM YOUR ENTRY
-                        </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          Complete your ₹700 registration fee in cash through
-                          the EVL coordinators below:
-                          <br />
-                          Parth Thakker <br />
-                          Tanish Gupta
-                        </p>
-                        <p className="text-xs text-emerald-700 font-bold mt-2">
-                          Player profiles will be approved after payment confirmation.
-                        </p>
+                  {/* Cash Details Alert. Waitlisted players pay once they have a place. */}
+                  {!seasonFull && (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-left relative overflow-hidden mt-6">
+                      <div className="flex items-start gap-4">
+                        <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0 font-black">
+                          💵
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-slate-900 mb-1">
+                            CONFIRM YOUR ENTRY
+                          </h4>
+                          <p className="text-xs text-slate-600 leading-relaxed">
+                            Complete your ₹700 registration fee in cash through
+                            the EVL coordinators below:
+                            <br />
+                            Parth Thakker <br />
+                            Tanish Gupta
+                          </p>
+                          <p className="text-xs text-emerald-700 font-bold mt-2">
+                            Player profiles will be approved after payment confirmation.
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="flex gap-4">
                     <button
@@ -896,12 +907,18 @@ export default function RegisterPage() {
 
                   <div>
                     <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tight mb-2">
-                      REGISTRATION COMPLETE
+                      {waitlistPosition ? "YOU ARE ON THE WAITLIST" : "REGISTRATION COMPLETE"}
                     </h3>
                     <p className="text-slate-600 text-sm max-w-xs mx-auto">
-                      Your player profile has been saved successfully. To confirm
-                      your eligibility, please pay the ₹700 entry fee in cash to
-                      the EVL coordinators.
+                      {waitlistPosition ? (
+                        <WaitlistResult position={waitlistPosition} seasonLabel={seasonLabel} />
+                      ) : (
+                        <>
+                          Your player profile has been saved successfully. To confirm
+                          your eligibility, please pay the ₹700 entry fee in cash to
+                          the EVL coordinators.
+                        </>
+                      )}
                     </p>
                   </div>
 
@@ -912,12 +929,16 @@ export default function RegisterPage() {
                     <p className="text-lg font-black text-slate-900">
                       {formData.fullName}
                     </p>
-                    <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mt-3 mb-1">
-                      Payment Mode
-                    </p>
-                    <p className="text-sm font-semibold text-emerald-700">
-                      Cash Payment (Pending Verification)
-                    </p>
+                    {!waitlistPosition && (
+                      <>
+                        <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mt-3 mb-1">
+                          Payment Mode
+                        </p>
+                        <p className="text-sm font-semibold text-emerald-700">
+                          Cash Payment (Pending Verification)
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   <button

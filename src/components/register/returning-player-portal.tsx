@@ -21,12 +21,14 @@ import { invalidateCached, PLAYERS_URL } from "@/lib/client-cache";
 import { getPlayerHonors } from "@/lib/evl-honors";
 import { formatDate, formatTime } from "@/lib/format-datetime";
 import { JERSEY_SIZE_OPTIONS, JerseySizeChart } from "./jersey-size-chart";
+import { WaitlistNotice, WaitlistResult } from "./waitlist-messages";
 
 type ReturningStage = "player" | "jersey_prompt" | "jersey_edit" | "complete";
 
 interface ReturningPlayerPortalProps {
   initialPlayer: any;
   seasonLabel: string;
+  seasonFull: boolean;
   inputClass: string;
   onResetToLogin: () => void;
 }
@@ -39,6 +41,7 @@ function knownJerseySize(size?: string | null) {
 export function ReturningPlayerPortal({
   initialPlayer,
   seasonLabel,
+  seasonFull,
   inputClass,
   onResetToLogin,
 }: ReturningPlayerPortalProps) {
@@ -127,6 +130,7 @@ export function ReturningPlayerPortal({
     }
   };
 
+  const waitlisted = player?.status === "waitlisted";
   const honors = getPlayerHonors(player?.season_history, player?.previous_team?.name);
   const previousMatches: any[] = Array.isArray(player?.previous_matches)
     ? player.previous_matches
@@ -342,10 +346,14 @@ export function ReturningPlayerPortal({
               </h4>
               {player.confirmed_season === seasonLabel && (
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase shrink-0">
-                  Confirmed
+                  {waitlisted ? "Waitlisted" : "Confirmed"}
                 </span>
               )}
             </div>
+
+            {seasonFull && player.confirmed_season !== seasonLabel && (
+              <WaitlistNotice seasonLabel={seasonLabel} />
+            )}
 
             <label className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 hover:border-orange-400 px-4 py-3 cursor-pointer transition-colors">
               <input
@@ -389,7 +397,9 @@ export function ReturningPlayerPortal({
 
           <div className="space-y-1.5">
             <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-widest">
-              {seasonLabel} Entry Confirmed
+              {waitlisted
+                ? `Number ${player.waitlist_position} on the ${seasonLabel} waitlist`
+                : `${seasonLabel} Entry Confirmed`}
             </span>
             <h3 className="text-2xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">
               Do you want to edit jersey details?
@@ -563,10 +573,12 @@ export function ReturningPlayerPortal({
 
           <div>
             <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tight mb-2">
-              REGISTRATION COMPLETE
+              {waitlisted ? "YOU ARE ON THE WAITLIST" : "REGISTRATION COMPLETE"}
             </h3>
             <p className="text-slate-600 text-sm max-w-xs mx-auto">
-              {player.status === "approved" ? (
+              {waitlisted ? (
+                <WaitlistResult position={player.waitlist_position} seasonLabel={seasonLabel} />
+              ) : player.status === "approved" ? (
                 <>
                   You are officially confirmed for{" "}
                   <strong className="text-slate-900">{seasonLabel}</strong>!

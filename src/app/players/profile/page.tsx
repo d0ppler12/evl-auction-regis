@@ -74,6 +74,12 @@ export default function PlayerProfilePage() {
           title: "Ready for Auction Pool",
           text: "You are now eligible for the EVL auction and team selection process!",
         }
+      : player.status === "waitlisted"
+        ? {
+            badge: "Waitlisted",
+            title: `Number ${player.waitlist_position} on the Waitlist`,
+            text: "All places are taken right now. You move up automatically, in order of registration, when a place frees up.",
+          }
       : player.status === "rejected"
         ? {
             badge: "Not Approved",
@@ -321,7 +327,7 @@ export default function PlayerProfilePage() {
               )}
             </motion.div>
 
-            {(player.teams || (isRegistered && player.status !== "rejected")) && (
+            {(player.teams || (isRegistered && !["rejected", "waitlisted"].includes(player.status))) && (
               <MyTeamMatches team={player.teams} />
             )}
 

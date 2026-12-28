@@ -17,6 +17,8 @@ import { revalidatePastSeasons, revalidatePublicData } from "@/lib/public-cache"
 import { publishAblyEvent } from "@/lib/ably-server";
 import { MAX_SQUAD_SIZE } from "@/lib/max-bid";
 import { toPublicLogoUrl } from "@/lib/media-url";
+import { MAX_REGISTRATION_LIMIT } from "@/lib/registration-limit";
+import { fillPlaces, lockPlaces } from "@/lib/waitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -117,18 +119,32 @@ export async function PUT(req: NextRequest) {
       }
       updates.squad_size = squadSize;
     }
+    if (body.registration_limit !== undefined) {
+      const limit = Number(body.registration_limit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > MAX_REGISTRATION_LIMIT) {
+        return NextResponse.json(
+          { error: `Player limit must be a whole number from 1 to ${MAX_REGISTRATION_LIMIT}` },
+          { status: 400 }
+        );
+      }
+      updates.registration_limit = limit;
+    }
 
-    const [updated] = await db
-      .update(leagueSettings)
-      .set(updates)
-      .where(eq(leagueSettings.id, 1))
-      .returning();
+    // A higher limit opens places, which go to the players who have waited longest.
+    const [, [updated], movedUp] = await db.batch([
+      lockPlaces(),
+      db.update(leagueSettings).set(updates).where(eq(leagueSettings.id, 1)).returning(),
+      fillPlaces(),
+    ]);
 
     revalidatePublicData();
     if (updated.squad_size !== current.squad_size) {
       await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "squad_size" });
     }
-    return NextResponse.json(updated);
+    if (movedUp.length > 0) {
+      await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "waitlist_moved_up" });
+    }
+    return NextResponse.json({ ...updated, movedUp });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
@@ -286,6 +302,7 @@ export async function POST(req: NextRequest) {
               previous_sold_price: p.sold_price ?? null,
               season_history: nextHistory,
               confirmed_season: null,
+              season_registered_at: null,
               status: "pending",
               team_id: null,
               sold_price: null,
@@ -301,6 +318,7 @@ export async function POST(req: NextRequest) {
         .update(players)
         .set({
           confirmed_season: null,
+          season_registered_at: null,
           // Keep rejections, so a rejected player goes back to review if they register again.
           status: p.status === "rejected" ? "rejected" : "pending",
           team_id: null,

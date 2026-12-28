@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Settings, Trophy, Save, RotateCcw, Archive, RefreshCw } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { DEFAULT_SQUAD_SIZE, MAX_SQUAD_SIZE } from "@/lib/max-bid";
+import { DEFAULT_REGISTRATION_LIMIT, MAX_REGISTRATION_LIMIT } from "@/lib/registration-limit";
 
 function suggestNextSeason(current: string): string {
   const m = current.match(/(\d+)(?:\.(\d+))?$/);
@@ -24,6 +25,7 @@ export default function SettingsManagement() {
   const [registrationOpen, setRegistrationOpen] = useState(true);
   const [squadsPublished, setSquadsPublished] = useState(false);
   const [squadSize, setSquadSize] = useState(String(DEFAULT_SQUAD_SIZE));
+  const [registrationLimit, setRegistrationLimit] = useState(String(DEFAULT_REGISTRATION_LIMIT));
 
   const [teams, setTeams] = useState<any[]>([]);
   const [archives, setArchives] = useState<any[]>([]);
@@ -44,6 +46,7 @@ export default function SettingsManagement() {
         setRegistrationOpen(Boolean(data.settings.registration_open));
         setSquadsPublished(Boolean(data.settings.squads_published));
         setSquadSize(String(data.settings.squad_size));
+        setRegistrationLimit(String(data.settings.registration_limit));
         setCompletedSeasonName(label);
         setNextSeasonName(suggestNextSeason(label));
       }
@@ -64,7 +67,7 @@ export default function SettingsManagement() {
     e.preventDefault();
     setSaving(true);
     try {
-      await adminFetch("/api/admin/settings", {
+      const { movedUp } = await adminFetch<{ movedUp: { full_name: string }[] }>("/api/admin/settings", {
         method: "PUT",
         body: JSON.stringify({
           current_season_label: seasonLabel,
@@ -72,9 +75,15 @@ export default function SettingsManagement() {
           registration_open: registrationOpen,
           squads_published: squadsPublished,
           squad_size: Number(squadSize),
+          registration_limit: Number(registrationLimit),
         }),
       });
-      alert("Season settings updated!");
+      alert(
+        "Season settings updated!" +
+          (movedUp.length > 0
+            ? `\n\nMoved up from the waitlist: ${movedUp.map((p) => p.full_name).join(", ")}`
+            : "")
+      );
       await loadData();
     } catch (err: any) {
       alert(err?.message || "Failed saving settings");
@@ -216,6 +225,30 @@ export default function SettingsManagement() {
             <p className="mt-2 text-xs text-slate-600">
               Don&apos;t count a playing owner. Each team&apos;s maximum bid keeps back the base price
               for every place it still has to fill.
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="registration-limit"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2"
+            >
+              Player Limit This Season
+            </label>
+            <input
+              id="registration-limit"
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={MAX_REGISTRATION_LIMIT}
+              value={registrationLimit}
+              onChange={(e) => setRegistrationLimit(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
+            />
+            <p className="mt-2 text-xs text-slate-600">
+              Players who register after this many join the waitlist, first come first served. A higher
+              limit moves the first ones up. A lower limit doesn&apos;t remove anyone.
             </p>
           </div>
 
