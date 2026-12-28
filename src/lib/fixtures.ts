@@ -3,7 +3,7 @@ import { db, matches } from "@/db";
 import { toPublicLogoUrl } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
 
-/** Every match of this season. Point logs are left out: they grow with every point played. */
+/** Every match of this season. What only the match page shows is left out. */
 export const loadFixtures = cachePublicData(
   "fixtures",
   async () => {
@@ -48,11 +48,11 @@ export const loadFixtures = cachePublicData(
   }
 );
 
-/** Who won each point of one match, which only the match page shows. */
-export const loadPointLog = cachePublicData("point-log", async (matchId: string) => {
+/** Who won each point of one match and where to watch it, which only the match page shows. */
+export const loadMatchExtras = cachePublicData("match-extras", async (matchId: string) => {
   const [match] = await db
-    .select({ point_log: matches.point_log })
+    .select({ point_log: matches.point_log, video_urls: matches.video_urls })
     .from(matches)
     .where(eq(matches.id, matchId));
-  return match?.point_log ?? [];
+  return match ?? { point_log: [], video_urls: [] };
 });

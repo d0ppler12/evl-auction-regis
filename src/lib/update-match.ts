@@ -1,7 +1,12 @@
-import { eq } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { publishAblyEvent } from "@/lib/ably-server";
-import { queueMatchCompletedSafely, queueMatchReminderSafely } from "@/lib/alert-queue";
+import {
+  queueMatchCompletedSafely,
+  queueMatchReminderSafely,
+  queueMatchVideoSafely,
+} from "@/lib/alert-queue";
+import { parseVideoUrls } from "@/lib/match-video";
 import { parsePointLog } from "@/lib/point-log";
 import { revalidateMatchData } from "@/lib/public-cache";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
@@ -25,12 +30,44 @@ function parseOrReject<T>(parse: () => T): T {
   }
 }
 
+type MatchUpdates = Partial<typeof matches.$inferInsert>;
+
+/**
+ * Notes when the match starts, at its first point, and when it ends. The saved score and status
+ * are read inside the update, so reopening a match to fix a score keeps its start.
+ */
+function getTimeUpdates(updates: MatchUpdates) {
+  if (updates.status === "scheduled") {
+    // Started by mistake, so what was noted belongs to no match.
+    return { started_at: null, ended_at: null, video_urls: [] };
+  }
+
+  const times: { started_at?: SQL; ended_at?: SQL } = {};
+  if (updates.status === "completed") {
+    times.ended_at = sql`CASE WHEN ${matches.status} = 'live' THEN now() ELSE ${matches.ended_at} END`;
+  }
+  if (updates.points_team_a !== undefined || updates.points_team_b !== undefined) {
+    const pointsA = sql`coalesce(${updates.points_team_a ?? null}::int, ${matches.points_team_a}, 0)`;
+    const pointsB = sql`coalesce(${updates.points_team_b ?? null}::int, ${matches.points_team_b}, 0)`;
+    const isFirstSet = updates.set_scores?.length
+      ? sql`false`
+      : sql`${matches.set_scores} = '[]'::jsonb`;
+    // Back at 0-0, the first point was a mistake, so the next one counts instead.
+    times.started_at = sql`CASE
+      WHEN ${matches.status} <> 'live' OR NOT ${isFirstSet} THEN ${matches.started_at}
+      WHEN ${pointsA} + ${pointsB} = 0 THEN NULL
+      ELSE coalesce(${matches.started_at}, now())
+    END`;
+  }
+  return times;
+}
+
 /**
  * Saves changes to a match and updates everything that follows from them: live screens, the
  * points table, alerts and cached pages. The caller checks who may make the change.
  */
 export async function updateMatch(matchId: string, body: Record<string, any>) {
-  const updates: Partial<typeof matches.$inferInsert> = {
+  const updates: MatchUpdates = {
     updated_at: new Date().toISOString(),
   };
 
@@ -55,6 +92,9 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
   if ("current_set" in body) updates.current_set = Number(body.current_set) || 1;
   if ("match_type" in body) updates.match_type = body.match_type;
   if ("bracket_round" in body) updates.bracket_round = body.bracket_round || null;
+  if ("video_urls" in body) {
+    updates.video_urls = parseOrReject(() => parseVideoUrls(body.video_urls));
+  }
 
   // Reopening a completed match has to take its result back out of the points table.
   const wasCompleted =
@@ -66,7 +106,7 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
 
   const [updated] = await db
     .update(matches)
-    .set(updates)
+    .set({ ...updates, ...getTimeUpdates(updates) })
     .where(eq(matches.id, matchId))
     .returning();
 
@@ -87,7 +127,10 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
   if ("match_date" in body || "match_time" in body || "status" in body) {
     await queueMatchReminderSafely(updated);
   }
-  if (body.status === "completed") await queueMatchCompletedSafely(updated.id);
+  if (body.status === "completed") {
+    await queueMatchCompletedSafely(updated.id);
+    if (updated.started_at && updated.video_urls.length === 0) await queueMatchVideoSafely();
+  }
 
   revalidateMatchData();
   return updated;

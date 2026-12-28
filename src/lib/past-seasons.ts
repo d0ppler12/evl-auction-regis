@@ -26,6 +26,7 @@ export type PastSeasonMatch = {
   set_scores: SetScore[];
   venue: string | null;
   point_log: PointLog;
+  video_urls: string[];
 };
 
 export type PastSeasonSection = {
@@ -55,6 +56,7 @@ type SnapshotMatch = {
   set_scores?: SetScore[] | null;
   venue?: string | null;
   point_log?: PointLog | null;
+  video_urls?: string[] | null;
   team_a: PastSeasonTeam | null;
   team_b: PastSeasonTeam | null;
 };
@@ -124,6 +126,7 @@ function toSections(snapshot: SnapshotMatch[]): PastSeasonSection[] {
       set_scores: match.set_scores ?? [],
       venue: match.venue ?? null,
       point_log: match.point_log ?? [],
+      video_urls: match.video_urls ?? [],
     });
   }
 
