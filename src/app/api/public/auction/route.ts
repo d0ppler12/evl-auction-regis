@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { db, auctionState, leagueSettings, players, teams } from "@/db";
 import { DEFAULT_SQUAD_SIZE } from "@/lib/max-bid";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
+import { IN_THIS_AUCTION } from "@/lib/player-db";
 import { cachePublicData } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,8 @@ async function queryAuction() {
         instagram_id: players.instagram_id,
         status: players.status,
       })
-      .from(players),
+      .from(players)
+      .where(IN_THIS_AUCTION),
     db.select().from(auctionState).where(eq(auctionState.id, 1)),
     db
       .select({ squad_size: leagueSettings.squad_size })
