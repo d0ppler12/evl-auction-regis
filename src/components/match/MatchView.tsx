@@ -191,16 +191,18 @@ export default function MatchView({
         {(isLive || (isCompleted && match.set_scores.length > 0)) && <SetTable match={match} />}
 
         <div className="mt-7 flex flex-wrap items-stretch justify-center gap-3">
-          {isCompleted && match.video_url && (
+          {(isCompleted ? match.video_urls : []).map((url, index, urls) => (
             <a
-              href={match.video_url}
+              key={index}
+              href={url}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-11 px-5 flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 text-sm font-bold text-white transition-colors"
             >
-              <Play className="w-4 h-4 fill-current" aria-hidden="true" /> Watch this match
+              <Play className="w-4 h-4 fill-current" aria-hidden="true" />{" "}
+              {urls.length > 1 ? `Watch part ${index + 1}` : "Watch this match"}
             </a>
-          )}
+          ))}
           <ShareMatchButton title={title} />
           {isCompleted && (
             <ShareResultButton

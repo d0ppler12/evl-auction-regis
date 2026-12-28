@@ -227,7 +227,7 @@ export async function POST(req: NextRequest) {
         point_log: m.point_log,
         started_at: m.started_at,
         ended_at: m.ended_at,
-        video_url: m.video_url,
+        video_urls: m.video_urls,
         match_type: m.match_type,
         bracket_round: m.bracket_round,
         team_a: ta

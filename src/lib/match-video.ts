@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { revalidateMatchData } from "@/lib/public-cache";
 
@@ -9,6 +9,11 @@ const UPLOADS_PLAYLIST_ID = "UU14lEtL78Tmuam7WE2j5wAQ";
 
 // Open a little early, so nobody misses the first serve.
 const LEAD_IN_SECONDS = 10;
+
+// A stream that dropped almost at once isn't worth a button.
+const SHORTEST_PART_MS = 30_000;
+
+const MAX_VIDEOS = 6;
 
 function getVideoUrl(videoId: string, seconds: number) {
   const url = `https://www.youtube.com/watch?v=${videoId}`;
@@ -21,11 +26,7 @@ function parseVideoSeconds(value: string | null) {
   return Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s ?? 0);
 }
 
-/** Cleans a YouTube link pasted by the admin. Empty means no video. */
-export function parseVideoUrl(value: unknown): string | null {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) return null;
-
+function parseVideoUrl(text: string) {
   let url: URL | null = null;
   try {
     url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
@@ -41,6 +42,14 @@ export function parseVideoUrl(value: unknown): string | null {
         : null;
   if (!url || !id || !/^[\w-]{11}$/.test(id)) throw new Error("Paste a link to a YouTube video");
   return getVideoUrl(id, parseVideoSeconds(url.searchParams.get("t")));
+}
+
+/** Cleans the YouTube links pasted by the admin, separated by spaces or new lines. */
+export function parseVideoUrls(value: unknown): string[] {
+  if (typeof value !== "string") throw new Error("Paste a link to a YouTube video");
+  const urls = value.split(/\s+/).filter(Boolean).map(parseVideoUrl);
+  if (urls.length > MAX_VIDEOS) throw new Error(`Paste up to ${MAX_VIDEOS} links for a match`);
+  return urls;
 }
 
 export type Stream = { id: string; start: number; end: number };
@@ -77,18 +86,26 @@ async function loadStreams(): Promise<Stream[]> {
   );
 }
 
-/** Links to the stream that shows the match's start, or else to one that began during the match. */
-export function findVideoUrl(streams: Stream[], startedAt: number, endedAt: number) {
-  const stream =
-    streams.find(({ start, end }) => start <= startedAt && startedAt < end) ??
-    streams
-      .filter(({ start }) => start > startedAt && start < endedAt)
-      .sort((a, b) => a.start - b.start)[0];
-  if (!stream) return null;
+/** Links to every stream that shows part of the match, because a stream can stop and restart. */
+export function findVideoUrls(streams: Stream[], startedAt: number, endedAt: number) {
+  const parts = streams
+    .map((stream) => ({
+      ...stream,
+      shownMs: Math.min(stream.end, endedAt) - Math.max(stream.start, startedAt),
+    }))
+    .filter(({ shownMs }) => shownMs > 0)
+    .sort((a, b) => a.start - b.start);
+  const longParts = parts.filter(({ shownMs }) => shownMs >= SHORTEST_PART_MS);
 
-  const seconds = Math.floor((startedAt - stream.start) / 1000) - LEAD_IN_SECONDS;
-  return getVideoUrl(stream.id, Math.max(0, seconds));
+  return (longParts.length > 0 ? longParts : parts.slice(0, 1))
+    .slice(0, MAX_VIDEOS)
+    .map(({ id, start }) => {
+      const seconds = Math.floor((startedAt - start) / 1000) - LEAD_IN_SECONDS;
+      return getVideoUrl(id, Math.max(0, seconds));
+    });
 }
+
+const hasNoVideo = sql`${matches.video_urls} = '[]'::jsonb`;
 
 /** Finds the video of every recently finished match that has none, so a missed one is retried. */
 export async function saveMatchVideos() {
@@ -100,7 +117,7 @@ export async function saveMatchVideos() {
     .where(
       and(
         eq(matches.status, "completed"),
-        isNull(matches.video_url),
+        hasNoVideo,
         sql`${matches.started_at} > now() - interval '30 days'`
       )
     );
@@ -110,13 +127,13 @@ export async function saveMatchVideos() {
   let saved = false;
   for (const { id, started_at, ended_at } of waiting) {
     if (!started_at || !ended_at) continue;
-    const video_url = findVideoUrl(streams, Date.parse(started_at), Date.parse(ended_at));
-    if (!video_url) continue;
+    const video_urls = findVideoUrls(streams, Date.parse(started_at), Date.parse(ended_at));
+    if (video_urls.length === 0) continue;
     // A link the admin pasted meanwhile stays.
     await db
       .update(matches)
-      .set({ video_url })
-      .where(and(eq(matches.id, id), isNull(matches.video_url)));
+      .set({ video_urls })
+      .where(and(eq(matches.id, id), hasNoVideo));
     saved = true;
   }
   if (saved) revalidateMatchData();

@@ -51,8 +51,8 @@ export const loadFixtures = cachePublicData(
 /** Who won each point of one match and where to watch it, which only the match page shows. */
 export const loadMatchExtras = cachePublicData("match-extras", async (matchId: string) => {
   const [match] = await db
-    .select({ point_log: matches.point_log, video_url: matches.video_url })
+    .select({ point_log: matches.point_log, video_urls: matches.video_urls })
     .from(matches)
     .where(eq(matches.id, matchId));
-  return match ?? { point_log: [], video_url: null };
+  return match ?? { point_log: [], video_urls: [] };
 });

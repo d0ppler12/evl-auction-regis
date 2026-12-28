@@ -26,8 +26,8 @@ export type MatchPageMatch = {
   points_team_a: number | null;
   points_team_b: number | null;
   point_log: PointLog;
-  /** Opens the YouTube stream where the match begins. */
-  video_url: string | null;
+  /** Where to watch the match on YouTube, in order: more than one when the stream restarted. */
+  video_urls: string[];
 };
 
 const MATCH_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

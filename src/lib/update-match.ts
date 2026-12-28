@@ -6,7 +6,7 @@ import {
   queueMatchReminderSafely,
   queueMatchVideoSafely,
 } from "@/lib/alert-queue";
-import { parseVideoUrl } from "@/lib/match-video";
+import { parseVideoUrls } from "@/lib/match-video";
 import { parsePointLog } from "@/lib/point-log";
 import { revalidateMatchData } from "@/lib/public-cache";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
@@ -46,7 +46,7 @@ function getTimeUpdates(status: unknown) {
       };
     case "scheduled":
       // Started by mistake, so what was noted belongs to no match.
-      return { started_at: null, ended_at: null, video_url: null };
+      return { started_at: null, ended_at: null, video_urls: [] };
     default:
       return {};
   }
@@ -82,7 +82,9 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
   if ("current_set" in body) updates.current_set = Number(body.current_set) || 1;
   if ("match_type" in body) updates.match_type = body.match_type;
   if ("bracket_round" in body) updates.bracket_round = body.bracket_round || null;
-  if ("video_url" in body) updates.video_url = parseOrReject(() => parseVideoUrl(body.video_url));
+  if ("video_urls" in body) {
+    updates.video_urls = parseOrReject(() => parseVideoUrls(body.video_urls));
+  }
 
   // Reopening a completed match has to take its result back out of the points table.
   const wasCompleted =
@@ -117,7 +119,7 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
   }
   if (body.status === "completed") {
     await queueMatchCompletedSafely(updated.id);
-    if (updated.started_at && !updated.video_url) await queueMatchVideoSafely();
+    if (updated.started_at && updated.video_urls.length === 0) await queueMatchVideoSafely();
   }
 
   revalidateMatchData();

@@ -32,7 +32,7 @@ const emptyForm = {
   set_scores: [] as { a: string; b: string }[],
   match_type: "league",
   bracket_round: "",
-  video_url: "",
+  video_urls: "",
 };
 
 export default function MatchManagement() {
@@ -91,7 +91,7 @@ export default function MatchManagement() {
       })),
       match_type: match.match_type || "league",
       bracket_round: match.bracket_round || "",
-      video_url: match.video_url || "",
+      video_urls: (match.video_urls ?? []).join("\n"),
     });
     setShowForm(true);
     // The form opens above the list, out of view from a match further down.
@@ -114,12 +114,13 @@ export default function MatchManagement() {
     const setScores = filledSets.map((set) => ({ a: Number(set.a), b: Number(set.b) }));
     setSaving(true);
     try {
-      const { video_url, ...fields } = form;
-      const savedVideoUrl = matches.find((m) => m.id === editingId)?.video_url || "";
+      const { video_urls, ...fields } = form;
+      const savedVideoUrls = matches.find((m) => m.id === editingId)?.video_urls ?? [];
       const payload = {
         ...fields,
         // Sent only when edited, so saving never removes a link found since this page loaded.
-        ...(form.status === "completed" && video_url !== savedVideoUrl && { video_url }),
+        ...(form.status === "completed" &&
+          video_urls !== savedVideoUrls.join("\n") && { video_urls }),
         sets_team_a: parseInt(form.sets_team_a),
         sets_team_b: parseInt(form.sets_team_b),
         set_scores: setScores,
@@ -366,14 +367,14 @@ export default function MatchManagement() {
                 YouTube link{" "}
                 <span className="font-medium text-slate-500">
                   (on a computer, pause the video where the match begins, click Share and tick
-                  &quot;Start at&quot;)
+                  &quot;Start at&quot;. If the stream restarted, put each link on its own line)
                 </span>
               </span>
-              <input
-                type="url"
+              <textarea
+                rows={2}
                 placeholder="https://youtu.be/...?t=1234"
-                value={form.video_url}
-                onChange={(e) => setForm({ ...form, video_url: e.target.value })}
+                value={form.video_urls}
+                onChange={(e) => setForm({ ...form, video_urls: e.target.value })}
                 className={`${fieldClass} w-full`}
               />
             </label>
@@ -462,16 +463,17 @@ export default function MatchManagement() {
                     {m.status === "completed" && m.ended_at && `, ended ${formatClock(m.ended_at)}`}
                   </p>
                 )}
-                {m.status === "completed" && m.video_url && (
+                {(m.status === "completed" ? m.video_urls ?? [] : []).map((url: string, index: number) => (
                   <a
-                    href={m.video_url}
+                    key={index}
+                    href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block py-1 text-xs font-bold text-orange-700 hover:underline"
+                    className="mr-4 inline-block py-1 text-xs font-bold text-orange-700 hover:underline"
                   >
-                    Check the YouTube link
+                    Check the YouTube link{m.video_urls.length > 1 && ` (part ${index + 1})`}
                   </a>
-                )}
+                ))}
                 {m.status === "completed" && (
                   <ShareResultButton match={{ ...m, date: m.match_date }} className="mt-3 px-4" />
                 )}

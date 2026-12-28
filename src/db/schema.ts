@@ -117,8 +117,8 @@ export const matches = pgTable("matches", {
   /** When scoring started and ended. Empty for results typed in by hand. */
   started_at: timestamp("started_at", { withTimezone: true, mode: "string" }),
   ended_at: timestamp("ended_at", { withTimezone: true, mode: "string" }),
-  /** Opens the YouTube stream where the match begins. */
-  video_url: text("video_url"),
+  /** Where to watch the match on YouTube, in order: more than one when the stream restarted. */
+  video_urls: jsonb("video_urls").$type<string[]>().notNull().default([]),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
