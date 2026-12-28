@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
 import { db, matches } from "@/db";
 import { publishAblyEvent } from "@/lib/ably-server";
 import {
@@ -30,26 +30,36 @@ function parseOrReject<T>(parse: () => T): T {
   }
 }
 
+type MatchUpdates = Partial<typeof matches.$inferInsert>;
+
 /**
- * Notes when the match starts and ends. The old status is read inside the update, so saving a
- * match again, or reopening it to fix a score, keeps its start.
+ * Notes when the match starts, at its first point, and when it ends. The saved score and status
+ * are read inside the update, so reopening a match to fix a score keeps its start.
  */
-function getTimeUpdates(status: unknown) {
-  switch (status) {
-    case "live":
-      return {
-        started_at: sql`CASE WHEN ${matches.status} IN ('live', 'completed') THEN ${matches.started_at} ELSE now() END`,
-      };
-    case "completed":
-      return {
-        ended_at: sql`CASE WHEN ${matches.status} = 'live' THEN now() ELSE ${matches.ended_at} END`,
-      };
-    case "scheduled":
-      // Started by mistake, so what was noted belongs to no match.
-      return { started_at: null, ended_at: null, video_urls: [] };
-    default:
-      return {};
+function getTimeUpdates(updates: MatchUpdates) {
+  if (updates.status === "scheduled") {
+    // Started by mistake, so what was noted belongs to no match.
+    return { started_at: null, ended_at: null, video_urls: [] };
   }
+
+  const times: { started_at?: SQL; ended_at?: SQL } = {};
+  if (updates.status === "completed") {
+    times.ended_at = sql`CASE WHEN ${matches.status} = 'live' THEN now() ELSE ${matches.ended_at} END`;
+  }
+  if (updates.points_team_a !== undefined || updates.points_team_b !== undefined) {
+    const pointsA = sql`coalesce(${updates.points_team_a ?? null}::int, ${matches.points_team_a}, 0)`;
+    const pointsB = sql`coalesce(${updates.points_team_b ?? null}::int, ${matches.points_team_b}, 0)`;
+    const isFirstSet = updates.set_scores?.length
+      ? sql`false`
+      : sql`${matches.set_scores} = '[]'::jsonb`;
+    // Back at 0-0, the first point was a mistake, so the next one counts instead.
+    times.started_at = sql`CASE
+      WHEN ${matches.status} <> 'live' OR NOT ${isFirstSet} THEN ${matches.started_at}
+      WHEN ${pointsA} + ${pointsB} = 0 THEN NULL
+      ELSE coalesce(${matches.started_at}, now())
+    END`;
+  }
+  return times;
 }
 
 /**
@@ -57,7 +67,7 @@ function getTimeUpdates(status: unknown) {
  * points table, alerts and cached pages. The caller checks who may make the change.
  */
 export async function updateMatch(matchId: string, body: Record<string, any>) {
-  const updates: Partial<typeof matches.$inferInsert> = {
+  const updates: MatchUpdates = {
     updated_at: new Date().toISOString(),
   };
 
@@ -96,7 +106,7 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
 
   const [updated] = await db
     .update(matches)
-    .set({ ...updates, ...getTimeUpdates(body.status) })
+    .set({ ...updates, ...getTimeUpdates(updates) })
     .where(eq(matches.id, matchId))
     .returning();
 

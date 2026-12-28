@@ -7,8 +7,8 @@ const API_URL = "https://www.googleapis.com/youtube/v3";
 /** Every public video and stream of youtube.com/@EterniaVolleyball. */
 const UPLOADS_PLAYLIST_ID = "UU14lEtL78Tmuam7WE2j5wAQ";
 
-// Open a little early, so nobody misses the first serve.
-const LEAD_IN_SECONDS = 10;
+// A match's start is its first point, so open early enough to show the teams and the first serve.
+const LEAD_IN_SECONDS = 60;
 
 // A stream that dropped almost at once isn't worth a button.
 const SHORTEST_PART_MS = 30_000;
