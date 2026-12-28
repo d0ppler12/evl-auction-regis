@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { db, auctionOrder, auctionState, bids, leagueSettings, players, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { DEFAULT_SQUAD_SIZE } from "@/lib/max-bid";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { queueSoldAlertSafely } from "@/lib/alert-queue";
+import { IN_THIS_AUCTION } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
@@ -32,7 +33,7 @@ export async function GET() {
 
   try {
     const [playerRows, teamRows, existingStates, settingsRows] = await Promise.all([
-      db.select(PUBLIC_PLAYER_PROJECTION).from(players),
+      db.select(PUBLIC_PLAYER_PROJECTION).from(players).where(IN_THIS_AUCTION),
       db
         .select({
           id: teams.id,
@@ -149,21 +150,25 @@ export async function POST(req: NextRequest) {
     if (action === "set_player") {
       const playerId = body.player_id;
 
+      // An auction page left open can still list a player who was since removed from the season.
+      const [player] = await db
+        .update(players)
+        .set({ auction_status: "in_auction" })
+        .where(and(eq(players.id, playerId), IN_THIS_AUCTION))
+        .returning(PUBLIC_PLAYER_PROJECTION);
+
+      if (!player) {
+        return NextResponse.json(
+          { error: "This player isn't registered for this season" },
+          { status: 404 }
+        );
+      }
+
       // Return any previously live player that wasn't sold back to 'unsold'
       await db
         .update(players)
         .set({ auction_status: "unsold" })
-        .where(eq(players.auction_status, "in_auction"));
-
-      const [player] = await db
-        .update(players)
-        .set({ auction_status: "in_auction" })
-        .where(eq(players.id, playerId))
-        .returning(PUBLIC_PLAYER_PROJECTION);
-
-      if (!player) {
-        return NextResponse.json({ error: "Player not found" }, { status: 404 });
-      }
+        .where(and(eq(players.auction_status, "in_auction"), ne(players.id, player.id)));
 
       const [updatedState] = await db
         .update(auctionState)
@@ -466,7 +471,7 @@ export async function POST(req: NextRequest) {
         id: players.id,
         status: players.status,
         auction_status: players.auction_status,
-      }).from(players);
+      }).from(players).where(IN_THIS_AUCTION);
 
       const unsoldApproved = allPlayers.filter(
         (p) => p.status === "approved" && (p.auction_status === "unsold" || !p.auction_status)
