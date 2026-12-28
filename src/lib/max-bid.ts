@@ -1,8 +1,8 @@
+import { DEFAULT_BASE_PRICE } from "./base-price";
+
 /** Used when the league has no saved settings yet. */
 export const DEFAULT_SQUAD_SIZE = 7;
 export const MAX_SQUAD_SIZE = 30;
-
-const FALLBACK_BASE_PRICE = 1000;
 
 type AuctionPlayer = {
   team_id?: string | null;
@@ -30,10 +30,10 @@ export function getTeamLimits(
   let lowestBasePrice = Infinity;
   for (const { team_id, auction_status, base_price } of players) {
     if (auction_status === "sold" && team_id) counts.set(team_id, (counts.get(team_id) ?? 0) + 1);
-    // Players still waiting for approval have a base price of 0.
+    // A base price of 0 would leave nothing to reserve for the other places.
     if (base_price && base_price > 0) lowestBasePrice = Math.min(lowestBasePrice, base_price);
   }
-  const reserve = Number.isFinite(lowestBasePrice) ? lowestBasePrice : FALLBACK_BASE_PRICE;
+  const reserve = Number.isFinite(lowestBasePrice) ? lowestBasePrice : DEFAULT_BASE_PRICE;
 
   return new Map(
     teams.map((team) => {
