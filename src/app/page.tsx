@@ -237,7 +237,7 @@ export default function Home() {
                     <Flame className="w-3.5 h-3.5 fill-current" /> {seasonLabel} · ARENA EDITION
                   </span>
                   <span className="px-3 py-1 rounded-full bg-white border border-amber-200 text-slate-800 text-xs font-extrabold tracking-widest uppercase shadow-xs">
-                    Eternia Premier League
+                    Eternia Volleyball League
                   </span>
                 </div>
               </div>
