@@ -1,5 +1,5 @@
-import { eq, getTableColumns } from "drizzle-orm";
-import { db, players } from "@/db";
+import { and, eq, getTableColumns, isNotNull, or, sql } from "drizzle-orm";
+import { db, leagueSettings, players } from "@/db";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
 
 const { photo_url: _photo, password: _password, age: _age, ...lightColumns } = getTableColumns(players);
@@ -9,6 +9,19 @@ export const LIGHT_PLAYER_PROJECTION = {
   ...lightColumns,
   photo_url: sqlPublicPhotoExpr(players.id, players.photo_url),
 };
+
+/** The current season's name, read inside the query that uses it. */
+export const CURRENT_SEASON_LABEL = sql<string>`(select ${leagueSettings.current_season_label} from ${leagueSettings} where ${leagueSettings.id} = 1)`;
+
+/**
+ * Players in this season's auction: approved with an entry this season, or already in a team or on
+ * the block. A season rollover clears confirmed_season, so past players have none until they register.
+ */
+export const IN_THIS_AUCTION = or(
+  and(eq(players.status, "approved"), isNotNull(players.confirmed_season)),
+  isNotNull(players.team_id),
+  eq(players.auction_status, "in_auction")
+);
 
 export const PLAYER_FIELDS = [
   "full_name",

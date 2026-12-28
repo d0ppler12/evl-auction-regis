@@ -9,6 +9,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import { DEFAULT_BASE_PRICE } from "../lib/base-price";
 import type { PointLog } from "@/lib/point-log";
 import type { SetScore } from "@/lib/set-scores";
 
@@ -40,7 +41,7 @@ export const players = pgTable("players", {
   previous_tournament_experience: text("previous_tournament_experience"),
   photo_url: text("photo_url"),
   instagram_id: text("instagram_id"),
-  base_price: integer("base_price").default(0),
+  base_price: integer("base_price").default(DEFAULT_BASE_PRICE),
   status: text("status").default("pending_approval"),
   auction_status: text("auction_status").default("unsold"),
   team_id: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),

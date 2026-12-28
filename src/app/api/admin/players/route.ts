@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db, players } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
-import { LIGHT_PLAYER_PROJECTION, pickPlayerFields } from "@/lib/player-db";
+import { CURRENT_SEASON_LABEL, LIGHT_PLAYER_PROJECTION, pickPlayerFields } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
@@ -57,6 +57,9 @@ export async function POST(request: NextRequest) {
     if (!row.full_name) {
       return NextResponse.json({ error: "full_name is required" }, { status: 400 });
     }
+
+    // Without a season the new player would be missing from the auction and the Players page.
+    row.confirmed_season ??= CURRENT_SEASON_LABEL;
 
     const [created] = await db
       .insert(players)

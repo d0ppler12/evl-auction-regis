@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { UserPlus, Plus } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
+import { DEFAULT_BASE_PRICE } from "@/lib/base-price";
 
 const emptyForm = {
   full_name: "",
@@ -11,7 +12,7 @@ const emptyForm = {
   jersey_name: "",
   jersey_size: "M",
   jersey_number: "",
-  base_price: "0",
+  base_price: String(DEFAULT_BASE_PRICE),
   status: "approved",
 };
 
@@ -43,7 +44,7 @@ export default function PlayerManagement() {
       const payload = {
         ...form,
         jersey_number: form.jersey_number ? parseInt(form.jersey_number) : null,
-        base_price: parseInt(form.base_price) ?? 0,
+        base_price: form.base_price === "" ? DEFAULT_BASE_PRICE : parseInt(form.base_price),
       };
 
       if (editingId) {
