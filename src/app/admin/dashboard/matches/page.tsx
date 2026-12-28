@@ -6,6 +6,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import type { PosterStanding } from "@/lib/day-results-poster";
 import { formatDate, formatTime } from "@/lib/format-datetime";
 import { countSetsWon, formatSetScores, type SetScore } from "@/lib/set-scores";
+import { getVideoButtons } from "@/lib/video-links";
 import ClockTimeField from "@/components/fixtures/ClockTimeField";
 import DayResultsButton from "@/components/fixtures/DayResultsButton";
 import ShareResultButton from "@/components/fixtures/ShareResultButton";
@@ -364,10 +365,11 @@ export default function MatchManagement() {
           {editingId && form.status === "completed" && (
             <label className="block space-y-2">
               <span className="block text-sm font-bold text-slate-700">
-                YouTube link{" "}
+                YouTube links{" "}
                 <span className="font-medium text-slate-500">
-                  (on a computer, pause the video where the match begins, click Share and tick
-                  &quot;Start at&quot;. If the stream restarted, put each link on its own line)
+                  (one on each line. For the live stream, pause where the match begins, click Share on a
+                  computer and tick &quot;Start at&quot;. For highlights, paste the link without a
+                  start time)
                 </span>
               </span>
               <textarea
@@ -463,15 +465,15 @@ export default function MatchManagement() {
                     {m.status === "completed" && m.ended_at && `, ended ${formatClock(m.ended_at)}`}
                   </p>
                 )}
-                {(m.status === "completed" ? m.video_urls ?? [] : []).map((url: string, index: number) => (
+                {getVideoButtons(m.status === "completed" ? m.video_urls ?? [] : []).map(({ url, label }) => (
                   <a
-                    key={index}
+                    key={label}
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mr-4 inline-block py-1 text-xs font-bold text-orange-700 hover:underline"
                   >
-                    Check the YouTube link{m.video_urls.length > 1 && ` (part ${index + 1})`}
+                    {label}
                   </a>
                 ))}
                 {m.status === "completed" && (
