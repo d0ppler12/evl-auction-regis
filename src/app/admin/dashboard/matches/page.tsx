@@ -459,7 +459,7 @@ export default function MatchManagement() {
                 )}
                 {m.started_at && (
                   <p className="text-xs text-slate-500 mt-1 font-medium">
-                    Started {formatClock(m.started_at)}
+                    First point {formatClock(m.started_at)}
                     {m.status === "completed" && m.ended_at && `, ended ${formatClock(m.ended_at)}`}
                   </p>
                 )}

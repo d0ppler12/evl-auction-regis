@@ -52,7 +52,6 @@ export async function POST(request: NextRequest) {
         match_time: body.match_time || null,
         venue: body.venue || "Eternia Arena",
         status: body.status || "scheduled",
-        started_at: body.status === "live" ? new Date().toISOString() : null,
         match_type: body.match_type || "league",
         bracket_round: body.bracket_round || null,
         set_scores: setScores,

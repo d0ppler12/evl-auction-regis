@@ -114,7 +114,7 @@ export const matches = pgTable("matches", {
   point_log: jsonb("point_log").$type<PointLog>().notNull().default([]),
   match_type: text("match_type").default("league"),
   bracket_round: text("bracket_round"),
-  /** When scoring started and ended. Empty for results typed in by hand. */
+  /** When the first point was scored and when the match ended. Empty for results typed in by hand. */
   started_at: timestamp("started_at", { withTimezone: true, mode: "string" }),
   ended_at: timestamp("ended_at", { withTimezone: true, mode: "string" }),
   /** Where to watch the match on YouTube, in order: more than one when the stream restarted. */
