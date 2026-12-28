@@ -15,9 +15,10 @@ const SHORTEST_PART_MS = 30_000;
 
 const MAX_VIDEOS = 6;
 
-function getVideoUrl(videoId: string, seconds: number) {
-  const url = `https://www.youtube.com/watch?v=${videoId}`;
-  return seconds > 0 ? `${url}&t=${seconds}s` : url;
+/** Links to streams keep YouTube's /live/ address, which tells them apart from highlights. */
+function getVideoUrl(videoId: string, seconds: number, isStream: boolean) {
+  const url = `https://www.youtube.com/${isStream ? "live/" : "watch?v="}${videoId}`;
+  return seconds > 0 ? `${url}${isStream ? "?" : "&"}t=${seconds}` : url;
 }
 
 /** Reads the times YouTube puts in links: "754", "754s" or "1h2m3s". */
@@ -34,14 +35,15 @@ function parseVideoUrl(text: string) {
     // Reported below with every other bad link.
   }
   const host = url?.hostname.replace(/^(www|m)\./, "");
+  const streamId = host === "youtube.com" ? url?.pathname.match(/^\/live\/([^/]+)/)?.[1] : null;
   const id =
     host === "youtu.be"
       ? url?.pathname.slice(1)
       : host === "youtube.com"
-        ? url?.searchParams.get("v") ?? url?.pathname.match(/^\/live\/([^/]+)/)?.[1]
+        ? streamId ?? url?.searchParams.get("v")
         : null;
   if (!url || !id || !/^[\w-]{11}$/.test(id)) throw new Error("Paste a link to a YouTube video");
-  return getVideoUrl(id, parseVideoSeconds(url.searchParams.get("t")));
+  return getVideoUrl(id, parseVideoSeconds(url.searchParams.get("t")), Boolean(streamId));
 }
 
 /** Cleans the YouTube links pasted by the admin, separated by spaces or new lines. */
@@ -101,7 +103,7 @@ export function findVideoUrls(streams: Stream[], startedAt: number, endedAt: num
     .slice(0, MAX_VIDEOS)
     .map(({ id, start }) => {
       const seconds = Math.floor((startedAt - start) / 1000) - LEAD_IN_SECONDS;
-      return getVideoUrl(id, Math.max(0, seconds));
+      return getVideoUrl(id, Math.max(0, seconds), true);
     });
 }
 

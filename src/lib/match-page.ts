@@ -26,7 +26,7 @@ export type MatchPageMatch = {
   points_team_a: number | null;
   points_team_b: number | null;
   point_log: PointLog;
-  /** Where to watch the match on YouTube, in order: more than one when the stream restarted. */
+  /** Where to watch the match on YouTube: each part of its live stream, then any highlights. */
   video_urls: string[];
 };
 
