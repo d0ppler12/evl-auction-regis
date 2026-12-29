@@ -9,6 +9,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Hash,
   History,
@@ -301,9 +302,13 @@ export function ReturningPlayerPortal({
                   const setsB = m.sets_team_b ?? 0;
                   const isWin = isCompleted && (isTeamA ? setsA > setsB : setsB > setsA);
                   return (
-                    <div
+                    // A new tab, because leaving this page would lose the unfinished registration.
+                    <Link
                       key={m.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs"
+                      href={`/match/${m.id}`}
+                      prefetch={false}
+                      target="_blank"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 px-3.5 py-2 text-xs transition-colors"
                     >
                       <div className="font-bold text-slate-800 truncate">
                         {m.team_a?.name || "Team A"}{" "}
@@ -330,8 +335,9 @@ export function ReturningPlayerPortal({
                             {isWin ? "WON" : "LOST"} · {setsA}-{setsB}
                           </span>
                         )}
+                        <ChevronRight className="w-4 h-4 shrink-0 text-orange-600 ml-auto" />
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>

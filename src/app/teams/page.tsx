@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader } from "@/components/ui/Loader";
-import { X, Trophy, History, Gavel, ImageDown } from "lucide-react";
+import { X, Trophy, History, Gavel, ImageDown, ChevronRight } from "lucide-react";
 import { formatSetScores, swapSetScores } from "@/lib/set-scores";
 import Navbar from "@/components/navbar";
 import { ShareCardModal } from "@/components/ShareCardModal";
@@ -369,8 +369,13 @@ export default function TeamsPage() {
                       }
 
                       return (
-                        <div key={match.id} className={`flex items-center justify-between p-4 rounded-2xl border shadow-sm ${resultClass}`}>
-                          <div className="flex flex-col gap-1">
+                        <Link
+                          key={match.id}
+                          href={`/match/${match.id}`}
+                          prefetch={false}
+                          className={`flex items-center gap-3 p-4 rounded-2xl border shadow-sm hover:border-orange-400 transition-colors ${resultClass}`}
+                        >
+                          <div className="flex flex-1 min-w-0 flex-col gap-1">
                             <span className="text-[10px] font-bold tracking-widest text-slate-500 uppercase">
                               {formatDate(match.match_date)} {match.match_time && `• ${formatTime(match.match_time)}`}
                             </span>
@@ -413,7 +418,8 @@ export default function TeamsPage() {
                               </span>
                             )}
                           </div>
-                        </div>
+                          <ChevronRight className="w-5 h-5 shrink-0 text-orange-600" />
+                        </Link>
                       );
                     })}
                   </div>

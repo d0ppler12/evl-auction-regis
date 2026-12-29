@@ -144,7 +144,7 @@ export default function YouTubeAuctionOverlay() {
 
   let cardKey = "points-left";
   let card: ReactNode = (
-    <PointsLeftBoard teams={teams} teamLimits={teamLimits} squadSize={squadSize} />
+    <PointsLeftBoard teams={teams} teamLimits={teamLimits} />
   );
 
   if (shownResult?.type === "unsold") {
