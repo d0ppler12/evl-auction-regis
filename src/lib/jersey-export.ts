@@ -44,10 +44,14 @@ function statusLabel(status?: string | null) {
   return status === "approved" ? "Approved" : "Pending approval";
 }
 
-/** Everyone playing this season, except rejected registrations, sorted by team and then name. */
+/** Everyone with a place this season, so nobody rejected or waitlisted, sorted by team and then name. */
 export function selectJerseyPlayers<T extends JerseyExportPlayer>(players: T[], seasonLabel: string): T[] {
   return players
-    .filter((p) => p.status !== "rejected" && (p.confirmed_season === seasonLabel || p.team_id))
+    .filter(
+      (p) =>
+        p.team_id ||
+        (p.confirmed_season === seasonLabel && p.status !== "rejected" && p.status !== "waitlisted")
+    )
     .sort((a, b) => {
       const aTeam = teamName(a);
       const bTeam = teamName(b);

@@ -5,6 +5,7 @@ import { db, leagueSettings, players } from "@/db";
 import { verifyToken } from "@/lib/auth-utils";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { getPlayerProfileById } from "@/lib/player-profile";
+import { registerForSeason } from "@/lib/waitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -44,10 +45,6 @@ export async function POST(req: NextRequest) {
       db
         .select({
           id: players.id,
-          confirmed_season: players.confirmed_season,
-          status: players.status,
-          previous_team_id: players.previous_team_id,
-          season_history: players.season_history,
         })
         .from(players)
         .where(eq(players.id, playerId)),
@@ -68,29 +65,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Player not found" }, { status: 404 });
     }
 
-    const isFirstSeasonConfirm = existingPlayer.confirmed_season !== activeSeasonLabel;
-    const playedBefore =
-      existingPlayer.previous_team_id !== null ||
-      (existingPlayer.season_history?.length ?? 0) > 0;
-    // Returning players skip admin review, unless an admin has rejected them.
-    // Status only changes on the first confirmation, so repeating it can't undo a rejection.
-    const seasonConfirmation = {
-      confirmed_season: activeSeasonLabel,
-      ...(isFirstSeasonConfirm
-        ? {
-            status:
-              playedBefore && existingPlayer.status !== "rejected" ? "approved" : "pending",
-          }
-        : {}),
-    };
     const body = await req.json();
     const action = body?.action;
 
     if (action === "confirm") {
-      await db
-        .update(players)
-        .set(seasonConfirmation)
-        .where(eq(players.id, playerId));
+      await registerForSeason(playerId, activeSeasonLabel);
 
       revalidatePublicData();
       const profile = await getPlayerProfileById(playerId);
@@ -144,9 +123,9 @@ export async function POST(req: NextRequest) {
           jersey_name: jerseyNameRaw.toUpperCase(),
           jersey_size: jerseySizeRaw,
           jersey_number: Math.trunc(parsedNumber),
-          ...seasonConfirmation,
         })
         .where(eq(players.id, playerId));
+      await registerForSeason(playerId, activeSeasonLabel);
 
       revalidatePublicData();
       const profile = await getPlayerProfileById(playerId);

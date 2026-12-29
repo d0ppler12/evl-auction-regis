@@ -9,7 +9,15 @@ import { downloadJerseyList, selectJerseyPlayers } from "@/lib/jersey-export";
 /** Without a confirmed season the player has no entry this season, whatever their old status says. */
 function entryStatus(player: any): string {
   if (!player.confirmed_season) return "not registered";
-  return ["approved", "rejected"].includes(player.status) ? player.status : "pending";
+  return ["approved", "rejected", "waitlisted"].includes(player.status) ? player.status : "pending";
+}
+
+/** Same order as the server uses to give out free places. */
+function byRegistrationTime(a: any, b: any): number {
+  return (
+    Date.parse(a.season_registered_at) - Date.parse(b.season_registered_at) ||
+    Date.parse(a.created_at) - Date.parse(b.created_at)
+  );
 }
 
 export default function RegistrationsManagement() {
@@ -18,16 +26,18 @@ export default function RegistrationsManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
   const [seasonLabel, setSeasonLabel] = useState("EVL 4.0");
+  const [registrationLimit, setRegistrationLimit] = useState<number | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<any>(null);
   const [editData, setEditData] = useState<any>({});
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     fetchPlayers();
-    fetch("/api/public/settings")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.current_season_label) setSeasonLabel(d.current_season_label);
+    // Not the public settings, which can be a few minutes old after the limit changes.
+    adminFetch<any>("/api/admin/settings")
+      .then(({ settings }) => {
+        setSeasonLabel(settings.current_season_label);
+        setRegistrationLimit(settings.registration_limit);
       })
       .catch(() => {});
   }, []);
@@ -51,6 +61,9 @@ export default function RegistrationsManagement() {
         setSelectedPlayer({ ...selectedPlayer, ...saved });
         setEditData(saved);
       }
+      if (saved.status === "waitlisted") {
+        alert(`${seasonLabel} is full, so ${saved.full_name} joined the waitlist.`);
+      }
     } catch (e: any) {
       alert(e.message);
     }
@@ -66,13 +79,19 @@ export default function RegistrationsManagement() {
       return;
     const id = player.id;
     try {
-      const saved = await adminFetch<any>(`/api/admin/players/${id}/remove-from-season`, {
-        method: "POST",
-      });
-      setPlayers(players.map((p) => (p.id === id ? { ...p, ...saved } : p)));
+      const { player: saved, movedUp } = await adminFetch<any>(
+        `/api/admin/players/${id}/remove-from-season`,
+        { method: "POST" }
+      );
       if (selectedPlayer?.id === id) {
         setSelectedPlayer({ ...selectedPlayer, ...saved });
         setEditData(saved);
+      }
+      if (movedUp.length > 0) {
+        setPlayers(await adminFetch<any[]>("/api/admin/players"));
+        alert(`Moved up from the waitlist: ${movedUp.map((p: any) => p.full_name).join(", ")}`);
+      } else {
+        setPlayers(players.map((p) => (p.id === id ? { ...p, ...saved } : p)));
       }
     } catch (e: any) {
       alert(e.message);
@@ -140,9 +159,24 @@ export default function RegistrationsManagement() {
     return matchesSearch && matchesStatus;
   });
 
+  const waitlist = players.filter((p) => entryStatus(p) === "waitlisted").sort(byRegistrationTime);
+  const placesTaken = players.filter(
+    (p) => p.team_id || ["approved", "pending"].includes(entryStatus(p))
+  ).length;
+  if (statusFilter === "waitlisted") filteredPlayers.sort(byRegistrationTime);
+
+  /** Waitlisted players also show their place in line. */
+  const statusLabel = (player: any) => {
+    const status = entryStatus(player);
+    return status === "waitlisted"
+      ? `Waitlist #${waitlist.findIndex((p) => p.id === player.id) + 1}`
+      : status;
+  };
+
   const getStatusColor = (status: string) => {
     if (status === "approved") return "bg-emerald-50 text-emerald-700 border-emerald-200";
     if (status === "rejected") return "bg-rose-50 text-rose-700 border-rose-200";
+    if (status === "waitlisted") return "bg-sky-50 text-sky-800 border-sky-200";
     if (status === "pending") return "bg-amber-50 text-amber-800 border-amber-200";
     return "bg-slate-100 text-slate-600 border-slate-200";
   };
@@ -177,6 +211,7 @@ export default function RegistrationsManagement() {
             <option value="pending">Pending Approval</option>
             <option value="confirmed">{seasonLabel} Entries (All)</option>
             <option value="approved">Approved</option>
+            <option value="waitlisted">Waitlist ({waitlist.length})</option>
             <option value="not registered">Not Registered</option>
             <option value="all">All Players</option>
           </select>
@@ -189,6 +224,13 @@ export default function RegistrationsManagement() {
           </button>
         </div>
       </div>
+
+      {!loading && registrationLimit !== null && (
+        <p className="text-sm font-bold text-slate-700">
+          {placesTaken} of {registrationLimit} places taken for {seasonLabel} · {waitlist.length} on
+          the waitlist
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
@@ -249,7 +291,7 @@ export default function RegistrationsManagement() {
                         entryStatus(player)
                       )}`}
                     >
-                      {entryStatus(player)}
+                      {statusLabel(player)}
                     </span>
                   </div>
 
@@ -302,7 +344,7 @@ export default function RegistrationsManagement() {
                     entryStatus(selectedPlayer)
                   )}`}
                 >
-                  {entryStatus(selectedPlayer)}
+                  {statusLabel(selectedPlayer)}
                 </span>
               </div>
               <div className="flex flex-col items-center mb-6 border-b border-slate-100 pb-6">
@@ -450,7 +492,13 @@ export default function RegistrationsManagement() {
                 </div>
 
                 <div className="space-y-2 lg:pt-4 lg:border-t border-slate-100">
-                  {entryStatus(selectedPlayer) !== "approved" && (
+                  {entryStatus(selectedPlayer) === "waitlisted" && (
+                    <p className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-xs text-sky-900">
+                      Moves up automatically when a place frees up. To make more places, raise the
+                      player limit in Settings.
+                    </p>
+                  )}
+                  {!["approved", "waitlisted"].includes(entryStatus(selectedPlayer)) && (
                     <button
                       onClick={() => handleApprove(selectedPlayer.id)}
                       className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
