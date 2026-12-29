@@ -5,6 +5,7 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { CURRENT_SEASON_LABEL, LIGHT_PLAYER_PROJECTION, pickPlayerFields } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { approveUnlessWaiting, fillPlaces, lockPlaces, NEW_ENTRY } from "@/lib/waitlist";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
@@ -61,10 +62,16 @@ export async function POST(request: NextRequest) {
     // Without a season the new player would be missing from the auction and the Players page.
     row.confirmed_season ??= CURRENT_SEASON_LABEL;
 
+    const id = crypto.randomUUID();
+    const newPlayer = { ...(row as typeof players.$inferInsert), ...NEW_ENTRY, id };
+    // Added players count towards the limit too, so they wait when the season is full.
+    const steps = [lockPlaces(), db.insert(players).values(newPlayer), fillPlaces()] as const;
+    if (row.status === "approved") await db.batch([...steps, approveUnlessWaiting(id)]);
+    else await db.batch([...steps]);
     const [created] = await db
-      .insert(players)
-      .values(row as typeof players.$inferInsert)
-      .returning(LIGHT_PLAYER_PROJECTION);
+      .select(LIGHT_PLAYER_PROJECTION)
+      .from(players)
+      .where(eq(players.id, id));
 
     revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "player_created" });

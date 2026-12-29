@@ -61,6 +61,9 @@ export default function PlayerManagement() {
           body: JSON.stringify(payload),
         });
         setPlayers((prev) => [created, ...prev]);
+        if (created.status === "waitlisted") {
+          alert(`The season is full, so ${created.full_name} joined the waitlist.`);
+        }
       }
       setShowForm(false);
     } catch (e: any) {
@@ -189,7 +192,7 @@ export default function PlayerManagement() {
                 </div>
                 {p.confirmed_season && (
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                    {p.confirmed_season} Confirmed
+                    {p.confirmed_season} {p.status === "waitlisted" ? "Waitlist" : "Confirmed"}
                   </span>
                 )}
               </div>

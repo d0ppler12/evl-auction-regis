@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
-import { players } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
-import { CURRENT_SEASON_LABEL, updatePlayerById } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { approveForSeason } from "@/lib/waitlist";
 
 export async function PATCH(
   _request: NextRequest,
@@ -13,11 +11,9 @@ export async function PATCH(
   if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
-    const data = await updatePlayerById(params.id, {
-      status: "approved",
-      // Approving someone who isn't registered enters them for the current season.
-      confirmed_season: sql`coalesce(${players.confirmed_season}, ${CURRENT_SEASON_LABEL})`,
-    });
+    // Someone who isn't registered enters the current season, and joins the waitlist if it is full.
+    const data = await approveForSeason(params.id);
+    if (!data) return NextResponse.json({ error: "Player not found" }, { status: 404 });
     revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "player_approved" });
     return NextResponse.json(data);

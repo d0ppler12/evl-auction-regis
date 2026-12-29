@@ -5,6 +5,7 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { LIGHT_PLAYER_PROJECTION } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { fillPlaces, lockPlaces } from "@/lib/waitlist";
 
 /** Takes back a player's entry for this season. Their account and past seasons stay as they are. */
 export async function POST(
@@ -16,9 +17,9 @@ export async function POST(
   try {
     // Same values a season rollover leaves, so the player simply reads as not registered.
     // Checked inside the update, so a sale made at the same moment can't be lost.
-    const [removed] = await db
+    const removal = db
       .update(players)
-      .set({ confirmed_season: null, status: "pending" })
+      .set({ confirmed_season: null, season_registered_at: null, status: "pending" })
       .where(
         and(
           eq(players.id, params.id),
@@ -30,6 +31,8 @@ export async function POST(
         )
       )
       .returning(LIGHT_PLAYER_PROJECTION);
+    // The first person waiting takes the free place in the same step.
+    const [, [removed], movedUp] = await db.batch([lockPlaces(), removal, fillPlaces()]);
 
     if (!removed) {
       const [player] = await db
@@ -52,7 +55,7 @@ export async function POST(
 
     revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "player_removed_from_season" });
-    return NextResponse.json(removed);
+    return NextResponse.json({ player: removed, movedUp });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }

@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { DEFAULT_BASE_PRICE } from "../lib/base-price";
+import { DEFAULT_REGISTRATION_LIMIT } from "../lib/registration-limit";
 import type { PointLog } from "@/lib/point-log";
 import type { SetScore } from "@/lib/set-scores";
 
@@ -61,6 +62,8 @@ export const players = pgTable("players", {
     >()
     .default([]),
   confirmed_season: text("confirmed_season"),
+  /** When the player entered the current season, which sets the order of the waitlist. */
+  season_registered_at: timestamp("season_registered_at", { withTimezone: true, mode: "string" }),
   email: text("email").unique(),
   password: text("password"),
   gender: text("gender"),
@@ -216,6 +219,8 @@ export const leagueSettings = pgTable("league_settings", {
   auction_title: text("auction_title").notNull().default("EVL AUCTION"),
   squads_published: boolean("squads_published").notNull().default(false),
   squad_size: integer("squad_size").notNull().default(7),
+  /** Places this season. Players who register after they are taken join the waitlist. */
+  registration_limit: integer("registration_limit").notNull().default(DEFAULT_REGISTRATION_LIMIT),
   updated_at: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
 

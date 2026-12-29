@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, players } from "@/db";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 import { loadTeamPastMatches } from "@/lib/past-seasons";
+import { getWaitlistPosition, WAITLISTED } from "@/lib/waitlist";
 
 /**
  * Fetches a safe player profile payload including current franchise,
@@ -74,5 +75,6 @@ export async function getPlayerProfileById(playerId: string) {
         }
       : null,
     previous_matches: previousMatches,
+    waitlist_position: player.status === WAITLISTED ? await getWaitlistPosition(player.id) : null,
   };
 }

@@ -5,6 +5,7 @@ import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { pickPlayerFields, updatePlayerById } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { fillPlaces, lockPlaces } from "@/lib/waitlist";
 
 export async function PUT(
   request: NextRequest,
@@ -55,7 +56,11 @@ export async function DELETE(
   if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
-    await db.delete(players).where(eq(players.id, params.id));
+    await db.batch([
+      lockPlaces(),
+      db.delete(players).where(eq(players.id, params.id)),
+      fillPlaces(),
+    ]);
     revalidatePublicData();
     await publishAblyEvent("evl_auction_sync", "full_sync", {
       reason: "player_deleted",
