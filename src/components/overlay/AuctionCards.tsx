@@ -271,38 +271,28 @@ export function UnsoldCard({ player }: { player: OverlayPlayer }) {
 export function PointsLeftBoard({
   teams,
   teamLimits,
-  squadSize,
 }: {
   teams: OverlayTeam[];
   teamLimits: Map<string, TeamLimit>;
-  squadSize: number;
 }) {
   return (
-    <div className={`absolute inset-x-[3.75rem] bottom-8 rounded-2xl px-3 pb-3 pt-2.5 ${CARD}`}>
-      <div className="mb-2 ml-1 text-[1.2rem] font-bold italic leading-none">POINTS LEFT</div>
+    <div className={`absolute inset-x-[3.75rem] bottom-8 rounded-2xl p-2 ${CARD}`}>
       {/* Seven in a row, so 14 teams take two short rows and leave the camera in view. */}
       <div className="flex flex-wrap justify-center gap-1.5">
         {teams.map((team) => (
           <div
             key={team.id}
-            className="w-[9.75rem] overflow-hidden rounded-lg border border-b-[0.25rem] border-amber-200 bg-amber-50"
+            className="flex w-[9.75rem] items-center gap-1.5 overflow-hidden rounded-lg border border-b-[0.2rem] border-amber-200 bg-amber-50 px-1.5 py-1"
             style={{ borderBottomColor: team.color_theme || DEFAULT_TEAM_COLOR }}
           >
-            <div className="truncate px-1.5 pt-1 text-[0.85rem] font-bold uppercase leading-none">
-              {team.name}
-            </div>
-            <div className="flex items-center gap-1.5 px-1.5 py-1">
-              <TeamLogo team={team} className="h-[2.6rem] w-[2.6rem] overflow-hidden rounded-md" />
-              <div className="min-w-0 whitespace-nowrap">
-                <div className="text-[1.4rem] font-bold leading-none tabular-nums">
-                  {formatNumber(team.purse_remaining)}
-                </div>
-                <div className="text-[0.9rem] font-bold leading-none">
-                  {formatMaxBid(teamLimits.get(team.id)?.maxBid ?? null)}
-                </div>
-                <div className="mt-0.5 text-[0.8rem] font-semibold leading-none text-slate-600">
-                  {teamLimits.get(team.id)?.playerCount ?? 0} of {squadSize} players
-                </div>
+            <TeamLogo team={team} className="h-[2.4rem] w-[2.4rem] overflow-hidden rounded-md" />
+            <div className="min-w-0 flex-1 whitespace-nowrap font-bold leading-none">
+              <div className="truncate text-[0.75rem] uppercase leading-tight">{team.name}</div>
+              <div className="text-[1.2rem] tabular-nums">
+                {formatNumber(team.purse_remaining)} <span className="text-[0.8rem]">left</span>
+              </div>
+              <div className="text-[0.8rem] text-orange-700">
+                {formatMaxBid(teamLimits.get(team.id)?.maxBid ?? null)}
               </div>
             </div>
           </div>
