@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ClipboardList, Search, CheckCircle, UserMinus, Edit, Shield, User, Download, ArrowLeft } from "lucide-react";
+import EditablePhoto from "@/components/players/EditablePhoto";
 import { toPhotoThumbUrl } from "@/lib/photo-thumb";
 import { downloadJerseyList, selectJerseyPlayers } from "@/lib/jersey-export";
 
@@ -126,6 +127,12 @@ export default function RegistrationsManagement() {
     } catch (e: any) {
       alert(e.message);
     }
+  };
+
+  /** The admin may have opened another player while the photo was saving. */
+  const handlePhotoSaved = (id: string, photo_url: string) => {
+    setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, photo_url } : p)));
+    setSelectedPlayer((prev: any) => (prev?.id === id ? { ...prev, photo_url } : prev));
   };
 
   const handleDownload = async () => {
@@ -348,16 +355,15 @@ export default function RegistrationsManagement() {
                 </span>
               </div>
               <div className="flex flex-col items-center mb-6 border-b border-slate-100 pb-6">
-                <div className="w-24 h-24 rounded-full bg-amber-50 border-2 border-orange-400 overflow-hidden flex items-center justify-center shadow-md mb-3">
-                  {selectedPlayer.photo_url && selectedPlayer.photo_url !== "placeholder" ? (
-                    <img
-                      src={selectedPlayer.photo_url}
-                      alt={selectedPlayer.full_name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <User className="w-10 h-10 text-orange-400" />
-                  )}
+                <div className="mb-3">
+                  <EditablePhoto
+                    key={selectedPlayer.id}
+                    photoUrl={selectedPlayer.photo_url}
+                    name={selectedPlayer.full_name}
+                    saveUrl={`/api/admin/players/${selectedPlayer.id}/photo`}
+                    frameClassName="w-24 h-24 border-orange-400"
+                    onSaved={(photoUrl) => handlePhotoSaved(selectedPlayer.id, photoUrl)}
+                  />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900 text-center leading-tight">
                   {selectedPlayer.full_name}
