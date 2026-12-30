@@ -21,6 +21,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { invalidateCached, SESSION_URL } from "@/lib/client-cache";
+import { compressPhoto } from "@/lib/compress-photo";
 import { normalizePhone } from "@/lib/phone";
 import { WaitlistNotice, WaitlistResult } from "@/components/register/waitlist-messages";
 import { ReturningPlayerPortal } from "@/components/register/returning-player-portal";
@@ -146,52 +147,17 @@ export default function RegisterPage() {
   const handleInputChange = (e: any) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      alert("Image file is too large. Please select a photo under 10MB");
-      return;
+    try {
+      const photo = await compressPhoto(file);
+      setPhotoPreview(photo);
+      setFormData((prev) => ({ ...prev, photo }));
+    } catch (err: any) {
+      alert(err.message);
     }
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const img = new Image();
-      img.onerror = () =>
-        alert("This photo could not be opened. Please choose a JPG or PNG image.");
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const MAX_WIDTH = 800;
-        const MAX_HEIGHT = 800;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-        } else {
-          if (height > MAX_HEIGHT) {
-            width *= MAX_HEIGHT / height;
-            height = MAX_HEIGHT;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
-          setPhotoPreview(compressedBase64);
-          setFormData((prev) => ({ ...prev, photo: compressedBase64 }));
-        }
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
   };
 
   const validateStep1 = () => {
