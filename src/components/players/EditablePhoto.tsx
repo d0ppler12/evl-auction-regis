@@ -5,15 +5,24 @@ import { Camera, Loader2, User } from "lucide-react";
 import { invalidateCached, PLAYERS_URL } from "@/lib/client-cache";
 import { compressPhoto } from "@/lib/compress-photo";
 
-interface ProfilePhotoProps {
+interface EditablePhotoProps {
   photoUrl: string | null;
   name: string;
-  isSold: boolean;
+  /** The route that replaces this player's photo. */
+  saveUrl: string;
+  /** Size and border color of the round frame. */
+  frameClassName: string;
   onSaved: (photoUrl: string) => void;
 }
 
-/** The player's own photo, with a button to replace it. The new photo is previewed before saving. */
-export default function ProfilePhoto({ photoUrl, name, isSold, onSaved }: ProfilePhotoProps) {
+/** A player's photo, with a button to replace it. The new photo is previewed before saving. */
+export default function EditablePhoto({
+  photoUrl,
+  name,
+  saveUrl,
+  frameClassName,
+  onSaved,
+}: EditablePhotoProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -43,41 +52,39 @@ export default function ProfilePhoto({ photoUrl, name, isSold, onSaved }: Profil
     setSaving(true);
     setError("");
     try {
-      const res = await fetch("/api/players/me/photo", {
+      const res = await fetch(saveUrl, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ photo: preview }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Your photo couldn't be saved. Please try again.");
+        setError(data.error || "The photo couldn't be saved. Please try again.");
         return;
       }
       invalidateCached(PLAYERS_URL);
       onSaved(data.photo_url);
       setPreview(null);
     } catch {
-      setError("Your photo couldn't be saved. Check your connection and try again.");
+      setError("The photo couldn't be saved. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="mt-8 mb-6 flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-3">
       <div
-        className={`w-32 h-32 rounded-full overflow-hidden border-2 ${
-          isSold ? "border-amber-400" : "border-orange-400"
-        } bg-amber-50 flex items-center justify-center shadow-md`}
+        className={`${frameClassName} rounded-full overflow-hidden border-2 bg-amber-50 flex items-center justify-center shadow-md`}
       >
         {shownPhoto ? (
           <img
             src={shownPhoto}
-            alt={preview ? "Your new picture" : name}
+            alt={preview ? "New picture" : name}
             className="w-full h-full object-cover"
           />
         ) : (
-          <User className="w-16 h-16 text-orange-400" />
+          <User className="w-1/2 h-1/2 text-orange-400" />
         )}
       </div>
 

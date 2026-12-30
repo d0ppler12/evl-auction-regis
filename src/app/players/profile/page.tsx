@@ -15,7 +15,7 @@ import {
   Medal,
 } from "lucide-react";
 import MyTeamMatches from "@/components/players/MyTeamMatches";
-import ProfilePhoto from "@/components/players/ProfilePhoto";
+import EditablePhoto from "@/components/players/EditablePhoto";
 import TeamMatchRow from "@/components/players/TeamMatchRow";
 import { getPlayerHonors } from "@/lib/evl-honors";
 
@@ -146,12 +146,15 @@ export default function PlayerProfilePage() {
                 </span>
               </div>
 
-              <ProfilePhoto
-                photoUrl={player.photo_url}
-                name={player.full_name}
-                isSold={isSold}
-                onSaved={(photo_url) => setPlayer((prev: any) => ({ ...prev, photo_url }))}
-              />
+              <div className="mt-8 mb-6">
+                <EditablePhoto
+                  photoUrl={player.photo_url}
+                  name={player.full_name}
+                  saveUrl="/api/players/me/photo"
+                  frameClassName={`w-32 h-32 ${isSold ? "border-amber-400" : "border-orange-400"}`}
+                  onSaved={(photo_url) => setPlayer((prev: any) => ({ ...prev, photo_url }))}
+                />
+              </div>
 
               <h2 className="text-2xl font-black text-slate-900 italic tracking-tight uppercase leading-tight mb-3">
                 {player.full_name}
