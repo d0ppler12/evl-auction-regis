@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { revalidatePublicData } from "@/lib/public-cache";
+import { getReasonTeamMustStay } from "@/lib/season-teams";
 import { publishAblyEvent } from "@/lib/ably-server";
 
 export async function PUT(
@@ -26,6 +27,12 @@ export async function PUT(
     if ("color_theme" in body) updates.color_theme = body.color_theme;
     if ("group_name" in body) updates.group_name = body.group_name;
 
+    if ("playing_this_season" in body) {
+      updates.playing_this_season = Boolean(body.playing_this_season);
+      const reason = updates.playing_this_season ? null : await getReasonTeamMustStay(params.id);
+      if (reason) return NextResponse.json({ error: reason }, { status: 409 });
+    }
+
     const [updated] = await db
       .update(teams)
       .set(updates)
@@ -38,12 +45,17 @@ export async function PUT(
 
     const { logo_url, ...lightTeam } = updated;
     revalidatePublicData();
-    await publishAblyEvent("evl_auction_sync", "team_updated", {
-      team:
-        logo_url && logo_url.startsWith("data:")
-          ? lightTeam
-          : { ...lightTeam, logo_url },
-    });
+    if ("playing_this_season" in body) {
+      // The list of teams changed, so open auction pages must load it again.
+      await publishAblyEvent("evl_auction_sync", "full_sync", { reason: "season_teams" });
+    } else {
+      await publishAblyEvent("evl_auction_sync", "team_updated", {
+        team:
+          logo_url && logo_url.startsWith("data:")
+            ? lightTeam
+            : { ...lightTeam, logo_url },
+      });
+    }
     return NextResponse.json(updated);
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });

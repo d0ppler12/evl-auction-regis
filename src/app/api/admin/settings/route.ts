@@ -14,6 +14,7 @@ import {
 } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { revalidatePastSeasons, revalidatePublicData } from "@/lib/public-cache";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 import { publishAblyEvent } from "@/lib/ably-server";
 import { MAX_SQUAD_SIZE } from "@/lib/max-bid";
 import { toPublicLogoUrl } from "@/lib/media-url";
@@ -61,6 +62,7 @@ export async function GET() {
           color_theme: teams.color_theme,
         })
         .from(teams)
+        .where(PLAYING_THIS_SEASON)
         .orderBy(asc(teams.name)),
       db
         .select({
@@ -207,6 +209,7 @@ export async function POST(req: NextRequest) {
     }
 
     const standingsSnapshot = allStandings
+      .filter((s) => teamMap.get(s.team_id)?.playing_this_season)
       .map((s) => {
         const t = teamMap.get(s.team_id);
         return {

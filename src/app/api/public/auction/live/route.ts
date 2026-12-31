@@ -4,6 +4,7 @@ import { db, auctionState, bids, players, teams } from "@/db";
 import { isAuctionLive } from "@/lib/auction-window";
 import { sqlPublicPhotoExpr } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ async function queryLiveAuction() {
     db
       .select({ id: teams.id, purse_remaining: teams.purse_remaining })
       .from(teams)
+      .where(PLAYING_THIS_SEASON)
       .orderBy(asc(teams.name)),
     // The control room clears the block a second after a sale, so pages need this
     // to learn how the player they were showing ended up.

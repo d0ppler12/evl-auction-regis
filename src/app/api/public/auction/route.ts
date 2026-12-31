@@ -5,6 +5,7 @@ import { DEFAULT_SQUAD_SIZE } from "@/lib/max-bid";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 import { IN_THIS_AUCTION } from "@/lib/player-db";
 import { cachePublicData } from "@/lib/public-cache";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ async function queryAuction() {
         group_name: teams.group_name,
       })
       .from(teams)
+      .where(PLAYING_THIS_SEASON)
       .orderBy(asc(teams.name)),
     db
       .select({

@@ -3,6 +3,7 @@ import { asc, desc } from "drizzle-orm";
 import { db, matches, teamStandings } from "@/db";
 import { toPublicLogoUrl } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ const loadHome = cachePublicData(
   async () => {
     const [teamRows, standingRows, matchRows] = await Promise.all([
       db.query.teams.findMany({
+        where: PLAYING_THIS_SEASON,
         columns: {
           id: true,
           name: true,
@@ -23,7 +25,7 @@ const loadHome = cachePublicData(
         orderBy: [desc(teamStandings.points)],
         with: {
           team: {
-            columns: { id: true, name: true, logo_url: true },
+            columns: { id: true, name: true, logo_url: true, playing_this_season: true },
           },
         },
       }),
@@ -53,7 +55,7 @@ const loadHome = cachePublicData(
       logo_url: toPublicLogoUrl(t.id, t.logo_url),
     }));
 
-    const mappedStandings = standingRows.map((s) => ({
+    const mappedStandings = standingRows.filter((s) => s.team?.playing_this_season).map((s) => ({
       team_id: s.team_id,
       played: s.played ?? 0,
       wins: s.wins ?? 0,

@@ -10,7 +10,7 @@ export async function GET() {
   if (!(await isAdminAuthenticated())) return unauthorizedResponse();
 
   try {
-    const data = await db.query.teamStandings.findMany({
+    const rows = await db.query.teamStandings.findMany({
       with: {
         team: {
           columns: {
@@ -19,11 +19,13 @@ export async function GET() {
             logo_url: true,
             color_theme: true,
             group_name: true,
+            playing_this_season: true,
           },
         },
       },
     });
 
+    const data = rows.filter((row) => row.team?.playing_this_season);
     data.sort((a, b) => {
       if ((b.points || 0) !== (a.points || 0)) {
         return (b.points || 0) - (a.points || 0);

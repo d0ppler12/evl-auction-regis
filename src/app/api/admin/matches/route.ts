@@ -4,6 +4,7 @@ import { db, matches } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
 import { revalidatePublicData } from "@/lib/public-cache";
 import { publishAblyEvent } from "@/lib/ably-server";
+import { findTeamNotPlaying } from "@/lib/season-teams";
 import { recalculateStandings } from "@/lib/standings";
 import { queueMatchReminderSafely } from "@/lib/alert-queue";
 import { countSetsWon, parseSetScores, type SetScore } from "@/lib/set-scores";
@@ -41,6 +42,14 @@ export async function POST(request: NextRequest) {
       setScores = parseSetScores(body.set_scores ?? []);
     } catch (e: any) {
       return NextResponse.json({ error: e.message }, { status: 400 });
+    }
+
+    const absentTeam = await findTeamNotPlaying([body.team_a_id, body.team_b_id]);
+    if (absentTeam) {
+      return NextResponse.json(
+        { error: `${absentTeam} isn't playing this season` },
+        { status: 400 }
+      );
     }
 
     const [created] = await db
