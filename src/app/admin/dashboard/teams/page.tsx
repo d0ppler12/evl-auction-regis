@@ -23,6 +23,7 @@ export default function TeamsManagement() {
   const [form, setForm] = useState(emptyForm);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
     adminFetch<any[]>("/api/admin/teams")
@@ -109,14 +110,21 @@ export default function TeamsManagement() {
     setSaving(false);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this team?")) return;
+  const handleTogglePlaying = async (team: any) => {
+    const playing = !team.playing_this_season;
+    setTogglingId(team.id);
     try {
-      await adminFetch(`/api/admin/teams/${id}`, { method: "DELETE" });
-      setTeams((prev) => prev.filter((t) => t.id !== id));
+      await adminFetch(`/api/admin/teams/${team.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ playing_this_season: playing }),
+      });
+      setTeams((prev) =>
+        prev.map((t) => (t.id === team.id ? { ...t, playing_this_season: playing } : t))
+      );
     } catch (e: any) {
       alert(e.message);
     }
+    setTogglingId(null);
   };
 
   const handleReleasePlayer = async (teamId: string, playerId: string) => {
@@ -158,9 +166,17 @@ export default function TeamsManagement() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-          TEAM MANAGEMENT
-        </h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            TEAM MANAGEMENT
+          </h1>
+          {teams.length > 0 && (
+            <p className="text-sm font-semibold text-slate-600">
+              {teams.filter((t) => t.playing_this_season).length} of {teams.length} teams playing
+              this season
+            </p>
+          )}
+        </div>
         <button
           onClick={openAdd}
           className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-500 text-slate-950 font-black py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all shadow-sm"
@@ -306,6 +322,29 @@ export default function TeamsManagement() {
                     <p className="text-xs text-slate-500 font-medium">{team.owner_name}</p>
                   </div>
                 </div>
+              </div>
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900">Playing this season</p>
+                  {!team.playing_this_season && (
+                    <p className="text-xs text-slate-600">Shown only in past seasons</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={team.playing_this_season}
+                  aria-label={`${team.name} is playing this season`}
+                  disabled={togglingId === team.id}
+                  onClick={() => handleTogglePlaying(team)}
+                  className={`shrink-0 min-h-11 min-w-16 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-all disabled:opacity-50 ${
+                    team.playing_this_season
+                      ? "bg-emerald-700 text-white shadow-sm"
+                      : "bg-slate-200 text-slate-700"
+                  }`}
+                >
+                  {team.playing_this_season ? "ON" : "OFF"}
+                </button>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm mb-4">
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5">

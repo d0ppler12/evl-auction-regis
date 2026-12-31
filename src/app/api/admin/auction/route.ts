@@ -7,6 +7,7 @@ import { publishAblyEvent } from "@/lib/ably-server";
 import { queueSoldAlertSafely } from "@/lib/alert-queue";
 import { IN_THIS_AUCTION } from "@/lib/player-db";
 import { revalidatePublicData } from "@/lib/public-cache";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export async function GET() {
           group_name: teams.group_name,
         })
         .from(teams)
+        .where(PLAYING_THIS_SEASON)
         .orderBy(asc(teams.name)),
       db.select().from(auctionState).where(eq(auctionState.id, 1)),
       db
@@ -242,6 +244,13 @@ export async function POST(req: NextRequest) {
       const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
       if (!team) {
         return NextResponse.json({ error: "Team not found" }, { status: 404 });
+      }
+
+      if (!team.playing_this_season) {
+        return NextResponse.json(
+          { error: `${team.name} isn't playing this season` },
+          { status: 400 }
+        );
       }
 
       const newBid =

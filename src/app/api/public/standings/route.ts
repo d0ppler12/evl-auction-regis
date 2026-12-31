@@ -18,12 +18,13 @@ const loadStandings = cachePublicData(
             logo_url: true,
             color_theme: true,
             group_name: true,
+            playing_this_season: true,
           },
         },
       },
     });
 
-    const formatted = data.map((row) => ({
+    const formatted = data.filter((row) => row.team?.playing_this_season).map((row) => ({
       ...row,
       team: row.team
         ? { ...row.team, logo_url: toPublicLogoUrl(row.team.id, row.team.logo_url) }

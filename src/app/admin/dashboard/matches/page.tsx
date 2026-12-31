@@ -63,7 +63,7 @@ export default function MatchManagement() {
     if (!teamsFetchedRef.current) {
       teamsFetchedRef.current = true;
       adminFetch<any[]>("/api/admin/teams")
-        .then(setTeams)
+        .then((all) => setTeams(all.filter((t) => t.playing_this_season)))
         .catch(() => {});
     }
     loadMatches();
