@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { db, matches, players, teams } from "@/db";
 import { isAdminAuthenticated, unauthorizedResponse } from "@/lib/admin-auth";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function GET() {
 
   try {
     const [teamCount, playerCount, soldCount, scheduledCount] = await Promise.all([
-      db.select({ count: sql<number>`count(*)::int` }).from(teams),
+      db.select({ count: sql<number>`count(*)::int` }).from(teams).where(PLAYING_THIS_SEASON),
       db.select({ count: sql<number>`count(*)::int` }).from(players),
       db
         .select({ count: sql<number>`count(*)::int` })

@@ -24,6 +24,8 @@ export const teams = pgTable("teams", {
   logo_url: text("logo_url"),
   color_theme: text("color_theme"),
   group_name: text("group_name").default("A"),
+  /** Off for a team that sits this season out. It stays in past seasons and player history. */
+  playing_this_season: boolean("playing_this_season").notNull().default(true),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow(),
 });
 

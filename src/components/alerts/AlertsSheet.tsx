@@ -51,7 +51,11 @@ export function AlertsSheet({ onClose }: { onClose: () => void }) {
     ])
       .then(([publicKey, teams, saved]) => {
         if (!active) return;
-        if (saved) setSettings(saved);
+        if (saved) {
+          // A team that isn't playing this season has no alerts, so go back to all teams.
+          const isPlaying = teams.some((team) => team.id === saved.team_id);
+          setSettings(isPlaying ? saved : { ...saved, team_id: null });
+        }
         setLoaded({ publicKey, teams, isOn: Boolean(saved) });
       })
       .catch((err) => {

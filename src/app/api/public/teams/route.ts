@@ -3,6 +3,7 @@ import { asc, eq, isNotNull } from "drizzle-orm";
 import { db, leagueSettings, players, teams } from "@/db";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ const loadTeams = cachePublicData(
           color_theme: teams.color_theme,
         })
         .from(teams)
+        .where(PLAYING_THIS_SEASON)
         .orderBy(asc(teams.name)),
     ]);
 

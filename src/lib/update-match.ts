@@ -9,6 +9,7 @@ import {
 import { parseVideoUrls } from "@/lib/match-video";
 import { parsePointLog } from "@/lib/point-log";
 import { revalidateMatchData } from "@/lib/public-cache";
+import { findTeamNotPlaying } from "@/lib/season-teams";
 import { countSetsWon, parseSetScores } from "@/lib/set-scores";
 import { recalculateStandings } from "@/lib/standings";
 
@@ -73,6 +74,11 @@ export async function updateMatch(matchId: string, body: Record<string, any>) {
 
   if ("team_a_id" in body) updates.team_a_id = body.team_a_id;
   if ("team_b_id" in body) updates.team_b_id = body.team_b_id;
+  const teamIds = [updates.team_a_id, updates.team_b_id].filter((id): id is string => Boolean(id));
+  if (teamIds.length > 0) {
+    const absentTeam = await findTeamNotPlaying(teamIds);
+    if (absentTeam) throw new MatchUpdateError(`${absentTeam} isn't playing this season`, 400);
+  }
   if ("match_date" in body) updates.match_date = body.match_date || null;
   if ("match_time" in body) updates.match_time = body.match_time || null;
   if ("venue" in body) updates.venue = body.venue;

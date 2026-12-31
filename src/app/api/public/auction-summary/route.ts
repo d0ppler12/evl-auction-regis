@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { db, players, teams } from "@/db";
 import { sqlPublicPhotoExpr, toPublicLogoUrl } from "@/lib/media-url";
 import { cachePublicData } from "@/lib/public-cache";
+import { PLAYING_THIS_SEASON } from "@/lib/season-teams";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ const loadAuctionSummary = cachePublicData("auction-summary", async () => {
         purse_remaining: teams.purse_remaining,
       })
       .from(teams)
+      .where(PLAYING_THIS_SEASON)
       .orderBy(asc(teams.name)),
     db
       .select({
